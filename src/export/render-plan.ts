@@ -1,5 +1,5 @@
-import type { CaptionPage, TimeRange } from '../engine'
-import { editedToSourceTime, keptDuration } from '../engine'
+import type { CaptionPage, TimeRange } from '../engine/types'
+import { editedToSourceTime, keptDuration } from '../engine/cutlist'
 import type { BrandKit, CaptionStyle, WordMeta } from '../captions/types'
 import { drawCaptions } from '../render/captions'
 import { drawVideoFrame, type Reframe } from '../render/frame'
@@ -19,6 +19,8 @@ export interface RenderPlan {
   language?: string
   /** Burn captions in (false = clean reframed/trimmed video). */
   captions: boolean
+  /** Captions only, on a transparent background (overlay export). */
+  transparent?: boolean
 }
 
 export function planDuration(plan: RenderPlan): number {
@@ -34,6 +36,14 @@ export function sourceTimeForFrame(plan: RenderPlan, i: number): number {
   return editedToSourceTime(i / plan.fps, plan.kept)
 }
 
+/** Source time of every output frame, in order (monotonic within each kept range). */
+export function frameTimes(plan: RenderPlan): number[] {
+  const n = frameCount(plan)
+  const out = new Array<number>(n)
+  for (let i = 0; i < n; i++) out[i] = sourceTimeForFrame(plan, i)
+  return out
+}
+
 /** Render one composed frame (video + captions). */
 export function composeFrame(
   ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
@@ -43,7 +53,8 @@ export function composeFrame(
   srcH: number,
   sourceTime: number,
 ): void {
-  drawVideoFrame(ctx, video, srcW, srcH, plan.width, plan.height, plan.reframe)
+  if (plan.transparent) ctx.clearRect(0, 0, plan.width, plan.height)
+  else drawVideoFrame(ctx, video, srcW, srcH, plan.width, plan.height, plan.reframe)
   if (plan.captions) {
     drawCaptions(ctx, {
       pages: plan.pages,

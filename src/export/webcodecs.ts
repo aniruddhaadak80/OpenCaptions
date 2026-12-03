@@ -1,65 +1,86 @@
-import { ArrayBufferTarget, Muxer } from 'mp4-muxer'
-import { composeFrame, frameCount, sourceTimeForFrame, spliceAudio, type RenderPlan } from './render-plan'
-import type { FrameSource } from './sources'
+import {
+  AudioSample,
+  AudioSampleSource,
+  BufferTarget,
+  Mp4OutputFormat,
+  Output,
+  Quality,
+  VideoSample,
+  VideoSampleSource,
+  WebMOutputFormat,
+  canEncodeAudio,
+  canEncodeVideo,
+  type AudioCodec,
+  type VideoCodec,
+} from 'mediabunny'
+import type { AudioPCM } from './types'
 
-export interface ExportProgress {
-  phase: 'prepare' | 'audio' | 'video' | 'finalize'
-  progress: number
-  /** Frames rendered per second (video phase). */
-  fps?: number
-  /** Seconds remaining (video phase). */
-  eta?: number
-  detail?: string
+export type { ExportProgress, ExportProgressFn } from './types'
+
+export type HardwarePreference = 'prefer-hardware' | 'no-preference'
+
+export interface VideoChoice {
+  codec: VideoCodec
+  hardwareAcceleration: HardwarePreference
+  bitrate: number
 }
 
-export type ExportProgressFn = (p: ExportProgress) => void
-
-const VIDEO_CODECS: { codec: string; mux: 'avc' | 'vp9' | 'av1' }[] = [
-  { codec: 'avc1.640028', mux: 'avc' },
-  { codec: 'avc1.4d0028', mux: 'avc' },
-  { codec: 'avc1.42002a', mux: 'avc' },
-  { codec: 'vp09.00.40.08', mux: 'vp9' },
-  { codec: 'av01.0.08M.08', mux: 'av1' },
-]
+export interface AudioChoice {
+  codec: AudioCodec
+  bitrate: number
+}
 
 export function webCodecsAvailable(): boolean {
   return typeof VideoEncoder !== 'undefined' && typeof VideoFrame !== 'undefined'
 }
 
-export async function pickVideoCodec(width: number, height: number, fps: number): Promise<{ config: VideoEncoderConfig; mux: 'avc' | 'vp9' | 'av1' } | null> {
+/** Codecs to try per container, most compatible first. */
+export function videoCodecOrder(container: 'mp4' | 'webm', alpha: boolean): VideoCodec[] {
+  if (alpha) return ['vp9', 'vp8']
+  return container === 'mp4' ? ['avc', 'vp9', 'av1'] : ['vp9', 'vp8', 'av1']
+}
+
+/**
+ * First codec this browser can encode at this size. For each codec a hardware encoder is
+ * preferred, then any encoder, so H.264 in software still beats hardware VP9 for compatibility.
+ */
+export async function pickVideoCodec(
+  width: number,
+  height: number,
+  fps: number,
+  opts: { container?: 'mp4' | 'webm'; alpha?: boolean; bitrate?: number; allowHardware?: boolean } = {},
+): Promise<VideoChoice | null> {
   if (!webCodecsAvailable()) return null
-  const bitrate = Math.round(width * height * fps * 0.12)
-  for (const c of VIDEO_CODECS) {
-    const config: VideoEncoderConfig = {
-      codec: c.codec,
-      width,
-      height,
-      bitrate,
-      framerate: fps,
-      latencyMode: 'quality',
-      ...(c.mux === 'avc' ? { avc: { format: 'avc' as const } } : {}),
-    }
-    try {
-      const res = await VideoEncoder.isConfigSupported(config)
-      if (res.supported) return { config: res.config ?? config, mux: c.mux }
-    } catch {
-      /* try next */
+  const bitrate = opts.bitrate ?? Math.round(width * height * fps * 0.12)
+  const accel: HardwarePreference[] = opts.allowHardware === false ? ['no-preference'] : ['prefer-hardware', 'no-preference']
+  for (const codec of videoCodecOrder(opts.container ?? 'mp4', !!opts.alpha)) {
+    for (const hardwareAcceleration of accel) {
+      try {
+        const ok = await canEncodeVideo(codec, {
+          width,
+          height,
+          frameRate: fps,
+          quality: new Quality({ bitrate }),
+          hardwareAcceleration,
+          ...(opts.alpha ? { alpha: 'keep' as const } : {}),
+        })
+        if (ok) return { codec, hardwareAcceleration, bitrate }
+      } catch {
+        /* try next */
+      }
     }
   }
   return null
 }
 
-async function pickAudioCodec(sampleRate: number, channels: number): Promise<{ config: AudioEncoderConfig; mux: 'aac' | 'opus' } | null> {
+/** AAC where the browser has an encoder (Chrome on Windows / macOS / Android, Safari), else Opus. */
+export async function pickAudioCodec(sampleRate: number, channels: number, container: 'mp4' | 'webm', bitrate: number): Promise<AudioChoice | null> {
   if (typeof AudioEncoder === 'undefined') return null
-  const candidates: { config: AudioEncoderConfig; mux: 'aac' | 'opus' }[] = [
-    { config: { codec: 'mp4a.40.2', sampleRate, numberOfChannels: channels, bitrate: 160_000 }, mux: 'aac' },
-    { config: { codec: 'opus', sampleRate: 48000, numberOfChannels: channels, bitrate: 128_000 }, mux: 'opus' },
-  ]
-  for (const c of candidates) {
-    if (c.mux === 'opus' && sampleRate !== 48000) continue
+  const order: AudioCodec[] = container === 'mp4' ? ['aac', 'opus'] : ['opus']
+  for (const codec of order) {
+    if (codec === 'opus' && sampleRate !== 48000) continue
     try {
-      const res = await AudioEncoder.isConfigSupported(c.config)
-      if (res.supported) return c
+      if (await canEncodeAudio(codec, { sampleRate, numberOfChannels: channels, quality: new Quality({ bitrate }) })) return { codec, bitrate }
     } catch {
       /* next */
     }
@@ -67,112 +88,87 @@ async function pickAudioCodec(sampleRate: number, channels: number): Promise<{ c
   return null
 }
 
-function abortError(): Error {
-  return new DOMException('Export cancelled', 'AbortError')
+/** Receives composed frames and produces the output file. */
+export interface FrameSink {
+  addFrame(canvas: OffscreenCanvas | HTMLCanvasElement, index: number): Promise<void>
+  finish(): Promise<ArrayBuffer>
+  cancel(): Promise<void>
+  /** Human-readable codec summary, e.g. "avc (hardware) + opus". */
+  readonly description: string
 }
 
 /**
- * Render the plan to an MP4 with WebCodecs + mp4-muxer. Frames are composed on an
- * OffscreenCanvas with the same renderer as the preview.
+ * MP4 / WebM writer on Mediabunny (successor of the deprecated mp4-muxer): frames are encoded
+ * by WebCodecs with backpressure, audio is encoded concurrently.
  */
-export async function exportWithWebCodecs(
-  plan: RenderPlan,
-  source: FrameSource,
-  audio: { channels: Float32Array[]; sampleRate: number } | null,
-  onProgress: ExportProgressFn,
-  signal?: AbortSignal,
-): Promise<Blob> {
-  const video = await pickVideoCodec(plan.width, plan.height, plan.fps)
-  if (!video) throw new Error('No supported WebCodecs video encoder')
-
-  let audioCodec: Awaited<ReturnType<typeof pickAudioCodec>> = null
-  let pcm: Float32Array[] | null = null
-  if (audio && audio.channels.length) {
-    audioCodec = await pickAudioCodec(audio.sampleRate, audio.channels.length)
-    if (audioCodec) pcm = spliceAudio(audio.channels, audio.sampleRate, plan.kept)
-  }
-
-  const muxer = new Muxer({
-    target: new ArrayBufferTarget(),
-    video: { codec: video.mux, width: plan.width, height: plan.height, frameRate: plan.fps },
-    ...(audioCodec && audio
-      ? { audio: { codec: audioCodec.mux, sampleRate: audioCodec.config.sampleRate, numberOfChannels: audio.channels.length } }
-      : {}),
-    fastStart: 'in-memory',
-    firstTimestampBehavior: 'offset',
+export async function createMediabunnySink(opts: {
+  container: 'mp4' | 'webm'
+  width: number
+  height: number
+  fps: number
+  video: VideoChoice
+  alpha?: boolean
+  audio?: { pcm: AudioPCM; choice: AudioChoice } | null
+}): Promise<FrameSink> {
+  const output = new Output({
+    format: opts.container === 'mp4' ? new Mp4OutputFormat({ fastStart: 'in-memory' }) : new WebMOutputFormat(),
+    target: new BufferTarget(),
   })
-
-  let encodeError: Error | null = null
-  const vEnc = new VideoEncoder({
-    output: (chunk, meta) => muxer.addVideoChunk(chunk, meta),
-    error: (e) => (encodeError = e as Error),
+  const video = new VideoSampleSource({
+    codec: opts.video.codec,
+    quality: new Quality({ bitrate: opts.video.bitrate }),
+    keyFrameInterval: 2,
+    latencyMode: 'quality',
+    hardwareAcceleration: opts.video.hardwareAcceleration,
+    alpha: opts.alpha ? 'keep' : 'discard',
   })
-  vEnc.configure(video.config)
+  output.addVideoTrack(video, { frameRate: opts.fps })
+  let audioSource: AudioSampleSource | null = null
+  if (opts.audio) {
+    audioSource = new AudioSampleSource({ codec: opts.audio.choice.codec, quality: new Quality({ bitrate: opts.audio.choice.bitrate }) })
+    output.addAudioTrack(audioSource)
+  }
+  await output.start()
 
-  // ── audio ──
-  if (audioCodec && pcm && audio) {
-    onProgress({ phase: 'audio', progress: 0 })
-    const aEnc = new AudioEncoder({
-      output: (chunk, meta) => muxer.addAudioChunk(chunk, meta),
-      error: (e) => (encodeError = e as Error),
-    })
-    aEnc.configure(audioCodec.config)
-    const sr = audio.sampleRate
-    const total = pcm[0].length
-    const block = 4096
-    for (let off = 0; off < total; off += block) {
-      if (signal?.aborted) throw abortError()
-      const n = Math.min(block, total - off)
-      const data = new Float32Array(n * pcm.length)
-      pcm.forEach((ch, c) => data.set(ch.subarray(off, off + n), c * n))
-      const ad = new AudioData({
-        format: 'f32-planar',
-        sampleRate: sr,
-        numberOfFrames: n,
-        numberOfChannels: pcm.length,
-        timestamp: Math.round((off / sr) * 1e6),
-        data,
-      })
-      aEnc.encode(ad)
-      ad.close()
-      if (aEnc.encodeQueueSize > 32) await new Promise((r) => setTimeout(r, 0))
-    }
-    await aEnc.flush()
-    aEnc.close()
-    onProgress({ phase: 'audio', progress: 1 })
+  // Feed audio in the background; awaiting it before video could stall on interleaving.
+  let audioDone: Promise<void> = Promise.resolve()
+  if (audioSource && opts.audio) {
+    const src = audioSource
+    const { channels, sampleRate } = opts.audio.pcm
+    audioDone = (async () => {
+      const total = channels[0]?.length ?? 0
+      const block = 8192
+      for (let off = 0; off < total; off += block) {
+        const n = Math.min(block, total - off)
+        const data = new Float32Array(n * channels.length)
+        channels.forEach((ch, c) => data.set(ch.subarray(off, off + n), c * n))
+        const sample = new AudioSample({ data, format: 'f32-planar', numberOfChannels: channels.length, sampleRate, timestamp: off / sampleRate })
+        await src.add(sample)
+        sample.close()
+      }
+      src.close()
+    })()
+    audioDone.catch(() => undefined)
   }
 
-  // ── video ──
-  const canvas = new OffscreenCanvas(plan.width, plan.height)
-  const ctx = canvas.getContext('2d', { alpha: false })
-  if (!ctx) throw new Error('Canvas 2D unavailable')
-  const frames = frameCount(plan)
-  const started = performance.now()
-  const keyEvery = plan.fps * 2
-  for (let i = 0; i < frames; i++) {
-    if (signal?.aborted) {
-      vEnc.close()
-      throw abortError()
-    }
-    if (encodeError) throw encodeError
-    const t = sourceTimeForFrame(plan, i)
-    await source.seek(t)
-    composeFrame(ctx, plan, source.video, source.width, source.height, t)
-    const frame = new VideoFrame(canvas, { timestamp: Math.round((i * 1e6) / plan.fps), duration: Math.round(1e6 / plan.fps) })
-    vEnc.encode(frame, { keyFrame: i % keyEvery === 0 })
-    frame.close()
-    while (vEnc.encodeQueueSize > 8) await new Promise((r) => setTimeout(r, 1))
-    if (i % 5 === 0 || i === frames - 1) {
-      const elapsed = (performance.now() - started) / 1000
-      const fps = (i + 1) / Math.max(0.001, elapsed)
-      onProgress({ phase: 'video', progress: (i + 1) / frames, fps, eta: (frames - i - 1) / fps })
-    }
+  return {
+    description: `${opts.video.codec}${opts.video.hardwareAcceleration === 'prefer-hardware' ? ' (hardware preferred)' : ''}${opts.alpha ? ' + alpha' : ''}${opts.audio ? ` + ${opts.audio.choice.codec}` : ''}`,
+    async addFrame(canvas, index) {
+      const sample = new VideoSample(canvas, { timestamp: index / opts.fps, duration: 1 / opts.fps })
+      try {
+        await video.add(sample)
+      } finally {
+        sample.close()
+      }
+    },
+    async finish() {
+      video.close()
+      await audioDone
+      await output.finalize()
+      return output.target.buffer as ArrayBuffer
+    },
+    async cancel() {
+      await output.cancel().catch(() => undefined)
+    },
   }
-  onProgress({ phase: 'finalize', progress: 0.5 })
-  await vEnc.flush()
-  vEnc.close()
-  if (encodeError) throw encodeError
-  muxer.finalize()
-  onProgress({ phase: 'finalize', progress: 1 })
-  return new Blob([muxer.target.buffer], { type: 'video/mp4' })
 }
