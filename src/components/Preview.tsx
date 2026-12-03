@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type PointerEvent as RPointerEvent } from 
 import { useEdit } from '../app/useEdit'
 import { registerVideo, setKeptRanges, togglePlay } from '../app/player'
 import { drawCaptions } from '../render/captions'
+import { drawSubline } from '../ai/subline'
 import { drawVideoFrame, outputSize, SAFE_ZONES } from '../render/frame'
 import { useMediaUrl } from './useMedia'
 import { getProject, uiStore, updateProject, useProject } from '../state/store'
@@ -78,6 +79,7 @@ export function Preview({ skipCuts }: { skipCuts: boolean }) {
           language: p.language ?? undefined,
           settled: !v || v.paused,
         })
+        if (p.subtitles?.length) drawSubline(ctx, { cues: p.subtitles, time, style: e.style, brand: p.brand, width: W, height: H })
         if (p.brand.showSafeZone && H > W) {
           const z = SAFE_ZONES[p.brand.safeZone]
           ctx.save()

@@ -44,6 +44,7 @@ export const en = {
   'editor.panel.brand': 'Brand',
   'editor.panel.format': 'Format',
   'editor.panel.cuts': 'Cuts',
+  'editor.panel.ai': 'AI',
   'editor.transcript': 'Transcript',
   'editor.noCaptions': 'No captions yet',
   'editor.noCaptions.d': 'Generate them on-device with Whisper, or import an SRT/VTT file.',

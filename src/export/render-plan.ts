@@ -3,6 +3,8 @@ import { editedToSourceTime, keptDuration } from '../engine'
 import type { BrandKit, CaptionStyle, WordMeta } from '../captions/types'
 import { drawCaptions } from '../render/captions'
 import { drawVideoFrame, type Reframe } from '../render/frame'
+import { drawSubline } from '../ai/subline'
+import type { SubCue } from '../ai/translate'
 
 /** Everything needed to render the final video, independent of the UI. */
 export interface RenderPlan {
@@ -19,6 +21,8 @@ export interface RenderPlan {
   language?: string
   /** Burn captions in (false = clean reframed/trimmed video). */
   captions: boolean
+  /** Bilingual second line (AI translation), drawn under the captions. */
+  subtitles?: SubCue[]
 }
 
 export function planDuration(plan: RenderPlan): number {
@@ -55,6 +59,8 @@ export function composeFrame(
       height: plan.height,
       language: plan.language,
     })
+    if (plan.subtitles?.length)
+      drawSubline(ctx, { cues: plan.subtitles, time: sourceTime, style: plan.style, brand: plan.brand, width: plan.width, height: plan.height })
   }
 }
 

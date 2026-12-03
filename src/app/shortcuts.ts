@@ -3,7 +3,7 @@ import { getProject, redo, setUi, uiStore, undo } from '../state/store'
 import { seekBy, togglePlay, seek } from './player'
 import { adjacentWordId, toggleCut } from './word-actions'
 
-const PANELS = ['style', 'brand', 'format', 'cuts'] as const
+const PANELS = ['style', 'brand', 'format', 'cuts', 'ai'] as const
 
 function typingTarget(e: KeyboardEvent): boolean {
   const el = e.target as HTMLElement | null
@@ -89,6 +89,7 @@ export function useEditorShortcuts(): void {
         case '2':
         case '3':
         case '4':
+        case '5':
           setUi({ panel: PANELS[Number(e.key) - 1] })
           break
       }
