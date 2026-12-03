@@ -34,7 +34,7 @@
 
 <p align="center">
   <b>A free, open-source alternative to Submagic and OpusClip.</b><br/>
-  Word-by-word animated captions, auto-cut silences and filler words, reframe to 9:16, 1:1 or 16:9, and export an MP4 with burned-in captions.<br/>
+  37 animated caption styles, edit the video by editing its text, auto-cut silences and filler words, AI auto-zoom and face-tracking reframe to 9:16, overlays and brand kits, and export an MP4 with burned-in captions.<br/>
   Everything runs <b>inside your browser tab</b>. No uploads. No sign-up. No watermark. No monthly bill.
 </p>
 
@@ -94,6 +94,14 @@
 <td><img src="docs/assets/screenshots/editor-ai.png" alt="On-device AI panel: viral clip finder, caption translation, smart emphasis and emoji"/></td>
 <td><img src="docs/assets/screenshots/editor-reframe.png" alt="Reframing to 1:1 with the neon caption style"/></td>
 </tr>
+<tr>
+<td><img src="docs/assets/screenshots/editor-textedit.png" alt="Text edit view: edit the video by editing the transcript, with one-click cleanup and find and replace"/></td>
+<td><img src="docs/assets/screenshots/editor-overlays.png" alt="Overlays: emoji stickers, progress bar and title card over the captions"/></td>
+</tr>
+<tr>
+<td><img src="docs/assets/screenshots/command-palette.png" alt="Ctrl+K command palette listing actions and panels"/></td>
+<td><img src="docs/assets/screenshots/dashboard.png" alt="Projects dashboard with thumbnails and search"/></td>
+</tr>
 </table>
 
 <p align="center"><b><a href="https://aniruddhaadak80.github.io/OpenCaptions/">▶ Try it now, nothing to install</a></b></p>
@@ -107,7 +115,7 @@
 <td width="33%" valign="top">
 
 ### 💬 Word-by-word captions
-**12+ animated styles** built for short-form video: the current word pops, highlights or sweeps as it is spoken. Tweak font, size, colours, position and words per line.
+**37 animated styles** built for short-form video, in a searchable gallery with favourites: 3D, gradient, neon glow, karaoke box, highlighter, lower-third, typewriter, stamp, wave and more. Tweak font, size, colours and words per line, colour or resize single words, and drag captions anywhere on the video.
 
 </td>
 <td width="33%" valign="top">
@@ -183,6 +191,46 @@ The whole interface is available in **English**, **हिन्दी** and **�
 
 </td>
 </tr>
+<tr>
+<td valign="top">
+
+### 📝 Edit by text
+Switch the transcript to **Text edit** and edit the video like a document: select words and press Delete to cut them, one-click **Clean up** of fillers, stutters and pauses, **find & replace**, split or merge caption lines and nudge word timing. Everything stays undoable.
+
+</td>
+<td valign="top">
+
+### 🎨 Overlays & brand kits
+Add **emoji stickers**, a **progress bar** and a **title card**. Upload your own **fonts**, save colours, fonts and styles as **brand kits** and share them as a file. Everything renders identically in the preview and the export.
+
+</td>
+<td valign="top">
+
+### 🎥 AI motion & sound
+**Auto-zoom** punch-ins on key words and hooks, **face-tracking reframe** to 9:16 (MediaPipe, on-device), **auto sound effects** on cuts and zooms, a **virality breakdown** for every clip and **batch export** of the top clips.
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+### ⌨️ Command palette
+Press **Ctrl/⌘+K** to reach every action, panel and setting: export, Text edit, Find & replace, Clean up, Overlays, Brand kits, theme, language and recent projects.
+
+</td>
+<td valign="top">
+
+### 🗂️ Projects dashboard
+A redesigned landing page with a live caption demo, plus a **dashboard** of your projects with thumbnails, search, rename, duplicate and delete with undo. Projects stay in your browser.
+
+</td>
+<td valign="top">
+
+### 📱 Built for phones
+On a phone the editor gets a **bottom tab bar** and draggable **bottom sheets** for every panel (Styles | Overlays included), with the preview always visible. Light, dark or system theme.
+
+</td>
+</tr>
 </table>
 
 <p align="center"><img src="docs/assets/divider.svg" width="100%" alt=""/></p>
@@ -227,7 +275,7 @@ flowchart LR
         DEC["🎚️ Decode audio<br/>Web Audio · 16 kHz mono"]:::step --> ASR["🧠 Whisper (Transformers.js)<br/>WebGPU → WASM fallback<br/>word timestamps"]:::ai
         ASR --> TR["📝 Transcript<br/>words + timings"]:::step
         TR --> CUT["✂️ Silence & filler detection"]:::step
-        TR --> CAP["💬 Caption pages<br/>12+ animated styles"]:::step
+        TR --> CAP["💬 Caption pages<br/>37 animated styles"]:::step
         CUT --> ED["✏️ Editor<br/>inline edits · reframe 9:16 / 1:1 / 16:9"]:::ui
         CAP --> ED
         ED --> ENC["🎞️ Render + encode<br/>Canvas · WebCodecs / ffmpeg.wasm"]:::ai
@@ -351,7 +399,11 @@ Serve `dist/` and fall back to `index.html` for unknown routes. For the fastest 
 OpenCaptions/
 ├── src/
 │   ├── engine/          # Whisper transcription, word timing, silence/filler detection
-│   └── ...              # React UI: editor, caption styles, reframe, export
+│   ├── textedit/        # Edit-by-text view, cleanup, find & replace, line edits
+│   ├── captions/        # 37 style presets, overlays, custom fonts, brand kits
+│   ├── ai/  reframe/  sfx/   # On-device AI: clips, translation, auto-zoom, face tracking, sound effects
+│   ├── export/          # Worker render pipeline (WebCodecs + Mediabunny, ffmpeg.wasm fallback)
+│   └── ...              # React UI: editor, landing, dashboard, command palette, mobile sheets
 ├── public/              # Icons, favicon, PWA assets
 ├── docs/
 │   ├── assets/          # Hero, logo, comparison art, social preview, screenshots
@@ -367,6 +419,7 @@ OpenCaptions/
 | Layer | Tools |
 |---|---|
 | UI | React 19, TypeScript, Tailwind CSS 4, Vite 8 |
+| Vision | [MediaPipe Tasks Vision](https://ai.google.dev/edge/mediapipe) BlazeFace face detector, self-hosted |
 | Speech to text | Whisper via [Transformers.js](https://huggingface.co/docs/transformers.js) (ONNX Runtime Web, WebGPU / WASM) |
 | Video | Canvas / OffscreenCanvas rendering in a Web Worker, WebCodecs + [Mediabunny](https://mediabunny.dev), self-hosted [ffmpeg.wasm](https://ffmpegwasm.netlify.app) fallback, GIF encoding |
 | Offline | [vite-plugin-pwa](https://vite-pwa-org.netlify.app) (Workbox), IndexedDB via idb-keyval |
@@ -380,7 +433,7 @@ OpenCaptions/
 
 ## 🗺️ Roadmap
 
-- [x] Word-by-word animated captions, 12+ styles
+- [x] Word-by-word animated captions, 37 styles
 - [x] Silence and filler-word cutting
 - [x] 9:16 / 1:1 / 16:9 reframing
 - [x] MP4 export with burned captions, SRT / VTT / ASS / JSON
@@ -390,8 +443,12 @@ OpenCaptions/
 - [x] Emoji and keyword highlighting
 - [x] Caption translation into a second language (dual-line)
 - [x] Hindi and Bengali interface
-- [ ] Auto-reframe that follows the speaker's face
-- [ ] Custom style builder with shareable presets
+- [x] Auto-reframe that follows the speaker's face
+- [x] Edit the video by editing the transcript text
+- [x] Overlays (stickers, progress bar, title card), custom fonts and shareable brand kits
+- [x] Auto-zoom punch-ins and auto sound effects
+- [x] Batch export of the top AI clips
+- [ ] Custom style builder
 - [ ] Batch mode for a folder of clips
 
 Have an idea? [Open a feature request](https://github.com/aniruddhaadak80/OpenCaptions/issues/new?template=feature_request.yml).

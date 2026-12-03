@@ -1,5 +1,6 @@
 // Capture marketing/docs screenshots into docs/assets/screenshots/.
 // Usage: npm run build && node scripts/screenshots.mjs
+// For a GitHub Pages build: npm run build:pages && BASE_PATH=/OpenCaptions/ node scripts/screenshots.mjs
 import { chromium } from '@playwright/test'
 import { spawn } from 'node:child_process'
 import { execFileSync } from 'node:child_process'
@@ -12,8 +13,10 @@ const OUT = 'docs/assets/screenshots'
 mkdirSync(OUT, { recursive: true })
 process.env.NO_PROXY = 'localhost,127.0.0.1'
 
-const server = spawn('node', ['node_modules/vite/bin/vite.js', 'preview', '--port', String(PORT), '--strictPort', '--bypass-lock'], { stdio: 'ignore' })
-const base = `http://localhost:${PORT}/`
+// BASE_PATH must match the base the dist/ was built with (vite.config.ts reads it for preview too).
+const BASE = process.env.BASE_PATH ?? '/'
+const server = spawn('node', ['node_modules/vite/bin/vite.js', 'preview', '--port', String(PORT), '--strictPort', '--bypass-lock'], { stdio: 'ignore', env: process.env })
+const base = `http://localhost:${PORT}${BASE}`
 for (let i = 0; i < 40; i++) {
   try {
     if ((await fetch(base)).ok) break
@@ -142,6 +145,41 @@ await shot('editor-ai', async (p) => {
   await p.locator('[data-word="s8"]').first().click()
   await p.mouse.move(5, 300)
   await p.waitForTimeout(800)
+})
+await shot('editor-textedit', async (p) => {
+  await openSample(p, 's8')
+  await p.getByRole('button', { name: 'Text edit' }).first().click()
+  await p.getByTestId('textedit').waitFor()
+  await p.getByTestId('te-search').fill('country')
+  await p.mouse.move(5, 300)
+  await p.waitForTimeout(800)
+})
+await shot('editor-overlays', async (p) => {
+  await openSample(p, 's8')
+  await p.getByTestId('panel-style').click()
+  await p.getByRole('radio', { name: 'Overlays' }).click()
+  await p.getByTestId('sticker-add-🔥').click()
+  await p.getByRole('switch', { name: 'Show progress bar' }).check({ force: true }).catch(() => {})
+  await p.getByRole('switch', { name: 'Show title' }).check({ force: true }).catch(() => {})
+  await p.getByTestId('title-text').fill('3 habits that changed my life').catch(() => {})
+  await p.mouse.move(5, 300)
+  await p.waitForTimeout(900)
+})
+await shot('command-palette', async (p) => {
+  await openSample(p, 's8')
+  await p.keyboard.press('Control+k')
+  await p.getByTestId('palette-input').fill('o')
+  await p.waitForTimeout(600)
+})
+await shot('dashboard', async (p) => {
+  // Opening the sample saves it as a project; going back shows the dashboard.
+  await openSample(p, 's8')
+  await p.keyboard.press('Control+k')
+  await p.getByTestId('palette-input').fill('back to projects')
+  await p.keyboard.press('Enter')
+  await p.getByTestId('dashboard').waitFor()
+  await p.getByTestId('dashboard').scrollIntoViewIfNeeded()
+  await p.waitForTimeout(1200)
 })
 await shot('mobile-landing', async (p) => p.waitForTimeout(2000), { viewport: { width: 390, height: 844 }, scale: 3, mobile: true })
 await shot('mobile-editor', async (p) => openSample(p, 's9'), { viewport: { width: 390, height: 844 }, scale: 3, mobile: true })
