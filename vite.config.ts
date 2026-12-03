@@ -1,0 +1,72 @@
+/// <reference types="vitest/config" />
+import { defineConfig } from 'vite'
+import react from '@vitejs/plugin-react'
+import tailwindcss from '@tailwindcss/vite'
+import { VitePWA } from 'vite-plugin-pwa'
+
+// BASE_PATH=/OpenCaptions/ for GitHub Pages, "/" (default) for Vercel / local.
+const base = process.env.BASE_PATH ?? '/'
+
+export default defineConfig({
+  base,
+  plugins: [
+    react(),
+    tailwindcss(),
+    VitePWA({
+      registerType: 'autoUpdate',
+      injectRegister: null,
+      includeAssets: ['favicon.svg', 'icon-192.png', 'icon-512.png'],
+      manifest: {
+        name: 'OpenCaptions',
+        short_name: 'OpenCaptions',
+        description: 'Free, open-source animated captions in your browser. No uploads, no sign-up, no watermark.',
+        theme_color: '#0b0b10',
+        background_color: '#0b0b10',
+        display: 'standalone',
+        start_url: base,
+        scope: base,
+        icons: [
+          { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
+          { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          { src: 'favicon.svg', sizes: 'any', type: 'image/svg+xml' },
+        ],
+      },
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2,webmanifest}'],
+        maximumFileSizeToCacheInBytes: 30 * 1024 * 1024,
+        navigateFallback: 'index.html',
+        runtimeCaching: [
+          {
+            // Whisper model weights from the Hugging Face hub: cache-first so the app works offline after first use.
+            urlPattern: /^https:\/\/(huggingface\.co|cdn-lfs.*\.hf\.co|.*\.hf\.co)\//,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'oc-models',
+              expiration: { maxEntries: 60, maxAgeSeconds: 60 * 60 * 24 * 90 },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+          {
+            urlPattern: /^https:\/\/(unpkg\.com|cdn\.jsdelivr\.net|fonts\.(googleapis|gstatic)\.com)\//,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'oc-cdn',
+              expiration: { maxEntries: 80, maxAgeSeconds: 60 * 60 * 24 * 90 },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+        ],
+      },
+    }),
+  ],
+  worker: { format: 'es' },
+  optimizeDeps: { exclude: ['@ffmpeg/ffmpeg', '@ffmpeg/util'] },
+  build: { target: 'es2022', chunkSizeWarningLimit: 2000 },
+  test: {
+    environment: 'jsdom',
+    globals: false,
+    include: ['src/**/*.test.{ts,tsx}'],
+    setupFiles: ['src/test-setup.ts'],
+  },
+})

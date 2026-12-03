@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0b0b12" />
+    <meta name="description" content="OpenCaptions: free, open-source animated captions in your browser. Word-by-word styles, silence cutting, 9:16 reframing, MP4 export. No uploads, no sign-up, no watermark." />
+    <meta property="og:title" content="OpenCaptions — animated captions, free forever" />
+    <meta property="og:description" content="The open-source Submagic / OpusClip alternative that runs 100% in your browser." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <title>OpenCaptions — free animated captions in your browser</title>
+    <script>
+      try {
+        const t = localStorage.getItem('oc:theme');
+        if (t === 'light' || (!t && matchMedia('(prefers-color-scheme: light)').matches)) document.documentElement.classList.remove('dark');
+      } catch {}
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
