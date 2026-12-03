@@ -1,0 +1,38 @@
+import type { Messages } from './en'
+
+/** বাংলা (Bengali). Missing keys fall back to English. */
+export const bn: Partial<Messages> = {
+  'app.tagline': 'অ্যানিমেটেড ক্যাপশন। চিরকাল ফ্রি।',
+  'hero.eyebrow': 'ওপেন সোর্স · MIT · আপনার ব্রাউজারেই চলে',
+  'hero.title.1': 'ক্যাপশন যা',
+  'hero.title.2': 'নজর কাড়ে।',
+  'hero.subtitle':
+    'ভিডিও দিন, শব্দে-শব্দে অ্যানিমেটেড ক্যাপশন পান, নীরবতা আর “উম” কেটে দিন, 9:16-এ রিফ্রেম করে MP4 এক্সপোর্ট করুন। কিছুই আপলোড হয় না। সাইন-আপ নেই। ওয়াটারমার্ক নেই।',
+  'hero.drop': 'এখানে ভিডিও ছাড়ুন',
+  'hero.dropActive': 'ছেড়ে দিন, শুরু হচ্ছে',
+  'hero.browse': 'অথবা ফাইল বেছে নিন',
+  'hero.formats': 'MP4, MOV, WebM · আপনার ডিভাইসেই থাকে',
+  'hero.sample': 'নমুনা ক্লিপ দিয়ে দেখুন',
+  'hero.recent': 'সাম্প্রতিক প্রজেক্ট',
+  'hero.styles': 'স্টাইল বেছে নিন',
+  'editor.export': 'এক্সপোর্ট',
+  'editor.transcribe': 'ক্যাপশন তৈরি করুন',
+  'editor.import': 'SRT / VTT ইমপোর্ট',
+  'editor.panel.style': 'স্টাইল',
+  'editor.panel.brand': 'ব্র্যান্ড',
+  'editor.panel.format': 'ফরম্যাট',
+  'editor.panel.cuts': 'কাট',
+  'editor.transcript': 'ট্রান্সক্রিপ্ট',
+  'editor.noCaptions': 'এখনও ক্যাপশন নেই',
+  'player.play': 'চালান',
+  'player.pause': 'থামান',
+  'transcribe.title': 'আপনার ডিভাইসেই ক্যাপশন তৈরি করুন',
+  'transcribe.start': 'শুরু করুন',
+  'export.title': 'এক্সপোর্ট',
+  'export.start': 'MP4 এক্সপোর্ট',
+  'export.download': 'MP4 ডাউনলোড',
+  'export.done': 'আপনার ভিডিও তৈরি',
+  'export.noWatermark': 'কোনো ওয়াটারমার্ক নেই। কখনও না।',
+  'common.close': 'বন্ধ',
+  'common.cancel': 'বাতিল',
+}

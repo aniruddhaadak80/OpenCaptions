@@ -1,0 +1,68 @@
+import type { TimeRange } from '../engine'
+import { DEFAULT_STYLE_ID } from '../captions/presets'
+import { DEFAULT_BRAND, type BrandKit, type WordMeta } from '../captions/types'
+import { DEFAULT_REFRAME, type Reframe } from '../render/frame'
+import type { EditorWord } from '../timeline/edit'
+
+export interface MediaInfo {
+  name: string
+  type: string
+  size: number
+  width: number
+  height: number
+  duration: number
+}
+
+export interface CutSettings {
+  silences: boolean
+  fillers: boolean
+  minGapSec: number
+  padSec: number
+}
+
+export interface Project {
+  id: string
+  name: string
+  createdAt: number
+  updatedAt: number
+  media: MediaInfo | null
+  language: string | null
+  words: EditorWord[]
+  meta: Record<string, WordMeta>
+  /** Removed source ranges from automatic silence / filler cutting. */
+  autoCuts: TimeRange[]
+  cutSettings: CutSettings
+  styleId: string
+  brand: BrandKit
+  reframe: Reframe
+}
+
+export const DEFAULT_CUTS: CutSettings = { silences: true, fillers: true, minGapSec: 0.5, padSec: 0.1 }
+
+export function newId(): string {
+  return typeof crypto !== 'undefined' && 'randomUUID' in crypto
+    ? crypto.randomUUID()
+    : `p${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`
+}
+
+export function createProject(media: MediaInfo | null, name?: string): Project {
+  const now = Date.now()
+  return {
+    id: newId(),
+    name: name ?? media?.name.replace(/\.[^.]+$/, '') ?? 'Untitled',
+    createdAt: now,
+    updatedAt: now,
+    media,
+    language: null,
+    words: [],
+    meta: {},
+    autoCuts: [],
+    cutSettings: { ...DEFAULT_CUTS },
+    styleId: DEFAULT_STYLE_ID,
+    brand: { ...DEFAULT_BRAND },
+    reframe: {
+      ...DEFAULT_REFRAME,
+      aspect: media && media.width > media.height ? '9:16' : media && media.width === media.height ? '1:1' : '9:16',
+    },
+  }
+}
