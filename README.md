@@ -77,19 +77,18 @@
 
 ## 🎬 Demo
 
-<!-- TODO(screenshots): app-builder drops these into docs/assets/screenshots/. See docs/SCREENSHOTS_TODO.md -->
 <p align="center">
-  <img src="docs/assets/screenshots/demo.gif" width="88%" alt="Dropping a talking-head clip into OpenCaptions, picking a caption style and exporting a vertical MP4"/>
+  <img src="docs/assets/screenshots/caption-demo.gif" width="88%" alt="Dropping a talking-head clip into OpenCaptions, picking a caption style and exporting a vertical MP4"/>
 </p>
 
 <table>
 <tr>
-<td width="50%"><img src="docs/assets/screenshots/editor.png" alt="The editor: video preview with live captions, transcript on the side"/></td>
-<td width="50%"><img src="docs/assets/screenshots/styles.png" alt="Caption style picker with animated presets"/></td>
+<td width="50%"><img src="docs/assets/screenshots/editor-dark.png" alt="The editor: video preview with live captions, transcript on the side"/></td>
+<td width="50%"><img src="docs/assets/screenshots/styles-gallery.png" alt="Caption style picker with animated presets"/></td>
 </tr>
 <tr>
-<td><img src="docs/assets/screenshots/silence-cut.png" alt="Timeline with silences and filler words marked for removal"/></td>
-<td><img src="docs/assets/screenshots/export.png" alt="Export panel: MP4 with burned captions, SRT, VTT and ASS"/></td>
+<td><img src="docs/assets/screenshots/editor-cuts.png" alt="Timeline with silences and filler words marked for removal"/></td>
+<td><img src="docs/assets/screenshots/export-dialog.png" alt="Export panel: MP4 with burned captions, SRT, VTT and ASS"/></td>
 </tr>
 </table>
 
