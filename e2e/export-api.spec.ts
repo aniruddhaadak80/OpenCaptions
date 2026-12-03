@@ -29,16 +29,16 @@ async function openSample(page: Page) {
 }
 
 /** Export the open project with the given options, keeping only `keep` seconds of it. */
-async function runExport(page: Page, opts: Record<string, unknown>, keep = 3, preset?: string): Promise<Out> {
+async function runExport(page: Page, opts: Record<string, unknown>, keep = 3, preset?: string, extra: Record<string, unknown> = {}): Promise<Out> {
   return page.evaluate(
-    async ({ opts, keep, preset }) => {
+    async ({ opts, keep, preset, extra }) => {
       // Module URLs of the dev server (typed loosely: this file is not part of the app build).
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const load = (u: string): Promise<any> => import(/* @vite-ignore */ u)
       const [store, media, exp] = await Promise.all([load('/src/state/store.ts'), load('/src/state/media.ts'), load('/src/export/index.ts')])
       const p = store.getProject()
       const dur: number = p.media.duration
-      const project = { ...p, autoCuts: keep < dur ? [{ start: keep, end: dur }] : [] }
+      const project = { ...p, ...extra, autoCuts: keep < dur ? [{ start: keep, end: dur }] : [] }
       let o = { ...exp.DEFAULT_EXPORT, ...opts }
       if (preset) o = exp.applyPreset(o, preset)
       const t0 = performance.now()
@@ -48,7 +48,7 @@ async function runExport(page: Page, opts: Record<string, unknown>, keep = 3, pr
       for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
       return { b64: btoa(bin), mime: r.mime, extension: r.extension, codecs: r.codecs, worker: r.worker, decoder: r.decoder, encoder: r.encoder, ms: performance.now() - t0 }
     },
-    { opts, keep, preset },
+    { opts, keep, preset, extra },
   )
 }
 
@@ -143,4 +143,42 @@ test('transparent caption overlay: VP9 WebM with real alpha', async ({ page }) =
   }
   expect(clear / alpha.length).toBeGreaterThan(0.8)
   expect(solid / alpha.length).toBeGreaterThan(0.003)
+})
+
+test('bilingual subtitle line (two wrapped lines) renders in the worker export, identical to the main thread', async ({ page }) => {
+  const errors = await openSample(page)
+  const subtitles = [
+    { start: 0, end: 3, text: 'এটি একটি দীর্ঘ অনুবাদিত লাইন যা দুটি লাইনে ভাঙতে হবে কারণ এটি অনেক লম্বা এবং চওড়া' },
+  ]
+  const base = { resolution: 720, fps: 30, quality: 0.9 }
+  const plain = await runExport(page, { ...base, worker: true }, 3, undefined, { subtitles: [] })
+  const w = await runExport(page, { ...base, worker: true }, 3, undefined, { subtitles })
+  const m = await runExport(page, { ...base, worker: false }, 3, undefined, { subtitles })
+  expect(w.worker).toBe(true)
+  expect(m.worker).toBe(false)
+  const pp = save(plain, 'no-subline')
+  const pw = save(w, 'subline-worker')
+  const pm = save(m, 'subline-main')
+  for (const t of [0.7, 1.6, 2.5]) {
+    const a = grabGray(pw, t)
+    const b = grabGray(pm, t)
+    const c = grabGray(pp, t)
+    let same = 0
+    let changed = 0
+    const rows = new Set<number>()
+    const W = 720
+    for (let i = 0; i < a.length; i++) {
+      same += Math.abs(a[i] - b[i])
+      if (Math.abs(a[i] - c[i]) > 60) {
+        changed++
+        rows.add(Math.floor(i / W))
+      }
+    }
+    // Worker and main thread draw the same subline.
+    expect(same / a.length).toBeLessThan(1.5)
+    // The subline is really there, and tall enough for two wrapped lines.
+    expect(changed / a.length).toBeGreaterThan(0.004)
+    expect(rows.size).toBeGreaterThan(40)
+  }
+  expect(errors).toEqual([])
 })
