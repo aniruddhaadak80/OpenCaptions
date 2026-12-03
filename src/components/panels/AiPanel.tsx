@@ -174,7 +174,7 @@ export function AiPanel() {
             { value: 'replace', label: 'Replace', title: 'Swap the captions for the translation (undo restores them)' },
           ]}
         />
-        <p className="text-xs text-faint">
+        <p className="text-xs text-muted">
           {model
             ? `${model.kind === 'opus' ? 'Opus-MT' : 'NLLB-200 (600M)'} · one-time ~${model.sizeMB} MB download, then works offline.`
             : 'No on-device model for this language pair.'}
@@ -216,7 +216,7 @@ export function AiPanel() {
             <Sparkles className="size-4" /> Smart emoji
           </Button>
         </div>
-        <p className="text-xs text-faint">Uses meaning, sentence position and vocal stress. Fine-tune any word in the transcript.</p>
+        <p className="text-xs text-muted">Uses meaning, sentence position and vocal stress. Fine-tune any word in the transcript.</p>
       </section>
     </div>
   )

@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 
 /** Regression tests for the QA pass: accessibility, i18n, error states, mobile, onboarding, SEO. */
 
-const skipTour = (page: Page) => page.addInitScript(() => localStorage.setItem('oc:tour', 'done'))
+import { skipTour } from './helpers'
 
 async function seriousViolations(page: Page) {
   const r = await new AxeBuilder({ page }).analyze()
@@ -33,7 +33,7 @@ test.describe('accessibility (axe)', () => {
       await page.goto('./')
       await openSample(page)
       expect(await seriousViolations(page)).toEqual([])
-      for (const p of ['brand', 'format', 'cuts'] as const) {
+      for (const p of ['brand', 'format', 'cuts', 'ai'] as const) {
         await page.getByTestId(`panel-${p}`).click()
         expect(await seriousViolations(page), p).toEqual([])
       }

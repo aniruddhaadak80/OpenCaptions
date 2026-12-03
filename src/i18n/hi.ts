@@ -88,6 +88,7 @@ export const hi: Partial<Messages> = {
   'editor.panel.brand': 'ब्रांड',
   'editor.panel.format': 'फ़ॉर्मैट',
   'editor.panel.cuts': 'कट',
+  'editor.panel.ai': 'AI',
   'editor.transcript': 'ट्रांसक्रिप्ट',
   'editor.noCaptions': 'अभी कोई कैप्शन नहीं',
   'editor.noCaptions.d': 'Whisper से डिवाइस पर ही बनाएँ, या SRT/VTT फ़ाइल इम्पोर्ट करें।',

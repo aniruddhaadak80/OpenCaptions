@@ -1,4 +1,8 @@
 import { expect, test } from '@playwright/test'
+import { skipTour } from './helpers'
+
+// The first-run tour is covered in qa.spec.ts; keep it out of the way here.
+test.beforeEach(({ page }) => skipTour(page))
 
 test('AI panel: smart emphasis, smart emoji and clip finder run on-device without downloads', async ({ page }) => {
   const errors: string[] = []

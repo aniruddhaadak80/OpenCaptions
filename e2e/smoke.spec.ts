@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { readFileSync, statSync } from 'node:fs'
+import { skipTour } from './helpers'
 
 /** Sum of absolute RGB differences between two snapshots of the preview canvas. */
 async function previewPixels(page: Page): Promise<number[]> {
@@ -13,9 +14,7 @@ async function previewPixels(page: Page): Promise<number[]> {
 }
 
 // The first-run tour is covered in qa.spec.ts; keep it out of the way here.
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('oc:tour', 'done'))
-})
+test.beforeEach(({ page }) => skipTour(page))
 
 test('landing renders with drop zone and live style previews', async ({ page }) => {
   await page.goto('./')
