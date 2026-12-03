@@ -1,6 +1,7 @@
 import { remapTranscript, toASS, toJSON, toSRT, toVTT, type CaptionPage, type Transcript } from '../engine'
 import { buildPages } from '../render/captions'
 import { getPreset } from '../captions/presets'
+import { hasOverlays, resolveOverlays } from '../captions/overlays'
 import { FALLBACK_FAMILIES, fontString } from '../render/font-stack'
 import { outputSize } from '../render/frame'
 import type { Project } from '../state/project'
@@ -48,6 +49,7 @@ export function buildPlan(p: Project, opts: ExportOptions): RenderPlan {
     captions: format === 'webm-overlay' ? true : opts.captions,
     transparent: format === 'webm-overlay',
     subtitles: p.subtitles,
+    overlays: hasOverlays(p.overlays) ? resolveOverlays(p.overlays) : undefined,
   }
 }
 

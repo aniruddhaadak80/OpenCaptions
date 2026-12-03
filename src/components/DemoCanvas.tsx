@@ -135,7 +135,8 @@ export function DemoCanvas({
       const el = (now - start) / 1000
       const tt = still ? total * 0.45 : el % total
       drawBackdrop(ctx, c.width, c.height, el, hue, scratch)
-      drawCaptions(ctx, { pages, time: tt, style, brand: fullBrand, width: c.width, height: c.height })
+      // Still thumbnails show finished entrances (no half-blurred or flipped pages).
+      drawCaptions(ctx, { pages, time: tt, style, brand: fullBrand, width: c.width, height: c.height, settled: still })
     }
     // Nothing is drawn until the canvas scrolls into view: the first frame shows a full
     // caption line, then it animates once the page is idle. Off-screen canvases pause.

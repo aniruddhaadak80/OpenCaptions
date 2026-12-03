@@ -1,7 +1,9 @@
 import type { CaptionPage, TimeRange } from '../engine/types'
-import { editedToSourceTime, keptDuration } from '../engine/cutlist'
+import { editedToSourceTime, keptDuration, sourceToEditedTime } from '../engine/cutlist'
 import type { BrandKit, CaptionStyle, WordMeta } from '../captions/types'
 import { drawCaptions } from '../render/captions'
+import { drawOverlays } from '../render/overlays'
+import type { Overlays } from '../captions/overlays'
 import { drawVideoFrame, type Reframe } from '../render/frame'
 import { drawSubline } from '../ai/subline'
 import type { SubCue } from '../ai/translate'
@@ -25,6 +27,8 @@ export interface RenderPlan {
   subtitles?: SubCue[]
   /** Captions only, on a transparent background (overlay export). */
   transparent?: boolean
+  /** Stickers, progress bar and title card, drawn over the captions. */
+  overlays?: Overlays
 }
 
 export function planDuration(plan: RenderPlan): number {
@@ -72,6 +76,19 @@ export function composeFrame(
     })
     if (plan.subtitles?.length)
       drawSubline(ctx, { cues: plan.subtitles, time: sourceTime, style: plan.style, brand: plan.brand, width: plan.width, height: plan.height })
+    if (plan.overlays) {
+      const total = planDuration(plan)
+      const edited = sourceToEditedTime(sourceTime, plan.kept) ?? 0
+      drawOverlays(ctx, {
+        overlays: plan.overlays,
+        time: sourceTime,
+        progress: total > 0 ? edited / total : 0,
+        style: plan.style,
+        brand: plan.brand,
+        width: plan.width,
+        height: plan.height,
+      })
+    }
   }
 }
 

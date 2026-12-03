@@ -19,6 +19,7 @@ function mockCtx() {
     get(target, prop: string) {
       if (prop === 'fillText') return (text: string) => calls.push({ text, fill: target.fillStyle })
       if (prop === 'measureText') return (text: string) => ({ width: text.length * 20 })
+      if (prop === 'createLinearGradient') return () => ({ addColorStop: () => undefined })
       if (prop in target) return target[prop]
       return () => undefined
     },

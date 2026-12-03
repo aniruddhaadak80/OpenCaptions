@@ -8,9 +8,23 @@ export type WordAnimation =
   | 'reveal' // words appear one by one, rising in
   | 'glow' // active word lights up with a neon glow
   | 'underline' // a bar slides under the active word
+  | 'typewriter' // letters of the active word type out, unspoken words hidden
+  | 'slide' // each word slides in from the left as it is said
+  | 'blur' // each word sharpens out of a blur as it is said
+  | 'highlighter' // a marker stroke paints behind the active word
+  | 'stamp' // active word slams down from large to its size
+  | 'wave' // every word bobs on a sine wave, active word lifts highest
+  | 'fill' // a box fills behind each word in time with speech (karaoke box)
+  | 'shake' // active word jitters with energy
 
 /** How a whole caption page enters. */
-export type PageAnimation = 'none' | 'pop' | 'slide' | 'fade' | 'zoom'
+export type PageAnimation = 'none' | 'pop' | 'slide' | 'fade' | 'zoom' | 'blur' | 'drop' | 'flip'
+
+/** How emoji above keywords move. */
+export type EmojiAnimation = 'pop' | 'bounce' | 'float' | 'spin' | 'wiggle'
+
+/** Gallery grouping. */
+export type StyleCategory = 'bold' | 'clean' | 'karaoke' | 'neon' | 'fun' | 'boxed'
 
 export interface CaptionShadow {
   color: string
@@ -59,12 +73,26 @@ export interface CaptionStyle {
     boxText?: string
     /** Background plate behind the whole page. */
     plate?: string
+    /** Shape of the plate: one rounded card, a lower-third bar, or one box per line. */
+    plateStyle?: 'card' | 'bar' | 'lines'
+    /** Accent stripe colour (lower-third bar). */
+    accent?: string
+    /** Vertical gradient fill for every word (top → bottom); overrides the plain text colour. */
+    gradient?: [string, string]
+    /** Gradient for the active word. */
+    activeGradient?: [string, string]
+    /** Solid 3D extrusion behind the text. */
+    extrude?: { color: string; /** Depth as a fraction of font size. */ depth: number }
+    /** Soft glow around every word. */
+    glow?: string
   }
   animation: {
     word: WordAnimation
     page: PageAnimation
     /** Scale applied to the active word (1 = none). */
     activeScale?: number
+    /** Emoji motion (default `pop`). */
+    emoji?: EmojiAnimation
   }
   /** Insert emoji above keywords that map to one. */
   emoji: boolean
@@ -72,6 +100,9 @@ export interface CaptionStyle {
   emphasis: boolean
   /** Rotate each page slightly for a hand-made feel. */
   tilt?: number
+  /** Gallery category and search keywords. */
+  category?: StyleCategory
+  tags?: readonly string[]
 }
 
 /** Global, per-project overrides layered on top of a style. */
@@ -83,6 +114,8 @@ export interface BrandKit {
   emphasisColor: string | null
   /** Vertical centre of the caption block, 0 (top) .. 1 (bottom). */
   positionY: number
+  /** Horizontal centre of the caption block, 0 (left) .. 1 (right). Defaults to 0.5. */
+  positionX?: number
   /** Font size multiplier. */
   scale: number
   /** Platform UI to keep captions clear of. */
@@ -98,6 +131,10 @@ export interface WordMeta {
   emphasis?: boolean
   /** Emoji to pop above this word, or "" to suppress the automatic one. */
   emoji?: string
+  /** Custom colour for this word (beats active / emphasis colours). */
+  color?: string
+  /** Size multiplier for this word (e.g. 1.3 to punch one word). */
+  scale?: number
 }
 
 export const DEFAULT_BRAND: BrandKit = {

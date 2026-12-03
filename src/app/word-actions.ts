@@ -54,6 +54,16 @@ export function setEmoji(id: string, emoji: string | undefined): void {
   patchMeta(id, { emoji })
 }
 
+/** Per-word colour; `undefined` = back to the style's colours. */
+export function setWordColor(id: string, color: string | undefined): void {
+  patchMeta(id, { color })
+}
+
+/** Per-word size multiplier; `undefined` or 1 = normal size. */
+export function setWordScale(id: string, scale: number | undefined): void {
+  patchMeta(id, { scale: scale === 1 ? undefined : scale })
+}
+
 export function adjacentWordId(id: string | null, dir: 1 | -1): string | null {
   const p = getProject()
   if (!p || !p.words.length) return null
