@@ -21,6 +21,8 @@ import { pause } from '../app/player'
 import { friendlyErrorKey } from '../app/errors'
 import { cx } from '../lib/cx'
 import { Button, Dialog, SectionLabel, Segmented, Slider, Toggle } from './ui'
+import { Confetti } from './Confetti'
+import { toast } from '../app/toast'
 
 type Result = { url: string; blob: Blob; encoder: string; ms: number; format: ExportFormat; extension: string }
 
@@ -59,7 +61,17 @@ export function ExportDialog() {
   const [progress, setProgress] = useState<ExportProgress | null>(null)
   const [result, setResult] = useState<Result | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [celebrate, setCelebrate] = useState(0)
   const abort = useRef<AbortController | null>(null)
+  /** Start time of the running export, for the elapsed clock and the ETA fallback. */
+  const [startedAt, setStartedAt] = useState(0)
+  const [now, setNow] = useState(0)
+  const running = progress != null
+  useEffect(() => {
+    if (!running) return
+    const id = setInterval(() => setNow(performance.now()), 500)
+    return () => clearInterval(id)
+  }, [running])
 
   useEffect(() => () => {
     if (result) URL.revokeObjectURL(result.url)
@@ -82,9 +94,13 @@ export function ExportDialog() {
     abort.current = new AbortController()
     setProgress({ phase: 'prepare', progress: 0 })
     const t0 = performance.now()
+    setStartedAt(t0)
+    setNow(t0)
     try {
       const { blob, encoder, format: f, extension } = await exportVideo(p, m.blob, opts, setProgress, abort.current.signal)
       setResult({ blob, encoder, format: f, extension, url: URL.createObjectURL(blob), ms: performance.now() - t0 })
+      setCelebrate((n) => n + 1)
+      toast(t('export.toast', { size: formatBytes(blob.size), s: ((performance.now() - t0) / 1000).toFixed(1) }), { kind: 'success' })
     } catch (e) {
       if ((e as Error).name !== 'AbortError') {
         const key = friendlyErrorKey(e)
@@ -113,6 +129,9 @@ export function ExportDialog() {
           ? 0.07 + progress.progress * 0.88
           : 0.95 + progress.progress * 0.05
     : 0
+  const elapsed = running ? Math.max(0, (now - startedAt) / 1000) : 0
+  // Prefer the encoder's own ETA; otherwise extrapolate once there is enough signal.
+  const eta = progress?.eta ?? (overall > 0.08 && elapsed > 1.5 ? (elapsed / overall) * (1 - overall) : null)
 
   return (
     <Dialog open={open} onClose={close} title={t('export.title')} wide>
@@ -123,14 +142,20 @@ export function ExportDialog() {
               <div className="font-display text-4xl font-semibold tabular-nums">{Math.round(overall * 100)}%</div>
               <div className="text-sm text-muted">{progress.detail ?? t(`export.phase.${progress.phase}` as MessageKey)}</div>
             </div>
-            {progress.fps != null && (
-              <div className="text-right font-mono text-xs text-muted tabular-nums">
-                {progress.fps.toFixed(0)} fps
-                {progress.eta != null && <div>{t('export.left', { s: Math.ceil(progress.eta) })}</div>}
-              </div>
-            )}
+            <div className="text-right font-mono text-xs text-muted tabular-nums" data-testid="export-eta">
+              {eta != null ? <div className="text-sm text-fg">{t('export.left', { s: Math.max(1, Math.ceil(eta)) })}</div> : <div>{t('export.estimating')}</div>}
+              <div>{t('export.elapsed', { s: Math.floor(elapsed) })}</div>
+              {progress.fps != null && <div>{progress.fps.toFixed(0)} fps</div>}
+            </div>
           </div>
-          <div className="h-3 overflow-hidden rounded-full bg-raised">
+          <div
+            className="h-3 overflow-hidden rounded-full bg-raised"
+            role="progressbar"
+            aria-label={t('export.title')}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(overall * 100)}
+          >
             <div
               className="h-full rounded-full bg-[linear-gradient(90deg,#facc15,#f97316,#ec4899,#facc15)] bg-[length:200%_100%] animate-shimmer transition-[width] duration-200"
               style={{ width: `${Math.max(2, overall * 100)}%` }}
@@ -144,6 +169,7 @@ export function ExportDialog() {
         </div>
       ) : result ? (
         <div className="space-y-4" data-testid="export-done">
+          <Confetti fire={celebrate} />
           <div className="flex items-center gap-3">
             <div className="grid size-10 place-items-center rounded-full bg-emerald-500/15 text-emerald-500">
               <ShieldCheck className="size-5" />

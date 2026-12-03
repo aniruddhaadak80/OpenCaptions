@@ -15,7 +15,7 @@ import {
 import { importTranscript } from '../captions/parse'
 import { computePeaks, probeVideo } from '../lib/media'
 import { getMedia, patchMedia, setMedia } from '../state/media'
-import { loadStoredProject, saveMedia, saveProject } from '../state/persist'
+import { flushAutosave, loadStoredProject, saveMedia, saveProject } from '../state/persist'
 import { loadSavedBrand } from '../state/brand'
 import { createProject, type Project } from '../state/project'
 import { getProject, loadProject, setUi, updateProject } from '../state/store'
@@ -51,6 +51,7 @@ export async function openStored(id: string): Promise<boolean> {
 }
 
 export function closeProject(): void {
+  flushAutosave()
   loadProject(null)
   setMedia(null)
   setUi({ time: 0, playing: false, dialog: null })

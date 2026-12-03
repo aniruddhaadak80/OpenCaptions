@@ -38,6 +38,7 @@ import { TopControls } from './TopControls'
 import { TranscribeDialog } from './TranscribeDialog'
 import { TranscriptEditor } from './TranscriptEditor'
 import { Onboarding } from './Onboarding'
+import { MobileEditor } from './layout/MobileEditor'
 import { Button, IconButton } from './ui'
 import { cx } from '../lib/cx'
 
@@ -49,7 +50,6 @@ export function Editor() {
   useEditorShortcuts()
   const panel = useUi((s) => s.panel)
   const desktop = useMediaQuery('(min-width: 1024px)')
-  const [mobileTab, setMobileTab] = useState<'transcript' | Panel>('transcript')
   const [skipCuts, setSkipCuts] = useState(true)
   const importRef = useRef<HTMLInputElement>(null)
   const [importError, setImportError] = useState<string | null>(null)
@@ -91,7 +91,7 @@ export function Editor() {
         )}
 
         {/* Center: preview */}
-        <main className="relative flex min-h-0 min-w-0 flex-col max-lg:h-[52dvh] max-lg:shrink-0 lg:flex-1">
+        <main className="relative flex min-h-0 min-w-0 flex-col max-lg:h-[46dvh] max-lg:shrink-0 lg:flex-1">
           <div className="pointer-events-none absolute inset-0 overflow-hidden">
             <div className="absolute left-1/2 top-1/3 size-[60%] -translate-x-1/2 rounded-full bg-sun/10 blur-[120px] dark:bg-ember/10" />
           </div>
@@ -112,35 +112,16 @@ export function Editor() {
             </div>
           </aside>
         ) : (
-          <section className="flex min-h-0 flex-1 flex-col border-t border-line" aria-label={t('editor.panels')} data-tour="transcript">
-            <div className="oc-scroll flex gap-1 overflow-x-auto border-b border-line px-2 py-1.5" role="tablist" aria-label={t('editor.panels')} data-tour="panels">
-              {(['transcript', ...PANELS] as const).map((p) => (
-                <button
-                  key={p}
-                  type="button"
-                  role="tab"
-                  aria-selected={mobileTab === p}
-                  onClick={() => setMobileTab(p)}
-                  className={cx(
-                    'shrink-0 rounded-full px-3.5 py-1.5 text-[13px] font-medium',
-                    mobileTab === p ? 'bg-fg text-bg' : 'text-muted',
-                  )}
-                >
-                  {p === 'transcript' ? t('editor.transcript') : t(`editor.panel.${p}` as MessageKey)}
-                </button>
-              ))}
-            </div>
-            <div className="oc-scroll min-h-0 flex-1 overflow-y-auto">
-              {mobileTab === 'transcript' ? (
-                <div className="h-full">
-                  <TranscriptHeader onImport={onImport} onTranscribe={onTranscribe} />
-                  <TranscriptEditor onImport={onImport} onTranscribe={onTranscribe} />
-                </div>
-              ) : (
-                <div className="p-4">{panelBody(mobileTab)}</div>
-              )}
-            </div>
-          </section>
+          <MobileEditor
+            panelBody={panelBody}
+            transcript={
+              <>
+                <TranscriptHeader onImport={onImport} onTranscribe={onTranscribe} />
+                {importError && <p className="mx-4 rounded-lg bg-cut/10 px-3 py-2 text-xs text-cut">{importError}</p>}
+                <TranscriptEditor onImport={onImport} onTranscribe={onTranscribe} />
+              </>
+            }
+          />
         )}
       </div>
       <TranscribeDialog />
@@ -244,6 +225,7 @@ function TopBar() {
           onClick={() => setUi({ dialog: 'export' })}
           aria-label={t('editor.export')}
           data-testid="open-export"
+          aria-keyshortcuts="Control+E Meta+E"
           data-tour="export"
         >
           <Download className="size-4" />
@@ -271,6 +253,7 @@ function PlayerBar({ skipCuts, setSkipCuts }: { skipCuts: boolean; setSkipCuts: 
         onClick={togglePlay}
         aria-label={playing ? t('player.pause') : t('player.play')}
         data-testid="play-toggle"
+        aria-keyshortcuts="Space K"
         className="grid size-11 place-items-center rounded-full bg-fg text-bg shadow-lg transition-transform hover:scale-105 active:scale-95"
       >
         {playing ? <Pause className="size-5 fill-current" /> : <Play className="ml-0.5 size-5 fill-current" />}

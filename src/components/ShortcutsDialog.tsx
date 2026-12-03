@@ -1,13 +1,14 @@
+import { MOD as mod } from '../app/palette'
 import { useT } from '../i18n'
 import { setUi, useUi } from '../state/store'
 import { Dialog, Kbd } from './ui'
 
-const mod = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl'
 
 export function ShortcutsDialog() {
   const t = useT()
   const open = useUi((s) => s.dialog === 'shortcuts')
   const rows: [string[], string][] = [
+    [[mod, 'K'], t('shortcuts.palette')],
     [['Space'], t('shortcuts.play')],
     [['←', '→'], t('shortcuts.seek')],
     [['J', 'L'], t('shortcuts.words')],
