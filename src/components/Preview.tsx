@@ -27,8 +27,18 @@ export function Preview({ skipCuts }: { skipCuts: boolean }) {
   const ratio = out.width / out.height
 
   useEffect(() => {
-    registerVideo(videoRef.current)
-    return () => registerVideo(null)
+    const v = videoRef.current
+    registerVideo(v)
+    // Restore a playhead set before the video existed (sample clip, reopened project).
+    const restore = () => {
+      const t = uiStore.get().time
+      if (v && t > 0 && v.currentTime === 0) v.currentTime = t
+    }
+    v?.addEventListener('loadedmetadata', restore, { once: true })
+    return () => {
+      v?.removeEventListener('loadedmetadata', restore)
+      registerVideo(null)
+    }
   }, [url])
 
   useEffect(() => setKeptRanges(edit.kept, skipCuts), [edit.kept, skipCuts])
