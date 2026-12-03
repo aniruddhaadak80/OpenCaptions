@@ -8,6 +8,7 @@ import { updateProject, useProject } from '../../state/store'
 import { DemoCanvas } from '../DemoCanvas'
 import { Segmented } from '../ui'
 import { OverlaysPanel } from './OverlaysPanel'
+import { useStyleTab } from './style-tab'
 import { cx } from '../../lib/cx'
 
 const THUMB_BRAND = { positionY: 0.4, scale: 1.35 }
@@ -17,7 +18,7 @@ type Filter = StyleCategory | 'favorites' | 'all'
 
 export function StylePanel() {
   const t = useT()
-  const [tab, setTab] = useState<'styles' | 'overlays'>('styles')
+  const [tab, setTab] = useStyleTab()
   return (
     <div className="space-y-4">
       <Segmented

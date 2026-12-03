@@ -67,7 +67,12 @@ export function drawSubline(ctx: Ctx, input: SublineInput): void {
   const maxW = Math.max(...lines.map((l) => ctx.measureText(l).width))
   const padX = size * 0.45
   const padY = size * 0.22
-  const x = area.x + area.w / 2
+  // Follow the caption block's horizontal position (Preview drag / brand positionX), clamped like the caption renderer.
+  const halfW = Math.min(maxW / 2 + padX, area.w / 2)
+  const x =
+    brand.positionX == null
+      ? area.x + area.w / 2
+      : Math.min(Math.max(brand.positionX * W, area.x + halfW), Math.max(area.x + halfW, area.x + area.w - halfW))
   ctx.fillStyle = 'rgba(0,0,0,0.55)'
   ctx.beginPath()
   const r = size * 0.35

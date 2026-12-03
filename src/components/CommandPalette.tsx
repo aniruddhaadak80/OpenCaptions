@@ -4,19 +4,24 @@ import {
   Captions,
   CornerDownLeft,
   Download,
+  Eraser,
   FileText,
   Film,
   Keyboard,
   Languages,
+  Layers,
   Monitor,
   Moon,
+  Palette,
   Pause,
   Play,
   Redo2,
+  Replace,
   Search,
   Sparkles,
   Star,
   Sun,
+  TextCursorInput,
   Undo2,
   Upload,
   WandSparkles,
@@ -32,6 +37,9 @@ import { listProjects, type ProjectSummary } from '../state/persist'
 import { redo, setUi, undo, useHasProject, useUi, type UiState } from '../state/store'
 import { REPO_URL } from './TopControls'
 import { Kbd } from './ui'
+import { setStyleTab } from './panels/style-tab'
+import { setTranscriptMode } from '../textedit/mode'
+import { cleanUpAll } from '../textedit/actions'
 
 interface Command {
   id: string
@@ -44,6 +52,18 @@ interface Command {
 }
 
 const PANELS: UiState['panel'][] = ['style', 'brand', 'format', 'cuts', 'ai']
+
+/** Open the text-edit transcript view (on phones: close any sheet so the transcript shows). */
+function openTextEdit() {
+  setTranscriptMode('text')
+  clickTestId('sheet-tab-transcript')
+}
+
+/** Open a design panel, and its bottom sheet on phones. */
+function openPanel(p: UiState['panel']) {
+  setUi({ panel: p })
+  if (!document.querySelector('[data-testid="bottom-sheet"]') || !document.querySelector(`[data-testid="sheet-tab-${p}"][aria-pressed="true"]`)) clickTestId(`sheet-tab-${p}`)
+}
 
 function clickTestId(id: string) {
   document.querySelector<HTMLElement>(`[data-testid="${id}"]`)?.click()
@@ -104,12 +124,59 @@ export function CommandPalette() {
           group: g.nav,
           icon: p === 'ai' ? Sparkles : p === 'format' ? Film : Captions,
           keys: [String(i + 1)],
-          run: () => {
-            setUi({ panel: p })
-            // Mobile: open the matching bottom sheet.
-            clickTestId(`sheet-tab-${p}`)
-          },
+          run: () => openPanel(p),
         })),
+        { id: 'text-edit', label: t('palette.textEdit'), group: g.nav, icon: TextCursorInput, keywords: 'transcript descript edit by text delete words', run: openTextEdit },
+        {
+          id: 'find-replace',
+          label: t('textedit.toggleReplace'),
+          group: g.actions,
+          icon: Replace,
+          keys: [MOD, 'F'],
+          keywords: 'search find replace transcript',
+          run: () => {
+            openTextEdit()
+            // The text view mounts on the next frame.
+            setTimeout(() => {
+              const el = document.querySelector<HTMLInputElement>('[data-testid="te-search"]')
+              el?.focus()
+              el?.select()
+            }, 50)
+          },
+        },
+        {
+          id: 'cleanup',
+          label: t('palette.cleanup'),
+          group: g.actions,
+          icon: Eraser,
+          keywords: 'clean up fillers um uh repeats stutters pauses silence',
+          run: () => {
+            cleanUpAll()
+            toast(t('palette.cleanedUp'), { kind: 'success', action: { label: t('common.undo'), run: undo } })
+          },
+        },
+        {
+          id: 'overlays',
+          label: t('palette.overlays'),
+          group: g.nav,
+          icon: Layers,
+          keywords: 'sticker emoji progress bar title card overlay',
+          run: () => {
+            setStyleTab('overlays')
+            openPanel('style')
+          },
+        },
+        {
+          id: 'brand-kits',
+          label: t('palette.brandKits'),
+          group: g.nav,
+          icon: Palette,
+          keywords: 'brand kit fonts colours colors logo save import',
+          run: () => {
+            openPanel('brand')
+            setTimeout(() => document.querySelector('[data-testid="brand-kits"]')?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 50)
+          },
+        },
         { id: 'shortcuts', label: t('nav.shortcuts'), group: g.nav, icon: Keyboard, keys: ['?'], run: () => setUi({ dialog: 'shortcuts' }) },
         { id: 'home', label: t('palette.home'), group: g.nav, icon: ArrowLeft, keywords: 'projects dashboard close', run: closeProject },
       )
