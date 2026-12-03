@@ -20,6 +20,7 @@ export function Timeline() {
   const scrollRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const headRef = useRef<HTMLDivElement>(null)
+  const sliderRef = useRef<HTMLDivElement>(null)
   const [viewW, setViewW] = useState(800)
   const [zoom, setZoom] = useState(1)
   const theme = useTheme()
@@ -127,12 +128,21 @@ export function Timeline() {
       const { time, playing } = uiStore.get()
       const x = time * pps
       if (headRef.current) headRef.current.style.transform = `translateX(${x}px)`
+      // Keep the slider's value live for assistive tech without re-rendering the timeline.
+      const sl = sliderRef.current
+      if (sl) {
+        const now = String(Math.round(time * 10) / 10)
+        if (sl.getAttribute('aria-valuenow') !== now) {
+          sl.setAttribute('aria-valuenow', now)
+          sl.setAttribute('aria-valuetext', `${formatTime(time)} / ${formatTime(duration)}`)
+        }
+      }
       const sc = scrollRef.current
       if (sc && playing && (x < sc.scrollLeft || x > sc.scrollLeft + sc.clientWidth - 40)) sc.scrollLeft = x - 40
     }
     update()
     return uiStore.subscribe(update)
-  }, [pps])
+  }, [pps, duration])
 
   const scrubbing = useRef(false)
   const toTime = (e: RPointerEvent<HTMLDivElement>) => {
@@ -141,24 +151,18 @@ export function Timeline() {
   }
 
   return (
-    <div className="relative border-t border-line bg-surface/60">
-      <div className="absolute right-2 bottom-2 z-10 flex items-center gap-0.5 rounded-full bg-surface/90 border border-line px-0.5 backdrop-blur">
-        <IconButton label={t('editor.zoomOut')} onClick={() => setZoom((z) => Math.max(1, z / 1.6))} disabled={zoom <= 1}>
-          <ZoomOut className="size-4" />
-        </IconButton>
-        <IconButton label={t('editor.zoomIn')} onClick={() => setZoom((z) => Math.min(40, z * 1.6))}>
-          <ZoomIn className="size-4" />
-        </IconButton>
-      </div>
-      <div ref={scrollRef} className="oc-scroll overflow-x-auto overflow-y-hidden px-0">
+    <div className="flex border-t border-line bg-surface/60">
+      <div ref={scrollRef} className="oc-scroll min-w-0 flex-1 overflow-x-auto overflow-y-hidden px-0">
         <div
           className="relative cursor-text"
           style={{ width: innerW, height: HEIGHT }}
+          ref={sliderRef}
           role="slider"
           aria-label={t('editor.timeline')}
           aria-valuemin={0}
           aria-valuemax={Math.round(duration)}
-          aria-valuenow={Math.round(uiStore.get().time)}
+          aria-valuenow={Math.round(uiStore.get().time * 10) / 10}
+          aria-valuetext={`${formatTime(uiStore.get().time)} / ${formatTime(duration)}`}
           tabIndex={0}
           data-testid="timeline"
           onPointerDown={(e) => {
@@ -174,6 +178,15 @@ export function Timeline() {
             <div className="absolute -top-0.5 -left-[5px] size-[11px] rotate-45 rounded-[2px] bg-sun" />
           </div>
         </div>
+      </div>
+      {/* Zoom lives in its own gutter so it never covers caption blocks or the waveform. */}
+      <div className="flex shrink-0 flex-col items-center justify-center gap-1 border-l border-line px-1" data-testid="timeline-zoom">
+        <IconButton label={t('editor.zoomOut')} onClick={() => setZoom((z) => Math.max(1, z / 1.6))} disabled={zoom <= 1}>
+          <ZoomOut className="size-4" />
+        </IconButton>
+        <IconButton label={t('editor.zoomIn')} onClick={() => setZoom((z) => Math.min(40, z * 1.6))}>
+          <ZoomIn className="size-4" />
+        </IconButton>
       </div>
     </div>
   )
