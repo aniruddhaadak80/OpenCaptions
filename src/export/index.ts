@@ -1,10 +1,10 @@
 import { remapTranscript, toASS, toJSON, toSRT, toVTT, type CaptionPage, type Transcript } from '../engine'
-import { buildPages } from '../render/captions'
 import { getPreset } from '../captions/presets'
 import { FALLBACK_FAMILIES, fontString } from '../render/font-stack'
 import { outputSize } from '../render/frame'
 import type { Project } from '../state/project'
 import { captionWords, keptRanges, removedRanges } from '../timeline/edit'
+import { buildEditedPages } from '../textedit/pages'
 import { collectFontSpecs } from './fonts'
 import { runPipeline, type PipelineJob, type PipelineResult } from './pipeline'
 import { clampQuality, GIF_FPS, gifShortSide, videoBitrate, type ExportOptions } from './presets'
@@ -23,7 +23,7 @@ export function deriveEdit(p: Project) {
   const removed = removedRanges(p.words, p.autoCuts)
   const kept = keptRanges(removed, duration)
   const style = getPreset(p.styleId)
-  const pages = buildPages(captionWords(p.words, removed), style, p.language ?? undefined)
+  const pages = buildEditedPages(captionWords(p.words, removed), style, p.language ?? undefined)
   return { removed, kept, style, pages }
 }
 
@@ -187,11 +187,11 @@ export function editedTranscript(p: Project): { transcript: Transcript; pages: C
   const duration = p.media?.duration ?? Math.max(0, ...p.words.map((w) => w.end))
   const base: Transcript = {
     language: p.language ?? 'en',
-    words: captionWords(p.words, removed).map(({ id, text, start, end, confidence, isFiller }) => ({ id, text, start, end, confidence, isFiller })),
+    words: captionWords(p.words, removed).map(({ id, text, start, end, confidence, isFiller, brk }) => ({ id, text, start, end, confidence, isFiller, ...(brk ? { brk } : {}) })),
     durationSec: duration,
   }
   const transcript = kept.length ? remapTranscript(base, kept) : base
-  return { transcript, pages: buildPages(transcript.words, style, transcript.language) }
+  return { transcript, pages: buildEditedPages(transcript.words, style, transcript.language) }
 }
 
 export type SubtitleFormat = 'srt' | 'vtt' | 'ass' | 'json'
