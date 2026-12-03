@@ -1,0 +1,451 @@
+<!-- OpenCaptions README: animated artwork lives in docs/assets/*.svg -->
+<p align="center">
+  <a href="https://aniruddhaadak80.github.io/OpenCaptions/">
+    <img src="docs/assets/hero.svg" width="100%" alt="OpenCaptions: viral word-by-word captions for Shorts, Reels and TikTok, free and in your browser"/>
+  </a>
+</p>
+
+<p align="center">
+  <a href="https://aniruddhaadak80.github.io/OpenCaptions/"><img src="https://img.shields.io/badge/▶_Open_the_app-aniruddhaadak80.github.io/OpenCaptions-FACC15?style=for-the-badge&logo=githubpages&logoColor=FACC15&labelColor=0B0B12" alt="Open the live app"/></a>
+  <a href="https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Faniruddhaadak80%2FOpenCaptions"><img src="https://img.shields.io/badge/Deploy_your_own-0B0B12?style=for-the-badge&logo=vercel&logoColor=F97316" alt="Deploy your own on Vercel"/></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/aniruddhaadak80/OpenCaptions/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/aniruddhaadak80/OpenCaptions/ci.yml?branch=main&style=flat-square&label=CI&logo=githubactions&logoColor=FACC15&labelColor=0B0B12" alt="CI status"/></a>
+  <a href="https://github.com/aniruddhaadak80/OpenCaptions/actions/workflows/deploy-pages.yml"><img src="https://img.shields.io/github/actions/workflow/status/aniruddhaadak80/OpenCaptions/deploy-pages.yml?branch=main&style=flat-square&label=pages&logo=github&logoColor=F97316&labelColor=0B0B12" alt="Pages deploy"/></a>
+  <a href="https://github.com/aniruddhaadak80/OpenCaptions/actions/workflows/codeql.yml"><img src="https://img.shields.io/github/actions/workflow/status/aniruddhaadak80/OpenCaptions/codeql.yml?branch=main&style=flat-square&label=CodeQL&logo=github&logoColor=22D3EE&labelColor=0B0B12" alt="CodeQL"/></a>
+  <a href="https://github.com/aniruddhaadak80/OpenCaptions/releases/latest"><img src="https://img.shields.io/github/v/release/aniruddhaadak80/OpenCaptions?style=flat-square&color=FACC15&labelColor=0B0B12&include_prereleases" alt="Latest release"/></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-FACC15?style=flat-square&labelColor=0B0B12" alt="MIT license"/></a>
+  <br/>
+  <img src="https://img.shields.io/badge/price-$0_forever-10B981?style=flat-square&labelColor=0B0B12" alt="$0 forever"/>
+  <img src="https://img.shields.io/badge/uploads-0_bytes-10B981?style=flat-square&labelColor=0B0B12" alt="0 bytes uploaded"/>
+  <img src="https://img.shields.io/badge/watermark-none-EC4899?style=flat-square&labelColor=0B0B12" alt="No watermark"/>
+  <img src="https://img.shields.io/badge/Whisper-WebGPU_·_WASM-22D3EE?style=flat-square&logo=webgpu&logoColor=22D3EE&labelColor=0B0B12" alt="Whisper on WebGPU with WASM fallback"/>
+  <img src="https://img.shields.io/badge/PWA-offline_ready-10B981?style=flat-square&logo=pwa&logoColor=10B981&labelColor=0B0B12" alt="PWA, works offline"/>
+  <img src="https://img.shields.io/badge/React-19-22D3EE?style=flat-square&logo=react&logoColor=22D3EE&labelColor=0B0B12" alt="React 19"/>
+  <img src="https://img.shields.io/badge/TypeScript-strict-38BDF8?style=flat-square&logo=typescript&logoColor=38BDF8&labelColor=0B0B12" alt="TypeScript"/>
+  <img src="https://img.shields.io/badge/Vite-8-F97316?style=flat-square&logo=vite&logoColor=F97316&labelColor=0B0B12" alt="Vite 8"/>
+  <br/>
+  <a href="https://github.com/aniruddhaadak80/OpenCaptions/stargazers"><img src="https://img.shields.io/github/stars/aniruddhaadak80/OpenCaptions?style=flat-square&logo=github&color=FACC15&labelColor=0B0B12" alt="GitHub stars"/></a>
+  <a href="https://github.com/aniruddhaadak80/OpenCaptions/network/members"><img src="https://img.shields.io/github/forks/aniruddhaadak80/OpenCaptions?style=flat-square&logo=github&color=F97316&labelColor=0B0B12" alt="Forks"/></a>
+  <a href="https://github.com/aniruddhaadak80/OpenCaptions/issues"><img src="https://img.shields.io/github/issues/aniruddhaadak80/OpenCaptions?style=flat-square&color=22D3EE&labelColor=0B0B12" alt="Open issues"/></a>
+  <a href="https://github.com/aniruddhaadak80/OpenCaptions/commits/main"><img src="https://img.shields.io/github/last-commit/aniruddhaadak80/OpenCaptions?style=flat-square&color=10B981&labelColor=0B0B12" alt="Last commit"/></a>
+</p>
+
+<p align="center">
+  <b>A free, open-source alternative to Submagic and OpusClip.</b><br/>
+  Word-by-word animated captions, auto-cut silences and filler words, reframe to 9:16, 1:1 or 16:9, and export an MP4 with burned-in captions.<br/>
+  Everything runs <b>inside your browser tab</b>. No uploads. No sign-up. No watermark. No monthly bill.
+</p>
+
+<p align="center">
+  <a href="#-demo">Demo</a> ·
+  <a href="#-features">Features</a> ·
+  <a href="#-opencaptions-vs-paid-tools">Comparison</a> ·
+  <a href="#-how-it-works">How it works</a> ·
+  <a href="#-quick-start">Quick start</a> ·
+  <a href="#%EF%B8%8F-self-hosting">Self-hosting</a> ·
+  <a href="#-contributing">Contributing</a>
+</p>
+
+<details>
+<summary><b>📑 Table of contents</b></summary>
+<br/>
+
+- [🎬 Demo](#-demo)
+- [✨ Features](#-features)
+- [🆚 OpenCaptions vs. paid tools](#-opencaptions-vs-paid-tools)
+- [🧭 Your first video in 60 seconds](#-your-first-video-in-60-seconds)
+- [🏗️ How it works](#%EF%B8%8F-how-it-works)
+- [🌍 Languages and models](#-languages-and-models)
+- [🖥️ Browser support](#%EF%B8%8F-browser-support)
+- [📲 Install as an app](#-install-as-an-app)
+- [🚀 Quick start (development)](#-quick-start)
+- [☁️ Self-hosting](#%EF%B8%8F-self-hosting)
+- [🗂️ Project structure](#%EF%B8%8F-project-structure)
+- [🛠️ Tech stack](#%EF%B8%8F-tech-stack)
+- [🔐 Privacy and security](#-privacy-and-security)
+- [🗺️ Roadmap](#%EF%B8%8F-roadmap)
+- [🤝 Contributing](#-contributing)
+- [❓ FAQ](#-faq)
+- [👤 Built by](#-built-by)
+- [📄 License](#-license)
+
+</details>
+
+<p align="center"><img src="docs/assets/divider.svg" width="100%" alt=""/></p>
+
+## 🎬 Demo
+
+<!-- TODO(screenshots): app-builder drops these into docs/assets/screenshots/. See docs/SCREENSHOTS_TODO.md -->
+<p align="center">
+  <img src="docs/assets/screenshots/demo.gif" width="88%" alt="Dropping a talking-head clip into OpenCaptions, picking a caption style and exporting a vertical MP4"/>
+</p>
+
+<table>
+<tr>
+<td width="50%"><img src="docs/assets/screenshots/editor.png" alt="The editor: video preview with live captions, transcript on the side"/></td>
+<td width="50%"><img src="docs/assets/screenshots/styles.png" alt="Caption style picker with animated presets"/></td>
+</tr>
+<tr>
+<td><img src="docs/assets/screenshots/silence-cut.png" alt="Timeline with silences and filler words marked for removal"/></td>
+<td><img src="docs/assets/screenshots/export.png" alt="Export panel: MP4 with burned captions, SRT, VTT and ASS"/></td>
+</tr>
+</table>
+
+<p align="center"><b><a href="https://aniruddhaadak80.github.io/OpenCaptions/">▶ Try it now, nothing to install</a></b></p>
+
+<p align="center"><img src="docs/assets/divider.svg" width="100%" alt=""/></p>
+
+## ✨ Features
+
+<table>
+<tr>
+<td width="33%" valign="top">
+
+### 💬 Word-by-word captions
+**12+ animated styles** built for short-form video: the current word pops, highlights or sweeps as it is spoken. Tweak font, size, colours, position and words per line.
+
+</td>
+<td width="33%" valign="top">
+
+### ✂️ Auto-cut silences
+Dead air and filler words ("um", "uh", "like") are detected from the word timings and cut in one click. Review every cut on the timeline before you export.
+
+</td>
+<td width="33%" valign="top">
+
+### 📐 Reframe
+Turn a landscape recording into **9:16** for Shorts, Reels and TikTok, **1:1** for feeds, or keep **16:9** for YouTube. Position the crop where the action is.
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+### ✏️ Inline editing
+Fix a misheard word by clicking it. Timing stays attached to each word, so edits never drift out of sync.
+
+</td>
+<td valign="top">
+
+### 📦 Export anything
+**MP4 with burned-in captions**, plus **SRT**, **VTT** and **ASS** subtitle files for YouTube, Premiere, DaVinci Resolve or CapCut.
+
+</td>
+<td valign="top">
+
+### 🌍 90+ languages
+On-device **Whisper** transcribes and auto-detects the language. Runs on your GPU through **WebGPU**, with a **WASM** fallback for every other browser.
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+### 🔒 No uploads
+Your video is read, transcribed, edited and encoded on your own device. There is no server to send it to.
+
+</td>
+<td valign="top">
+
+### 📴 Works offline
+Install it as a **PWA**. After the first run the app and the speech model are cached, so it keeps working on a plane.
+
+</td>
+<td valign="top">
+
+### ♾️ Free, for real
+No account, no credits, no watermark, no length cap besides your device's memory. MIT licensed, so you can fork it, self-host it or ship it inside your own product.
+
+</td>
+</tr>
+</table>
+
+<p align="center"><img src="docs/assets/divider.svg" width="100%" alt=""/></p>
+
+## 🆚 OpenCaptions vs. paid tools
+
+<p align="center"><img src="docs/assets/comparison.svg" width="100%" alt="Monthly price comparison: OpusClip Pro $29, Descript $24, Submagic $19, OpusClip Starter $15, OpenCaptions $0"/></p>
+
+| | **OpenCaptions** | Submagic | OpusClip | Descript |
+|---|:-:|:-:|:-:|:-:|
+| Price (billed monthly) | 🟢 **$0** | $19/mo | Starter $15/mo · Pro $29/mo | $24/mo |
+| Price (billed yearly) | 🟢 **$0** | $12/mo | see site | $16/mo |
+| Usage limits | 🟢 **Unlimited** | 15 videos/mo up to 2 min (entry plan) | Monthly quota | Monthly quota |
+| Watermark | 🟢 Never | — | — | — |
+| Account required | 🟢 Never | Yes | Yes | Yes |
+| Where your video is processed | 🟢 **Your device** | Their cloud | Their cloud | Their cloud |
+| Works offline | 🟢 Yes (PWA) | No | No | Partly (desktop app) |
+| Open source and self-hostable | 🟢 MIT | No | No | No |
+
+<sub>Prices are US list prices checked on 2026-12-03 from <a href="https://www.submagic.co/pricing">submagic.co/pricing</a>, <a href="https://www.opus.pro/pricing">opus.pro/pricing</a> and <a href="https://www.descript.com/pricing">descript.com/pricing</a>. Competitor plans, quotas and watermark rules change often and are left as “—” where they vary by plan; check their sites before you decide. Paid tools also do things OpenCaptions does not (AI clip-finding from long videos, B-roll libraries, team workspaces). If you need those, they are worth the money. If you need great captions on your own clips, you do not need a subscription.</sub>
+
+<p align="center"><img src="docs/assets/divider.svg" width="100%" alt=""/></p>
+
+## 🧭 Your first video in 60 seconds
+
+1. **Open** [aniruddhaadak80.github.io/OpenCaptions](https://aniruddhaadak80.github.io/OpenCaptions/).
+2. **Drop a video** (MP4, MOV or WebM). It never leaves your device.
+3. **Transcribe.** The first run downloads a Whisper model once (about 45 MB for *tiny*, 80 to 100 MB for *base*), then it is cached.
+4. **Pick a style**, fix any word inline, and hit **Cut silences** if you want a tighter edit.
+5. **Choose 9:16, 1:1 or 16:9** and **export** the MP4, or grab the SRT / VTT / ASS file.
+
+<p align="center"><img src="docs/assets/divider.svg" width="100%" alt=""/></p>
+
+## 🏗️ How it works
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'fontFamily':'system-ui, sans-serif','lineColor':'#FACC15','primaryTextColor':'#F5F5F4','clusterBkg':'#0B0B12','clusterBorder':'#F97316','titleColor':'#FACC15'}}}%%
+flowchart LR
+    U["🎥 Your video<br/>MP4 · MOV · WebM"]:::user --> BR
+    subgraph BR["🌐 Your browser tab, nothing leaves it"]
+        direction LR
+        DEC["🎚️ Decode audio<br/>Web Audio · 16 kHz mono"]:::step --> ASR["🧠 Whisper (Transformers.js)<br/>WebGPU → WASM fallback<br/>word timestamps"]:::ai
+        ASR --> TR["📝 Transcript<br/>words + timings"]:::step
+        TR --> CUT["✂️ Silence & filler detection"]:::step
+        TR --> CAP["💬 Caption pages<br/>12+ animated styles"]:::step
+        CUT --> ED["✏️ Editor<br/>inline edits · reframe 9:16 / 1:1 / 16:9"]:::ui
+        CAP --> ED
+        ED --> ENC["🎞️ Render + encode<br/>Canvas · WebCodecs / ffmpeg.wasm"]:::ai
+        ED --> SUB["📄 SRT · VTT · ASS"]:::out
+        ENC --> MP4["💾 MP4 with burned captions"]:::out
+        SW["🛰️ Service worker<br/>app + model cache"]:::sw -.-> ASR
+    end
+    MP4 --> D["📥 Your Downloads"]:::user
+    SUB --> D
+    NS["🚫 No upload server"]:::none
+    classDef user fill:#0B0B12,stroke:#22D3EE,color:#F5F5F4,stroke-width:2px
+    classDef step fill:#14101F,stroke:#FACC15,color:#F5F5F4,stroke-width:2px
+    classDef ai fill:#14101F,stroke:#EC4899,color:#F5F5F4,stroke-width:2px
+    classDef ui fill:#FACC15,stroke:#FDE68A,color:#0B0B12,stroke-width:2px
+    classDef out fill:#10B981,stroke:#A7F3D0,color:#0B0B12,stroke-width:2px
+    classDef sw fill:#0B0B12,stroke:#A8A29E,color:#F5F5F4,stroke-dasharray:4 3
+    classDef none fill:#0B0B12,stroke:#EF4444,color:#F5F5F4,stroke-dasharray:6 4
+```
+
+The only network requests are the app itself and, on first use, the open Whisper model weights from the Hugging Face hub. Both are cached by the service worker so later runs work offline.
+
+## 🌍 Languages and models
+
+Whisper covers **90+ languages** (English, Hindi, Bengali, Spanish, Portuguese, Arabic, Japanese and many more) and detects the spoken language automatically. Pick the model that fits your device:
+
+| Model | Download (approx.) | Best for |
+|---|:-:|---|
+| `tiny` | ~45 MB | Phones and older laptops, quick drafts |
+| `base` | ~80 to 100 MB | A good balance of speed and accuracy |
+| `small` | ~250 to 270 MB | Accents, noisy audio and non-English speech, on a decent GPU |
+
+Models are the `onnx-community/whisper-*_timestamped` checkpoints, which include the cross-attention outputs needed for accurate word-level timing.
+
+## 🖥️ Browser support
+
+| Browser | Transcription | Notes |
+|---|---|---|
+| Chrome / Edge 113+ (desktop) | ⚡ WebGPU | Fastest path |
+| Chrome on Android | ⚡ WebGPU on supported GPUs, else WASM | Use `tiny` or `base` on phones |
+| Firefox | ⚡ WebGPU on Windows (141+), else 🐢 WASM | Works everywhere, slower on WASM |
+| Safari (macOS / iOS) | ⚡ WebGPU on Safari 26+, else 🐢 WASM | Keep clips short on iPhone, memory is tight |
+
+No WebGPU? Everything still works on WASM, just slower. The app picks the best backend automatically.
+
+## 📲 Install as an app
+
+OpenCaptions is a Progressive Web App.
+
+- **Desktop Chrome / Edge:** click the install icon in the address bar.
+- **Android:** browser menu → *Install app* / *Add to Home screen*.
+- **iPhone / iPad:** Share → *Add to Home Screen*.
+
+<p align="center"><img src="docs/assets/divider.svg" width="100%" alt=""/></p>
+
+## 🚀 Quick start
+
+Requires **Node.js 22+** and npm.
+
+```bash
+git clone https://github.com/aniruddhaadak80/OpenCaptions.git
+cd OpenCaptions
+npm ci
+npm run dev        # http://localhost:5173
+```
+
+| Script | What it does |
+|---|---|
+| `npm run dev` | Vite dev server with hot reload |
+| `npm run build` | Type-check and build to `dist/` |
+| `npm run build:pages` | Build with base path `/OpenCaptions/` for GitHub Pages |
+| `npm run preview` | Serve the production build locally |
+| `npm run lint` | ESLint |
+| `npm run typecheck` | TypeScript project check |
+| `npm test` | Unit tests (Vitest) |
+| `npm run test:e2e` | End-to-end tests (Playwright) |
+
+## ☁️ Self-hosting
+
+OpenCaptions is a **static site**. Any host that serves files works. Full guide: [docs/SELF_HOSTING.md](docs/SELF_HOSTING.md).
+
+<details open>
+<summary><b>🐙 GitHub Pages</b> (how the official instance is deployed)</summary>
+<br/>
+
+1. Fork the repo.
+2. **Settings → Pages → Source: GitHub Actions** (one-time).
+3. Push to `main`. [`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml) builds with base path `/OpenCaptions/` and publishes `dist/`.
+4. Live at `https://<you>.github.io/OpenCaptions/`.
+
+> Renamed the repo? Set the base path to match, for example `BASE_PATH=/my-captions/`.
+
+</details>
+
+<details>
+<summary><b>▲ Vercel</b> (one click)</summary>
+<br/>
+
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Faniruddhaadak80%2FOpenCaptions)
+
+Build settings, SPA fallback, long-term asset caching and cross-origin isolation headers (for multi-threaded WASM) are read from [`vercel.json`](vercel.json).
+
+</details>
+
+<details>
+<summary><b>📦 Any static host</b> (Netlify, Cloudflare Pages, S3, nginx)</summary>
+<br/>
+
+```bash
+npm ci && npm run build   # outputs dist/
+npx serve -s dist          # quick local check
+```
+
+Serve `dist/` and fall back to `index.html` for unknown routes. For the fastest exports, also send
+`Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: credentialless`.
+
+</details>
+
+## 🗂️ Project structure
+
+```text
+OpenCaptions/
+├── src/
+│   ├── engine/          # Whisper transcription, word timing, silence/filler detection
+│   └── ...              # React UI: editor, caption styles, reframe, export
+├── public/              # Icons, favicon, PWA assets
+├── docs/
+│   ├── assets/          # Hero, logo, comparison art, social preview, screenshots
+│   ├── LAUNCH.md        # Launch copy (X, Product Hunt, Reddit, DEV)
+│   └── SELF_HOSTING.md
+├── .github/             # CI, Pages deploy, CodeQL, releases, templates
+├── vercel.json
+└── vite.config.ts
+```
+
+## 🛠️ Tech stack
+
+| Layer | Tools |
+|---|---|
+| UI | React 19, TypeScript, Tailwind CSS 4, Vite 8 |
+| Speech to text | Whisper via [Transformers.js](https://huggingface.co/docs/transformers.js) (ONNX Runtime Web, WebGPU / WASM) |
+| Video | Canvas rendering, WebCodecs + [mp4-muxer](https://github.com/Vanilagy/mp4-muxer), [ffmpeg.wasm](https://ffmpegwasm.netlify.app) |
+| Offline | [vite-plugin-pwa](https://vite-pwa-org.netlify.app) (Workbox), IndexedDB via idb-keyval |
+| Quality | ESLint, Vitest, Testing Library, Playwright, CodeQL, Dependabot |
+
+## 🔐 Privacy and security
+
+- **No uploads, no analytics, no accounts.** Your media stays in memory and IndexedDB on your device.
+- Model weights are public files fetched from the Hugging Face hub and cached locally.
+- Found a vulnerability? Please report it privately, see [SECURITY.md](SECURITY.md).
+
+## 🗺️ Roadmap
+
+- [x] Word-by-word animated captions, 12+ styles
+- [x] Silence and filler-word cutting
+- [x] 9:16 / 1:1 / 16:9 reframing
+- [x] MP4 export with burned captions, SRT / VTT / ASS
+- [x] Offline PWA
+- [ ] Auto-reframe that follows the speaker's face
+- [ ] Emoji and keyword highlighting
+- [ ] Custom style builder with shareable presets
+- [ ] Caption translation into a second language
+- [ ] Batch mode for a folder of clips
+
+Have an idea? [Open a feature request](https://github.com/aniruddhaadak80/OpenCaptions/issues/new?template=feature_request.yml).
+
+## 🤝 Contributing
+
+Contributions of every size are welcome: a new caption style, a bug fix, a translation, a better README sentence.
+
+1. Read [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md).
+2. Look for [`good first issue`](https://github.com/aniruddhaadak80/OpenCaptions/labels/good%20first%20issue) labels.
+3. Fork, branch, `npm run lint && npm test`, open a PR.
+
+## ❓ FAQ
+
+<details>
+<summary><b>Is it really free? What's the catch?</b></summary>
+<br/>
+No catch. The app runs on your hardware, so there is no server bill to pass on to you. It is MIT licensed. If it saves you a subscription, a star or a <a href="https://buymeacoffee.com/aniruddhaadak">coffee</a> is appreciated.
+</details>
+
+<details>
+<summary><b>Does my video get uploaded anywhere?</b></summary>
+<br/>
+No. Open your browser's network tab while you work: the only downloads are the app and, the first time, the Whisper model.
+</details>
+
+<details>
+<summary><b>How accurate is it compared with Submagic or OpusClip?</b></summary>
+<br/>
+They also rely on Whisper-class models. Pick <code>base</code> or <code>small</code> for the best accuracy, and fix any word inline before export.
+</details>
+
+<details>
+<summary><b>Why is my first transcription slow?</b></summary>
+<br/>
+The model downloads once (45 to 270 MB depending on size). After that it loads from cache. Without WebGPU the WASM fallback is slower; Chrome or Edge on desktop is fastest.
+</details>
+
+<details>
+<summary><b>Can I use the exported videos commercially?</b></summary>
+<br/>
+Yes. Your videos are yours. No watermark, no attribution required.
+</details>
+
+<details>
+<summary><b>Does it find viral clips in long videos like OpusClip?</b></summary>
+<br/>
+Not yet. OpenCaptions focuses on captioning and tightening clips you already have. Clip-finding is on the roadmap discussion list.
+</details>
+
+## 👤 Built by
+
+<p align="center">
+  <a href="https://github.com/aniruddhaadak80"><img src="https://img.shields.io/badge/GitHub-aniruddhaadak80-FACC15?style=for-the-badge&logo=github&logoColor=FACC15&labelColor=0B0B12" alt="GitHub"/></a>
+  <a href="https://dev.to/aniruddhaadak"><img src="https://img.shields.io/badge/DEV-aniruddhaadak-F5F5F4?style=for-the-badge&logo=devdotto&logoColor=F5F5F4&labelColor=0B0B12" alt="DEV"/></a>
+  <a href="https://buymeacoffee.com/aniruddhaadak"><img src="https://img.shields.io/badge/Buy_me_a_coffee-aniruddhaadak-F97316?style=for-the-badge&logo=buymeacoffee&logoColor=F97316&labelColor=0B0B12" alt="Buy me a coffee"/></a>
+</p>
+
+**Aniruddha Adak** is an open-source developer and AI agent engineer from West Bengal, India. He also built [**OpenFile**](https://github.com/aniruddhaadak80/OpenFile), 590+ private file tools that run entirely in the browser.
+
+## ⭐ Star history
+
+<p align="center">
+  <a href="https://star-history.com/#aniruddhaadak80/OpenCaptions&Date">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=aniruddhaadak80/OpenCaptions&type=Date&theme=dark"/>
+      <img alt="Star history chart for OpenCaptions" src="https://api.star-history.com/svg?repos=aniruddhaadak80/OpenCaptions&type=Date" width="80%"/>
+    </picture>
+  </a>
+</p>
+
+## 🙏 Credits
+
+[OpenAI Whisper](https://github.com/openai/whisper) · [Transformers.js](https://huggingface.co/docs/transformers.js) · [ONNX Runtime Web](https://onnxruntime.ai) · [ffmpeg.wasm](https://ffmpegwasm.netlify.app) · [mp4-muxer](https://github.com/Vanilagy/mp4-muxer) · [Vite](https://vite.dev) · [React](https://react.dev) · [Tailwind CSS](https://tailwindcss.com).
+
+## 📄 License
+
+[MIT](LICENSE) © 2026 [Aniruddha Adak](https://github.com/aniruddhaadak80)
+
+<p align="center">
+  <b>If OpenCaptions saved you a subscription, please <a href="https://github.com/aniruddhaadak80/OpenCaptions">⭐ star the repo</a>.</b><br/>
+  <sub><a href="https://aniruddhaadak80.github.io/OpenCaptions/">aniruddhaadak80.github.io/OpenCaptions</a></sub>
+</p>
