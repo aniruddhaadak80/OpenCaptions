@@ -118,11 +118,13 @@ export function drawCaptions(ctx: Ctx, input: CaptionRenderInput): void {
   }
   setFont(size)
 
+  const reserve = Math.max(1, style.animation.activeScale ?? 1)
   // Measure lines and shrink the page if its widest line overflows.
   const lines = page.lines.length ? page.lines : [page.words]
   const measure = () =>
     lines.map((line) => {
-      const ws = line.map((w) => ctx.measureText(displayText(w, style)).width)
+      // Reserve room for the active-word scale so growing words never collide.
+      const ws = line.map((w) => ctx.measureText(displayText(w, style)).width * reserve)
       const gap = spaced ? size * 0.28 : size * 0.04
       return { ws, gap, total: ws.reduce((s, x) => s + x, 0) + gap * Math.max(0, line.length - 1) }
     })
@@ -149,7 +151,8 @@ export function drawCaptions(ctx: Ctx, input: CaptionRenderInput): void {
     let x = cx - m.total / 2
     const y = cy - blockH / 2 + lineH * (li + 0.5)
     line.forEach((w, wi) => {
-      placed.push({ word: w, text: displayText(w, style), x, y, w: m.ws[wi], index: k++ })
+      const tw = m.ws[wi] / reserve
+      placed.push({ word: w, text: displayText(w, style), x: x + (m.ws[wi] - tw) / 2, y, w: tw, index: k++ })
       x += m.ws[wi] + m.gap
     })
   })
@@ -256,10 +259,7 @@ export function drawCaptions(ctx: Ctx, input: CaptionRenderInput): void {
     let dy = 0
     let alpha = 1
     const emph = emphasized(p.word)
-    if (emph) {
-      color = colors.emphasis
-      scale = 1.06
-    }
+    if (emph) color = colors.emphasis
     if (isActive) {
       const as = style.animation.activeScale ?? 1
       if (anim === 'pop') scale *= lerp(0.88, as, easeOutBack(sinceStart / 0.16))

@@ -2,7 +2,10 @@
 // Usage: npm run build && node scripts/screenshots.mjs
 import { chromium } from '@playwright/test'
 import { spawn } from 'node:child_process'
+import { execFileSync } from 'node:child_process'
 import { mkdirSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 
 const PORT = 4188
 const OUT = 'docs/assets/screenshots'
@@ -81,6 +84,19 @@ await shot('export-dialog', async (p) => {
   await p.getByRole('radio', { name: '720p' }).click()
   await p.getByTestId('export-start').click()
   await p.getByTestId('export-done').waitFor({ timeout: 120_000 })
+  // Keep the rendered MP4 and turn it into a lightweight caption GIF for the README.
+  const dl = p.waitForEvent('download')
+  await p.getByTestId('download-mp4').click()
+  const mp4 = join(tmpdir(), 'opencaptions-sample-export.mp4')
+  await (await dl).saveAs(mp4)
+  try {
+    execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', mp4, '-vf',
+      'fps=12,scale=270:-2:flags=lanczos,split[a][b];[a]palettegen=max_colors=64:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle',
+      `${OUT}/caption-demo.gif`])
+    console.log('saved', `${OUT}/caption-demo.gif`)
+  } catch {
+    console.warn('ffmpeg not found: skipped caption-demo.gif')
+  }
   await p.waitForTimeout(800)
 })
 await shot('mobile-landing', async (p) => p.waitForTimeout(2000), { viewport: { width: 390, height: 844 }, scale: 3, mobile: true })
