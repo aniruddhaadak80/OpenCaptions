@@ -1,9 +1,9 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
-import { Scissors, Sparkles, Smile, Undo2, Pencil, Captions, Upload, WandSparkles } from 'lucide-react'
+import { Scissors, Sparkles, Smile, Undo2, Pencil, Captions, Upload, WandSparkles, Palette } from 'lucide-react'
 import { emojiFor, EMOJI_PALETTE } from '../captions/emoji'
 import { isKeyword } from '../captions/keywords'
 import type { WordMeta } from '../captions/types'
-import { editWordText, setEmoji, setEmphasis, toggleCut, wordAtTime } from '../app/word-actions'
+import { editWordText, setEmoji, setEmphasis, setWordColor, setWordScale, toggleCut, wordAtTime } from '../app/word-actions'
 import { seek } from '../app/player'
 import { useEdit } from '../app/useEdit'
 import { formatTime } from '../lib/media'
@@ -105,6 +105,7 @@ export function TranscriptEditor({ onImport, onTranscribe }: { onImport: () => v
                   editing={w.id === editing}
                   removed={!w.cut && isRemoved(w, edit.removed)}
                   emphasis={meta[w.id]?.emphasis ?? (edit.style.emphasis && isKeyword(w.text))}
+                  color={meta[w.id]?.color}
                   emoji={meta[w.id]?.emoji === '' ? null : (meta[w.id]?.emoji ?? (edit.style.emoji ? emojiFor(w.text) : null))}
                 />
               ))}
@@ -125,6 +126,7 @@ const WordChip = memo(function WordChip({
   removed,
   emphasis,
   emoji,
+  color,
 }: {
   word: EditorWord
   active: boolean
@@ -133,6 +135,7 @@ const WordChip = memo(function WordChip({
   removed: boolean
   emphasis: boolean
   emoji: string | null
+  color?: string
 }) {
   const t = useT()
   const [draft, setDraft] = useState(word.text)
@@ -187,6 +190,7 @@ const WordChip = memo(function WordChip({
       )}
     >
       {emoji && <span className="mr-0.5 text-[12px]">{emoji}</span>}
+      {color && <span aria-hidden className="mr-0.5 inline-block size-2 rounded-full align-middle ring-1 ring-line" style={{ background: color }} />}
       {word.text}
     </button>
   )
@@ -195,6 +199,7 @@ const WordChip = memo(function WordChip({
 function WordToolbar({ word, meta, onEdit }: { word: EditorWord; meta?: WordMeta; onEdit: () => void }) {
   const t = useT()
   const [showEmoji, setShowEmoji] = useState(false)
+  const [showColor, setShowColor] = useState(false)
   return (
     <div className="relative mx-3 mt-3 flex items-center gap-1 rounded-2xl border border-line bg-raised p-1 animate-rise" role="toolbar" aria-label={t('editor.wordTools')}>
       <span className="mx-2 max-w-24 truncate font-semibold text-sm">{word.text}</span>
@@ -208,10 +213,28 @@ function WordToolbar({ word, meta, onEdit }: { word: EditorWord; meta?: WordMeta
         <ToolBtn label={t('editor.emphasis')} active={meta?.emphasis === true} onClick={() => setEmphasis(word.id, meta?.emphasis ? false : true)}>
           <Sparkles className="size-3.5" />
         </ToolBtn>
-        <ToolBtn label={t('editor.emoji')} active={showEmoji} onClick={() => setShowEmoji((s) => !s)}>
+        <ToolBtn
+          label={t('editor.wordColor')}
+          active={showColor || !!meta?.color || (meta?.scale ?? 1) !== 1}
+          onClick={() => {
+            setShowColor((s) => !s)
+            setShowEmoji(false)
+          }}
+        >
+          <Palette className="size-3.5" />
+        </ToolBtn>
+        <ToolBtn
+          label={t('editor.emoji')}
+          active={showEmoji}
+          onClick={() => {
+            setShowEmoji((s) => !s)
+            setShowColor(false)
+          }}
+        >
           <Smile className="size-3.5" />
         </ToolBtn>
       </div>
+      {showColor && <WordStylePopover id={word.id} meta={meta} />}
       {showEmoji && (
         <div className="absolute right-0 top-full z-20 mt-2 grid w-64 grid-cols-7 gap-1 rounded-2xl border border-line bg-surface p-2 shadow-xl">
           <button type="button" className="col-span-7 rounded-lg py-1 text-xs text-muted hover:bg-raised" onClick={() => setEmoji(word.id, undefined)}>
@@ -254,5 +277,73 @@ function ToolBtn({ label, onClick, children, active, danger }: { label: string; 
     >
       {children}
     </button>
+  )
+}
+
+const WORD_COLORS = ['#FACC15', '#22C55E', '#EF4444', '#3B82F6', '#EC4899', '#F97316', '#A855F7', '#FFFFFF', '#111111']
+const WORD_SIZES = [1, 1.25, 1.5, 1.8]
+
+function WordStylePopover({ id, meta }: { id: string; meta?: WordMeta }) {
+  const t = useT()
+  const current = meta?.color
+  const scale = meta?.scale ?? 1
+  return (
+    <div className="absolute right-0 top-full z-20 mt-2 w-64 space-y-3 rounded-2xl border border-line bg-surface p-3 shadow-xl" data-testid="word-style">
+      <div>
+        <div className="mb-1.5 text-[11px] font-medium text-muted">{t('editor.wordColor')}</div>
+        <div className="grid grid-cols-5 gap-1.5">
+          <button
+            type="button"
+            onClick={() => setWordColor(id, undefined)}
+            aria-pressed={!current}
+            className={cx('col-span-2 rounded-lg border border-line px-1 py-1 text-[11px] text-muted hover:bg-raised', !current && 'ring-2 ring-sun')}
+          >
+            {t('editor.wordColorAuto')}
+          </button>
+          {WORD_COLORS.map((c) => (
+            <button
+              key={c}
+              type="button"
+              aria-label={`${t('editor.wordColor')} ${c}`}
+              aria-pressed={current === c}
+              data-testid={`word-color-${c.slice(1)}`}
+              onClick={() => setWordColor(id, c)}
+              className={cx('h-7 rounded-lg border border-line', current === c && 'ring-2 ring-sun ring-offset-1 ring-offset-surface')}
+              style={{ background: c }}
+            />
+          ))}
+          <label className="relative col-span-1 h-7 cursor-pointer overflow-hidden rounded-lg border border-dashed border-line" title={t('editor.wordCustom')}>
+            <span className="sr-only">{t('editor.wordCustom')}</span>
+            <span className="absolute inset-0" style={{ background: 'conic-gradient(red, yellow, lime, cyan, blue, magenta, red)' }} />
+            <input
+              type="color"
+              value={current && /^#[0-9a-f]{6}$/i.test(current) ? current : '#facc15'}
+              onChange={(e) => setWordColor(id, e.target.value)}
+              className="absolute inset-0 cursor-pointer opacity-0"
+            />
+          </label>
+        </div>
+      </div>
+      <div>
+        <div className="mb-1.5 text-[11px] font-medium text-muted">{t('editor.wordSize')}</div>
+        <div className="grid grid-cols-4 gap-1" role="group" aria-label={t('editor.wordSize')}>
+          {WORD_SIZES.map((sz) => (
+            <button
+              key={sz}
+              type="button"
+              aria-pressed={Math.abs(scale - sz) < 0.01}
+              data-testid={`word-size-${sz}`}
+              onClick={() => setWordScale(id, sz)}
+              className={cx(
+                'rounded-lg py-1 text-xs font-semibold tabular-nums',
+                Math.abs(scale - sz) < 0.01 ? 'bg-sun text-ink' : 'bg-raised text-muted hover:text-fg',
+              )}
+            >
+              {Math.round(sz * 100)}%
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
   )
 }
