@@ -17,6 +17,11 @@ export interface CaptionRenderInput {
   width: number
   height: number
   language?: string
+  /**
+   * Draw entrance animations as finished (used for the paused preview, so a page that
+   * starts exactly at the playhead is not shown at alpha 0).
+   */
+  settled?: boolean
 }
 
 // ── easing ──────────────────────────────────────────────────────────────
@@ -158,7 +163,7 @@ export function drawCaptions(ctx: Ctx, input: CaptionRenderInput): void {
   for (const p of placed) if (p.word.start <= t) active = p.index
 
   // ── page transform ──
-  const age = t - page.start
+  const age = input.settled ? 10 : t - page.start
   const enter = clamp01(age / 0.2)
   let pageScale = 1
   let pageAlpha = 1
@@ -215,14 +220,15 @@ export function drawCaptions(ctx: Ctx, input: CaptionRenderInput): void {
   if ((anim === 'box' || anim === 'underline') && active >= 0) {
     const cur = placed[active]
     const prev = active > 0 ? placed[active - 1] : null
-    const k2 = prev && prev.y === cur.y ? easeOutCubic((t - cur.word.start) / 0.12) : 1
+    const since = input.settled ? 10 : t - cur.word.start
+    const k2 = prev && prev.y === cur.y ? easeOutCubic(since / 0.12) : 1
     const bx = prev && prev.y === cur.y ? lerp(prev.x, cur.x, k2) : cur.x
     const bw = prev && prev.y === cur.y ? lerp(prev.w, cur.w, k2) : cur.w
     ctx.fillStyle = anim === 'box' ? (style.colors.box ?? colors.active) : colors.active
     if (anim === 'box') {
       const padX = size * 0.16
       const padY = size * 0.1
-      const pop = prev && prev.y === cur.y ? 1 : lerp(0.85, 1, easeOutBack((t - cur.word.start) / 0.15))
+      const pop = prev && prev.y === cur.y ? 1 : lerp(0.85, 1, easeOutBack(since / 0.15))
       const h = size * 1.05 + padY * 2
       const w = (bw + padX * 2) * pop
       roundRect(ctx, bx + bw / 2 - w / 2, cur.y - (h * pop) / 2, w, h * pop, size * 0.22)
@@ -241,7 +247,8 @@ export function drawCaptions(ctx: Ctx, input: CaptionRenderInput): void {
     const isActive = p.index === active
     const isPast = p.index < active
     const isFuture = p.index > active
-    const sinceStart = t - p.word.start
+    const rawSince = t - p.word.start
+    const sinceStart = input.settled && style.animation.word !== 'sweep' ? Math.max(rawSince, 10) : rawSince
     if (anim === 'reveal' && isFuture) continue
 
     let color = isActive ? colors.active : isPast ? past : future
@@ -332,7 +339,7 @@ export function drawCaptions(ctx: Ctx, input: CaptionRenderInput): void {
       }
     }
     if (emoji) {
-      const ke = (t - from) / 0.22
+      const ke = input.settled ? 1 : (t - from) / 0.22
       const s = easeOutBack(ke)
       const eSize = size * 1.15
       ctx.save()

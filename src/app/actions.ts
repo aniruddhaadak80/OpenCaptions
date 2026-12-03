@@ -3,11 +3,13 @@ import {
   decodeToMono16k,
   detectSilences,
   invertRanges,
+  mergeRanges,
   loadEngine,
   markFillers,
   transcribeAudio,
   type EngineProgress,
   type ModelSize,
+  type TimeRange,
   type Transcript,
 } from '../engine'
 import { importTranscript } from '../captions/parse'
@@ -117,21 +119,27 @@ export function applyAutoCut(): void {
   const s = p.cutSettings
   const transcript: Transcript = { language: p.language ?? 'en', words: p.words.filter((w) => !w.cut), durationSec: p.media.duration }
   const samples = getMedia()?.samples
-  // Energy-based silences when audio is decoded, word gaps otherwise.
-  const silences = samples && samples.length ? detectSilences(samples, { minGapSec: s.minGapSec, padSec: s.padSec }) : undefined
+  // Gaps between words, plus energy-based silences inside long "words" (Whisper often
+  // stretches a word over the pause that follows it).
+  const gapSilences = detectSilences(transcript, { minGapSec: s.minGapSec, padSec: s.padSec })
+  const energySilences =
+    samples && samples.length ? quietInsideWords(detectSilences(samples, { minGapSec: s.minGapSec, padSec: s.padSec }), transcript) : []
   const kept = buildCutList(transcript, {
     removeSilences: s.silences,
     removeFillers: s.fillers,
     minGapSec: s.minGapSec,
     padSec: s.padSec,
-    silences: silences ? mergeSilences(silences, transcript) : undefined,
+    silences: mergeRanges([...gapSilences, ...energySilences]),
   })
   updateProject((pp) => ({ ...pp, autoCuts: invertRanges(kept, p.media!.duration) }))
 }
 
-/** Only cut energy-silences that also contain no transcribed word (avoids clipping quiet speech). */
-function mergeSilences(silences: { start: number; end: number }[], t: Transcript) {
-  return silences.filter((r) => !t.words.some((w) => w.start < r.end - 0.05 && w.end > r.start + 0.05))
+/**
+ * Energy silences are only trusted where they fall in the tail of a word (after its
+ * likely spoken part) or between words, never across the start of a word.
+ */
+function quietInsideWords(silences: TimeRange[], t: Transcript): TimeRange[] {
+  return silences.filter((r) => !t.words.some((w) => w.start > r.start + 0.02 && w.start < r.end - 0.02))
 }
 
 export function clearCuts(): void {

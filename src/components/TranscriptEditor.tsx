@@ -8,7 +8,7 @@ import { seek } from '../app/player'
 import { useEdit } from '../app/useEdit'
 import { formatTime } from '../lib/media'
 import { setUi, useProject, useUi } from '../state/store'
-import { inRanges, type EditorWord } from '../timeline/edit'
+import { isRemoved, type EditorWord } from '../timeline/edit'
 import { useT } from '../i18n'
 import { Button } from './ui'
 import { cx } from '../lib/cx'
@@ -102,7 +102,7 @@ export function TranscriptEditor({ onImport, onTranscribe }: { onImport: () => v
                   active={w.id === activeId}
                   selected={w.id === selected}
                   editing={w.id === editing}
-                  removed={!w.cut && inRanges((w.start + w.end) / 2, edit.removed)}
+                  removed={!w.cut && isRemoved(w, edit.removed)}
                   emphasis={meta[w.id]?.emphasis ?? (edit.style.emphasis && isKeyword(w.text))}
                   emoji={meta[w.id]?.emoji === '' ? null : (meta[w.id]?.emoji ?? (edit.style.emoji ? emojiFor(w.text) : null))}
                 />

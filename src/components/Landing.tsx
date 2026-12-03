@@ -13,7 +13,7 @@ import { cx } from '../lib/cx'
 
 const HERO_STYLES = ['hormozi', 'beast', 'highlight', 'neon', 'karaoke', 'doodle', 'storyteller', 'punch']
 const HERO_BRAND = { scale: 1.25, positionY: 0.62 }
-const LANE_BRAND = { scale: 1.2 }
+const LANE_BRAND = { scale: 1.5, positionY: 0.6 }
 const HERO_LINES = [
   'Stop scrolling this is the part that matters',
   'You can make this for free',
@@ -241,12 +241,12 @@ export function Landing() {
         </div>
         <div className="oc-scroll flex gap-4 overflow-x-auto px-5 pb-4 [mask-image:linear-gradient(90deg,transparent,#000_3%,#000_97%,transparent)]">
           {PRESETS.map((s, i) => (
-            <figure key={s.id} className="shrink-0">
+            <figure key={s.id} className="w-[180px] shrink-0">
               <div className="overflow-hidden rounded-3xl ring-1 ring-line">
                 <DemoCanvas style={s} text="Make every word count" width={180} height={320} hue={(i * 37 + 200) % 360} brand={LANE_BRAND} />
               </div>
               <figcaption className="mt-2 px-1 text-sm font-semibold">
-                {s.name} <span className="font-normal text-faint">· {s.tagline}</span>
+                {s.name} <span className="block truncate text-xs font-normal text-faint">{s.tagline}</span>
               </figcaption>
             </figure>
           ))}

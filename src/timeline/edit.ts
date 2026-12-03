@@ -22,9 +22,17 @@ export function inRanges(t: number, ranges: readonly TimeRange[]): boolean {
   return false
 }
 
-/** Words that should appear as captions: not cut and not inside a removed range. */
+/** True when most (> 60%) of the word's duration falls inside removed ranges. */
+export function isRemoved(w: Word, removed: readonly TimeRange[]): boolean {
+  const dur = Math.max(1e-3, w.end - w.start)
+  let overlap = 0
+  for (const r of removed) overlap += Math.max(0, Math.min(w.end, r.end) - Math.max(w.start, r.start))
+  return overlap / dur > 0.6
+}
+
+/** Words that should appear as captions: not cut and not (mostly) inside a removed range. */
 export function captionWords(words: readonly EditorWord[], removed: readonly TimeRange[]): Word[] {
-  return words.filter((w) => !w.cut && !inRanges((w.start + w.end) / 2, removed))
+  return words.filter((w) => !w.cut && !isRemoved(w, removed))
 }
 
 /** If `t` sits in a removed range, the next kept time (or null at the end). */

@@ -114,7 +114,13 @@ export function ExportDialog() {
               </div>
             </div>
           </div>
-          <video src={result.url} controls playsInline className="mx-auto max-h-[46vh] rounded-2xl bg-black" />
+          <video
+            src={result.url}
+            controls
+            playsInline
+            onLoadedMetadata={(e) => (e.currentTarget.currentTime = Math.min(4.5, e.currentTarget.duration / 2))}
+            className="mx-auto max-h-[46vh] rounded-2xl bg-black"
+          />
           <div className="flex flex-wrap gap-2">
             <Button variant="primary" size="lg" onClick={() => downloadBlob(result.blob, `${safeFileName(name)}.mp4`)} data-testid="download-mp4">
               <Download className="size-4" /> {t('export.download')}
