@@ -3,7 +3,7 @@
  * block. Kept separate from the main caption renderer; the preview and the exporter call it
  * right after `drawCaptions`, so both render identical frames.
  */
-import { fontString } from '../captions/fonts'
+import { fontString } from '../render/font-stack'
 import type { BrandKit, CaptionStyle } from '../captions/types'
 import { safeArea } from '../render/frame'
 import { cueAt, type SubCue } from './translate'

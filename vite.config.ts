@@ -36,13 +36,20 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,woff2,webmanifest}'],
         maximumFileSizeToCacheInBytes: 30 * 1024 * 1024,
         navigateFallback: 'index.html',
-        globIgnores: ['**/ort-wasm*', '**/sample/**'],
+        globIgnores: ['**/ort-wasm*', '**/ffmpeg-core*', '**/sample/**'],
         runtimeCaching: [
           {
             // onnxruntime-web (~27 MB) is cached the first time captions are generated, not on install.
             urlPattern: ({ url }) => /\/assets\/ort-wasm[^/]*\.(wasm|mjs)$/.test(url.pathname),
             handler: 'CacheFirst',
             options: { cacheName: 'oc-runtime', expiration: { maxEntries: 6 } },
+          },
+          {
+            // Self-hosted ffmpeg.wasm core (~32 MB, single-threaded): only fetched when the export
+            // falls back to ffmpeg, then cached for offline use.
+            urlPattern: ({ url }) => /\/assets\/ffmpeg-core[^/]*\.(wasm|js)$/.test(url.pathname),
+            handler: 'CacheFirst',
+            options: { cacheName: 'oc-ffmpeg', expiration: { maxEntries: 4 } },
           },
           {
             urlPattern: ({ url }) => url.pathname.includes('/sample/'),
@@ -60,7 +67,7 @@ export default defineConfig({
             },
           },
           {
-            urlPattern: /^https:\/\/(unpkg\.com|cdn\.jsdelivr\.net|fonts\.(googleapis|gstatic)\.com)\//,
+            urlPattern: /^https:\/\/(cdn\.jsdelivr\.net|fonts\.(googleapis|gstatic)\.com)\//,
             handler: 'CacheFirst',
             options: {
               cacheName: 'oc-cdn',
@@ -73,7 +80,8 @@ export default defineConfig({
     }),
   ],
   worker: { format: 'es' },
-  optimizeDeps: { exclude: ['@ffmpeg/ffmpeg', '@ffmpeg/util'] },
+  // ffmpeg.wasm and its core must not be pre-bundled: the class spawns its worker via new URL(import.meta.url).
+  optimizeDeps: { exclude: ['@ffmpeg/ffmpeg', '@ffmpeg/core'] },
   build: { target: 'es2022', chunkSizeWarningLimit: 2000 },
   test: {
     environment: 'jsdom',
