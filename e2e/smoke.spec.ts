@@ -66,6 +66,8 @@ test('drop a video, import captions, render on canvas, export MP4 + SRT', async 
   await page.getByRole('radio', { name: '720p' }).click()
   await page.getByTestId('export-start').click()
   await expect(page.getByTestId('export-done')).toBeVisible({ timeout: 90_000 })
+  // Success is announced with a toast (and confetti, unless reduced motion).
+  await expect(page.getByTestId('toast').filter({ hasText: 'Export ready' })).toBeVisible()
   const mp4Dl = page.waitForEvent('download')
   await page.getByTestId('download-mp4').click()
   const mp4 = await mp4Dl

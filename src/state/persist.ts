@@ -57,6 +57,7 @@ export async function deleteProject(id: string): Promise<void> {
   if (!db) return
   await del(`project:${id}`, db)
   await del(`media:${id}`, db)
+  await del(`thumb:${id}`, db)
   const index = (await get<ProjectSummary[]>(INDEX_KEY, db)) ?? []
   await set(INDEX_KEY, index.filter((s) => s.id !== id), db)
 }
@@ -76,24 +77,82 @@ function setStatus(s: SaveStatus) {
   statusListeners.forEach((f) => f(s))
 }
 
+let flushPending: (() => void) | null = null
+
+/** Save a pending autosave right away (e.g. when leaving the editor). */
+export function flushAutosave(): void {
+  flushPending?.()
+}
+
 /** Debounced autosave of the open project to IndexedDB. Returns an unsubscribe. */
 export function startAutosave(delay = 700): () => void {
   let timer: ReturnType<typeof setTimeout> | undefined
   let last: Project | null = projectStore.get().project
+  let pending: Project | null = null
+  const save = () => {
+    clearTimeout(timer)
+    const p = pending
+    pending = null
+    if (!p) return
+    saveProject(p)
+      .then(() => setStatus('saved'))
+      .catch(() => setStatus('error'))
+  }
+  flushPending = save
   const unsub = projectStore.subscribe(() => {
     const p = projectStore.get().project
     if (!p || p === last) return
     last = p
+    pending = p
     clearTimeout(timer)
     setStatus('saving')
-    timer = setTimeout(() => {
-      saveProject(p)
-        .then(() => setStatus('saved'))
-        .catch(() => setStatus('error'))
-    }, delay)
+    timer = setTimeout(save, delay)
   })
   return () => {
     clearTimeout(timer)
+    if (flushPending === save) flushPending = null
     unsub()
+  }
+}
+
+// ── project dashboard helpers ──────────────────────────────────────────
+
+/** Rename a stored project without opening it. */
+export async function renameStoredProject(id: string, name: string): Promise<void> {
+  if (!db) return
+  const p = await get<Project>(`project:${id}`, db)
+  if (!p) return
+  await saveProject({ ...p, name, updatedAt: Date.now() })
+}
+
+/** Copy a stored project (and its video and thumbnail) under a new id. Returns the new summary id. */
+export async function duplicateStoredProject(id: string, newId: string, name: string): Promise<string | null> {
+  if (!db) return null
+  const p = await get<Project>(`project:${id}`, db)
+  if (!p) return null
+  const now = Date.now()
+  const [media, thumb] = await Promise.all([get<Blob>(`media:${id}`, db), get<Blob>(`thumb:${id}`, db)])
+  if (media) await saveMedia(newId, media)
+  if (thumb) await set(`thumb:${newId}`, thumb, db)
+  await saveProject({ ...structuredClone(p), id: newId, name, createdAt: now, updatedAt: now })
+  return newId
+}
+
+export async function loadStoredMedia(id: string): Promise<Blob | null> {
+  if (!db) return null
+  return (await get<Blob>(`media:${id}`, db)) ?? null
+}
+
+export async function getThumb(id: string): Promise<Blob | null> {
+  if (!db) return null
+  return (await get<Blob>(`thumb:${id}`, db)) ?? null
+}
+
+export async function saveThumb(id: string, blob: Blob): Promise<void> {
+  if (!db) return
+  try {
+    await set(`thumb:${id}`, blob, db)
+  } catch {
+    /* quota: thumbnails are a nicety */
   }
 }

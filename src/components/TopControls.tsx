@@ -1,18 +1,46 @@
-import { Keyboard, Moon, Sun, Languages } from 'lucide-react'
-import { toggleTheme, useTheme } from '../app/theme'
-import { getLocale, LOCALES, setLocale, useT, type Locale } from '../i18n'
+import { Keyboard, Languages, Monitor, Moon, Search, Sun } from 'lucide-react'
+import { MOD, setPaletteOpen } from '../app/palette'
+import { cycleTheme, useThemePref, type ThemePref } from '../app/theme'
+import { getLocale, LOCALES, setLocale, useT, type Locale, type MessageKey } from '../i18n'
 import { setUi } from '../state/store'
 import { cx } from '../lib/cx'
 import { IconButton } from './ui'
 
 export const REPO_URL = 'https://github.com/aniruddhaadak80/OpenCaptions'
 
+const THEME_ICON = { dark: Moon, light: Sun, system: Monitor } as const
+
+/** Command palette trigger with its shortcut, sized for headers. */
+export function PaletteButton({ className = 'inline-flex' }: { className?: string }) {
+  const t = useT()
+  return (
+    <button
+      type="button"
+      onClick={() => setPaletteOpen(true)}
+      aria-keyshortcuts="Control+K Meta+K"
+      title={`${t('palette.title')} (${MOD}+K)`}
+      data-testid="palette-trigger"
+      className={cx(
+        'h-9 items-center gap-2 whitespace-nowrap rounded-full border border-line bg-surface/60 pl-3 pr-1.5 text-[13px] text-muted transition-colors hover:border-line-strong hover:text-fg',
+        className,
+      )}
+    >
+      <Search className="size-3.5" aria-hidden />
+      <span className="sr-only xl:not-sr-only">{t('palette.short')}</span>
+      <kbd className="rounded-md border border-line bg-raised px-1.5 py-0.5 font-mono text-[10px] text-muted">{MOD} K</kbd>
+    </button>
+  )
+}
+
 /** Theme, language, shortcuts and GitHub — shared by landing and editor headers. */
 export function TopControls({ showShortcuts = true, githubClassName }: { showShortcuts?: boolean; githubClassName?: string }) {
   const t = useT()
-  const theme = useTheme()
+  const pref = useThemePref()
+  const ThemeIcon = THEME_ICON[pref]
+  const themeName = (p: ThemePref) => t(`theme.${p}` as MessageKey)
   return (
     <div className="flex items-center gap-0.5">
+      <PaletteButton className="mr-1 hidden md:inline-flex" />
       <label className="relative inline-flex size-9 items-center justify-center rounded-full text-muted hover:bg-raised hover:text-fg" title={t('nav.language')}>
         <Languages className="size-4" />
         <select
@@ -28,11 +56,16 @@ export function TopControls({ showShortcuts = true, githubClassName }: { showSho
           ))}
         </select>
       </label>
-      <IconButton label={t('nav.theme')} onClick={toggleTheme} data-testid="theme-toggle">
-        {theme === 'dark' ? <Sun className="size-4" /> : <Moon className="size-4" />}
+      <IconButton
+        label={`${t('nav.theme')}: ${themeName(pref)}`}
+        onClick={cycleTheme}
+        data-testid="theme-toggle"
+        data-theme-pref={pref}
+      >
+        <ThemeIcon className="size-4 transition-transform duration-300 [button:active_&]:rotate-45" />
       </IconButton>
       {showShortcuts && (
-        <IconButton label={t('nav.shortcuts')} onClick={() => setUi({ dialog: 'shortcuts' })} className="hidden sm:inline-flex">
+        <IconButton label={t('nav.shortcuts')} onClick={() => setUi({ dialog: 'shortcuts' })} className="hidden sm:inline-flex" aria-keyshortcuts="?">
           <Keyboard className="size-4" />
         </IconButton>
       )}

@@ -150,12 +150,44 @@ export function Timeline() {
     return Math.max(0, Math.min(duration, (e.clientX - r.left) / pps))
   }
 
+  // Touch: one finger pans (native scroll), a tap seeks, two fingers pinch-zoom.
+  const touches = useRef(new Map<number, { x: number; y: number; x0: number; y0: number }>())
+  const pinch = useRef<{ dist: number; zoom: number } | null>(null)
+  const zoomRef = useRef(zoom)
+  useEffect(() => {
+    zoomRef.current = zoom
+  }, [zoom])
+  const touchDistance = () => {
+    const [a, b] = [...touches.current.values()]
+    return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0
+  }
+  const onTouchDown = (e: RPointerEvent<HTMLDivElement>) => {
+    touches.current.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY })
+    if (touches.current.size === 2) pinch.current = { dist: touchDistance(), zoom: zoomRef.current }
+  }
+  const onTouchMove = (e: RPointerEvent<HTMLDivElement>) => {
+    const p = touches.current.get(e.pointerId)
+    if (!p) return
+    p.x = e.clientX
+    p.y = e.clientY
+    if (pinch.current && touches.current.size === 2) {
+      const d = touchDistance()
+      if (pinch.current.dist > 0 && d > 0) setZoom(Math.max(1, Math.min(40, pinch.current.zoom * (d / pinch.current.dist))))
+    }
+  }
+  const onTouchUp = (e: RPointerEvent<HTMLDivElement>) => {
+    const p = touches.current.get(e.pointerId)
+    touches.current.delete(e.pointerId)
+    const wasPinch = pinch.current != null
+    if (touches.current.size < 2) pinch.current = null
+    if (p && !wasPinch && e.type === 'pointerup' && Math.hypot(p.x - p.x0, p.y - p.y0) < 8) seek(toTime(e))
+  }
+
   return (
     <div className="flex border-t border-line bg-surface/60">
       <div ref={scrollRef} className="oc-scroll min-w-0 flex-1 overflow-x-auto overflow-y-hidden px-0">
         <div
           className="relative cursor-text"
-          style={{ width: innerW, height: HEIGHT }}
           ref={sliderRef}
           role="slider"
           aria-label={t('editor.timeline')}
@@ -166,12 +198,24 @@ export function Timeline() {
           tabIndex={0}
           data-testid="timeline"
           onPointerDown={(e) => {
+            if (e.pointerType === 'touch') return onTouchDown(e)
             scrubbing.current = true
             e.currentTarget.setPointerCapture(e.pointerId)
             seek(toTime(e))
           }}
-          onPointerMove={(e) => scrubbing.current && seek(toTime(e))}
-          onPointerUp={() => (scrubbing.current = false)}
+          onPointerMove={(e) => {
+            if (e.pointerType === 'touch') return onTouchMove(e)
+            if (scrubbing.current) seek(toTime(e))
+          }}
+          onPointerUp={(e) => {
+            if (e.pointerType === 'touch') return onTouchUp(e)
+            scrubbing.current = false
+          }}
+          onPointerCancel={(e) => {
+            if (e.pointerType === 'touch') return onTouchUp(e)
+            scrubbing.current = false
+          }}
+          style={{ width: innerW, height: HEIGHT, touchAction: 'pan-x' }}
         >
           <canvas ref={canvasRef} className="absolute inset-0" style={{ width: innerW, height: HEIGHT }} />
           <div ref={headRef} className="pointer-events-none absolute top-0 left-0 h-full w-px bg-sun shadow-[0_0_12px_rgba(250,204,21,0.8)]">

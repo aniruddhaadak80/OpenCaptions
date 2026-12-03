@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { getProject, redo, setUi, uiStore, undo } from '../state/store'
+import { isPaletteOpen } from './palette'
 import { seekBy, togglePlay, seek } from './player'
 import { adjacentWordId, toggleCut } from './word-actions'
 
@@ -16,6 +17,7 @@ function typingTarget(e: KeyboardEvent): boolean {
 export function useEditorShortcuts(): void {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (isPaletteOpen()) return
       const mod = e.metaKey || e.ctrlKey
       const ui = uiStore.get()
       if (mod && e.key.toLowerCase() === 'z') {

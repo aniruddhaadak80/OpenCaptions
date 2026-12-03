@@ -59,7 +59,7 @@
     <script>
       try {
         const t = localStorage.getItem('oc:theme');
-        if (t === 'light' || (!t && matchMedia('(prefers-color-scheme: light)').matches)) document.documentElement.classList.remove('dark');
+        if (t === 'light' || ((!t || t === 'system') && matchMedia('(prefers-color-scheme: light)').matches)) document.documentElement.classList.remove('dark');
       } catch {}
     </script>
   </head>
