@@ -11,6 +11,9 @@ import { drawVideoFrame, outputSize, safeArea } from '../render/frame'
 import { useMediaUrl } from './useMedia'
 import { getProject, uiStore, updateProject, useProject } from '../state/store'
 import { useT } from '../i18n'
+import { reframeAt } from '../ai/fx'
+import { useFxPlan } from '../ai/useFx'
+import { SfxPreview } from '../sfx/preview'
 
 /**
  * Live preview: the <video> plays hidden, and every animation frame is composed onto a
@@ -69,6 +72,21 @@ export function Preview({ skipCuts }: { skipCuts: boolean }) {
   useEffect(() => {
     editRef.current = edit
   }, [edit])
+  // AI motion (auto-zoom, face tracking) and auto SFX, shared with the exporter.
+  const fx = useFxPlan()
+  const fxRef = useRef(fx)
+  const sfx = useRef<SfxPreview | null>(null)
+  useEffect(() => {
+    fxRef.current = fx
+    if (fx.cues.length) {
+      sfx.current ??= new SfxPreview()
+      sfx.current.preload()
+    }
+    if (sfx.current) {
+      sfx.current.cues = fx.cues
+      sfx.current.volume = fx.volume
+    }
+  }, [fx])
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
@@ -82,8 +100,9 @@ export function Preview({ skipCuts }: { skipCuts: boolean }) {
         const W = canvas.width
         const H = canvas.height
         const ready = v && v.readyState >= 2
-        drawVideoFrame(ctx, ready ? v : null, p.media.width, p.media.height, W, H, p.reframe)
         const time = v && ready ? v.currentTime : uiStore.get().time
+        drawVideoFrame(ctx, ready ? v : null, p.media.width, p.media.height, W, H, reframeAt(p.reframe, fxRef.current.plan, time, p.media.width, p.media.height, W, H))
+        sfx.current?.tick(time, !!v && !v.paused)
         const e = editRef.current
         boundsRef.current = drawCaptions(ctx, {
           pages: e.pages,

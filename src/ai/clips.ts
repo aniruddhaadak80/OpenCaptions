@@ -33,8 +33,10 @@ export interface Clip {
   /** 0–100. */
   score: number
   breakdown: ClipBreakdown
-  /** One-line human explanation of the score. */
+  /** One-line human explanation of the score (English; the UI renders `reasonParts` via t()). */
   reason: string
+  /** Structured reason, so the UI can translate it (see ./reason.ts). */
+  reasonParts: ReasonPart[]
   /** Opening sentence: the hook as spoken. */
   hookText: string
   text: string
@@ -54,6 +56,19 @@ export interface FindClipsOptions {
 
 export const CLIP_WEIGHTS = { hook: 0.3, completeness: 0.2, keywords: 0.15, energy: 0.2, pace: 0.1, duration: 0.05 } as const
 
+/** Why a hook fired (translatable). `arg` carries the matched phrase / opener word. */
+export interface HookReason {
+  id: 'question' | 'phrase' | 'phraseAny' | 'curiosity' | 'number' | 'midThought'
+  arg?: string
+}
+
+/** One part of a clip's reason line. */
+export type ReasonPart =
+  | { kind: 'strong'; comp: keyof ClipBreakdown; hook?: HookReason; keywords?: string[] }
+  | { kind: 'weak'; comp: keyof ClipBreakdown }
+  | { kind: 'balanced' }
+  | { kind: 'llm'; rating: number }
+
 const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x)
 
 function tokens(text: string): string[] {
@@ -65,34 +80,42 @@ function tokens(text: string): string[] {
 }
 
 /** 0..1 hook strength of an opening line, with the reasons that fired. */
-export function hookScore(opening: string): { score: number; reasons: string[] } {
+export function hookScore(opening: string): { score: number; reasons: string[]; codes: HookReason[] } {
   const text = opening.trim()
   const lower = text.toLowerCase()
   const toks = tokens(text)
   const reasons: string[] = []
+  const codes: HookReason[] = []
   let s = 0.3
-  if (!toks.length) return { score: 0, reasons }
+  if (!toks.length) return { score: 0, reasons, codes }
   if (text.includes('?')) {
     s += 0.25
     reasons.push('opens with a question')
+    codes.push({ id: 'question' })
   }
   const first6 = toks.slice(0, 6).join(' ')
   const phrase = HOOK_PHRASES.find((p) => first6.startsWith(p) || first6.includes(` ${p}`) || first6 === p)
   if (phrase) {
     s += 0.3
     reasons.push(`hook phrase “${phrase}”`)
+    codes.push({ id: 'phrase', arg: phrase })
   } else if (HOOK_PHRASES.some((p) => lower.includes(p))) {
     s += 0.15
     reasons.push('hook phrase')
+    codes.push({ id: 'phraseAny' })
   }
   const hookHits = toks.filter((t) => HOOK_WORDS.has(t)).length
   if (hookHits) {
     s += Math.min(0.2, hookHits * 0.1)
-    if (!phrase) reasons.push('curiosity words')
+    if (!phrase) {
+      reasons.push('curiosity words')
+      codes.push({ id: 'curiosity' })
+    }
   }
   if (/\d/.test(text)) {
     s += 0.1
     reasons.push('concrete number')
+    codes.push({ id: 'number' })
   }
   if (toks.includes('you') || toks.includes('your')) s += 0.1
   if (toks.length >= 3 && toks.length <= 14) s += 0.1
@@ -100,8 +123,9 @@ export function hookScore(opening: string): { score: number; reasons: string[] }
   if (WEAK_OPENERS.has(toks[0])) {
     s -= 0.3
     reasons.push(`starts mid-thought (“${toks[0]}”)`)
+    codes.push({ id: 'midThought', arg: toks[0] })
   }
-  return { score: clamp01(s), reasons }
+  return { score: clamp01(s), reasons, codes }
 }
 
 /** Meaty-word density 0..1 and the top keywords (most frequent first). */
@@ -173,23 +197,53 @@ const LABELS: Record<keyof ClipBreakdown, [string, string]> = {
   duration: ['ideal length', 'awkward length'],
 }
 
-/** One-line reason: the two strongest components, the weakest, and what fired in the hook. */
-export function explain(b: ClipBreakdown, hookReasons: string[], keywords: string[]): string {
+/** Structured reason: the two strongest components, the weakest, and what fired in the hook. */
+export function reasonParts(b: ClipBreakdown, hookCodes: readonly HookReason[], keywords: readonly string[]): ReasonPart[] {
   const entries = (Object.keys(LABELS) as (keyof ClipBreakdown)[])
     .filter((k) => k !== 'duration' && b[k] != null)
     .map((k) => [k, b[k] as number] as const)
     .sort((x, y) => y[1] - x[1])
-  const good = entries.filter(([, v]) => v >= 0.6).slice(0, 2)
-  const parts: string[] = good.map(([k]) => {
-    if (k === 'hook' && hookReasons.length) return `${LABELS.hook[0]} (${hookReasons[0]})`
-    if (k === 'keywords' && keywords.length) return `${LABELS.keywords[0]}: ${keywords.slice(0, 3).join(', ')}`
-    return LABELS[k][0]
-  })
+  const parts: ReasonPart[] = entries
+    .filter(([, v]) => v >= 0.6)
+    .slice(0, 2)
+    .map(([k]) => {
+      if (k === 'hook' && hookCodes.length) return { kind: 'strong', comp: k, hook: hookCodes[0] }
+      if (k === 'keywords' && keywords.length) return { kind: 'strong', comp: k, keywords: keywords.slice(0, 3) }
+      return { kind: 'strong', comp: k }
+    })
   const worst = entries[entries.length - 1]
-  if (worst && worst[1] < 0.4) parts.push(LABELS[worst[0]][1])
-  if (!parts.length) parts.push('balanced moment')
-  const s = parts.join(' · ')
+  if (worst && worst[1] < 0.4) parts.push({ kind: 'weak', comp: worst[0] })
+  if (!parts.length) parts.push({ kind: 'balanced' })
+  return parts
+}
+
+const HOOK_EN: Record<HookReason['id'], (arg?: string) => string> = {
+  question: () => 'opens with a question',
+  phrase: (a) => `hook phrase “${a}”`,
+  phraseAny: () => 'hook phrase',
+  curiosity: () => 'curiosity words',
+  number: () => 'concrete number',
+  midThought: (a) => `starts mid-thought (“${a}”)`,
+}
+
+/** English rendering of a reason (the UI uses the translated `formatReason` in ./reason.ts). */
+export function reasonToEnglish(parts: readonly ReasonPart[]): string {
+  const s = parts
+    .map((p) => {
+      if (p.kind === 'balanced') return 'balanced moment'
+      if (p.kind === 'llm') return `AI rated ${p.rating}/10`
+      if (p.kind === 'weak') return LABELS[p.comp][1]
+      if (p.hook) return `${LABELS.hook[0]} (${HOOK_EN[p.hook.id](p.hook.arg)})`
+      if (p.keywords?.length) return `${LABELS.keywords[0]}: ${p.keywords.join(', ')}`
+      return LABELS[p.comp][0]
+    })
+    .join(' · ')
   return s[0].toUpperCase() + s.slice(1)
+}
+
+/** One-line English reason from a breakdown, the hook's reason codes and the top keywords. */
+export function explain(b: ClipBreakdown, hookCodes: readonly HookReason[], keywords: readonly string[]): string {
+  return reasonToEnglish(reasonParts(b, hookCodes, keywords))
 }
 
 function overlap(a: { start: number; end: number }, b: { start: number; end: number }): number {
@@ -230,7 +284,8 @@ export function findClips(words: readonly Word[], opts: FindClipsOptions = {}): 
         end: Math.min(duration || end + 0.3, end + 0.3),
         score: combineScore(breakdown),
         breakdown,
-        reason: explain(breakdown, hook.reasons, kw.keywords),
+        reason: '',
+        reasonParts: reasonParts(breakdown, hook.codes, kw.keywords),
         hookText: segs[i].text,
         text: joinText(clipWords, spaced),
         keywords: kw.keywords,
@@ -244,7 +299,7 @@ export function findClips(words: readonly Word[], opts: FindClipsOptions = {}): 
     const clash = picked.some((p) => overlap(p, c) > 0.25 * Math.min(p.end - p.start, c.end - c.start))
     if (!clash) picked.push(c)
   }
-  return picked.map((c, k) => ({ ...c, id: `clip-${k + 1}` }))
+  return picked.map((c, k) => ({ ...c, id: `clip-${k + 1}`, reason: reasonToEnglish(c.reasonParts) }))
 }
 
 /**
@@ -265,7 +320,8 @@ export function blendLlmScores(clips: readonly Clip[], ratings: readonly (number
       const r = ratings[i]
       if (r == null) return c
       const score = Math.round((1 - weight) * c.score + weight * r * 10)
-      return { ...c, score, reason: `${c.reason} · AI rated ${r}/10` }
+      const parts: ReasonPart[] = [...(c.reasonParts ?? []), { kind: 'llm', rating: r }]
+      return { ...c, score, reasonParts: parts, reason: `${c.reason} · AI rated ${r}/10` }
     })
     .sort((a, b) => b.score - a.score)
 }

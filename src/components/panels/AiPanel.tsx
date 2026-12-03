@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Check, Clapperboard, Copy, Hash, Languages, Loader2, Play, Scissors, Sparkles, SquarePlus, Wand2, X } from 'lucide-react'
+import { BarChart3, Check, Clapperboard, Copy, Hash, Languages, Loader2, Play, Scissors, Sparkles, SquarePlus, Wand2, X } from 'lucide-react'
 import {
   applySmartEmoji,
   applySmartEmphasis,
@@ -22,9 +22,14 @@ import { cx } from '../../lib/cx'
 import { formatTime } from '../../lib/media'
 import { useProject } from '../../state/store'
 import { useT, type t as T } from '../../i18n'
+import { formatReason } from '../../ai/reason'
+import { BatchExport } from '../../ai/ui/BatchExport'
+import { FxSection } from '../../ai/ui/FxSection'
+import { ViralityCard } from '../../ai/ui/ViralityCard'
+import type { JobKind, RunFn } from '../../ai/ui/types'
 import { Button, SectionLabel, Segmented, Slider, Toggle } from '../ui'
 
-type Job = { kind: 'clips' | 'translate' | 'meta'; progress: EngineProgress | null; abort: AbortController }
+type Job = { kind: JobKind; progress: EngineProgress | null; abort: AbortController }
 
 function stageLabel(t: typeof T, p: EngineProgress | null): string {
   if (!p) return t('ai.stage.working')
@@ -33,6 +38,8 @@ function stageLabel(t: typeof T, p: EngineProgress | null): string {
   if (p.stage === 'load') return t('ai.stage.load')
   if (p.stage === 'translate') return t('ai.stage.translate', { pct })
   if (p.stage === 'generate') return t('ai.stage.generate')
+  if (p.stage === 'track') return t('ai.stage.track', { pct })
+  if (p.stage === 'export') return t('ai.stage.export', { pct, clip: p.detail ?? '' })
   return t('ai.stage.progress', { pct })
 }
 
@@ -145,7 +152,11 @@ export function AiPanel() {
             ))}
           </ol>
         )}
+        {clips && clips.length > 0 && <BatchExport clips={clips} busy={busy} run={run} onNote={setNote} />}
       </section>
+
+      {/* ── Motion & sound ── */}
+      <FxSection busy={busy} run={run} onNote={setNote} />
 
       {/* ── Translate ── */}
       <section className="space-y-3">
@@ -224,12 +235,12 @@ export function AiPanel() {
   )
 }
 
-type RunFn = <T>(kind: Job['kind'], fn: (l: LlmOptions, signal: AbortSignal, onProgress: (p: EngineProgress) => void) => Promise<T>) => Promise<T | undefined>
 
 function ClipCard({ clip, index, busy, run }: { clip: Clip; index: number; busy: boolean; run: RunFn }) {
   const t = useT()
   const meta = useAi((s) => s.metadata[clip.id])
   const name = useProject((p) => p.name)
+  const [why, setWhy] = useState(false)
   const tone = clip.score >= 75 ? 'bg-emerald-500/15 text-emerald-500' : clip.score >= 55 ? 'bg-sun/20 text-sun' : 'bg-raised text-muted'
   return (
     <li className="rounded-2xl border border-line p-3" data-testid="ai-clip">
@@ -242,7 +253,9 @@ function ClipCard({ clip, index, busy, run }: { clip: Clip; index: number; busy:
             #{index + 1} · {formatTime(clip.start)}–{formatTime(clip.end)} · {Math.round(clip.end - clip.start)}s
           </div>
           <p className="mt-0.5 line-clamp-2 text-sm font-medium">“{clip.hookText}”</p>
-          <p className="mt-1 text-xs text-muted">{clip.reason}</p>
+          <p className="mt-1 text-xs text-muted" data-testid="ai-clip-reason">
+            {formatReason(t, clip.reasonParts, clip.reason)}
+          </p>
         </div>
       </div>
       <div className="mt-3 flex flex-wrap gap-1.5">
@@ -273,7 +286,11 @@ function ClipCard({ clip, index, busy, run }: { clip: Clip; index: number; busy:
         >
           <Hash className="size-3.5" /> {t('ai.clip.meta')}
         </Button>
+        <Button size="sm" variant="ghost" aria-expanded={why} onClick={() => setWhy((v) => !v)} data-testid="ai-clip-why">
+          <BarChart3 className="size-3.5" /> {t('ai.clip.why')}
+        </Button>
       </div>
+      {why && <ViralityCard clip={clip} />}
       {meta && (
         <div className="mt-3 space-y-2 border-t border-line pt-3 text-xs">
           {meta.titles.map((title) => (
