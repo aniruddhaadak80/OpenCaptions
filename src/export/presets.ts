@@ -24,7 +24,7 @@ export const DEFAULT_QUALITY = 0.5
 
 export const DEFAULT_EXPORT: ExportOptions = { resolution: 1080, fps: 30, captions: true, engine: 'auto', format: 'mp4', quality: DEFAULT_QUALITY }
 
-export type ExportPresetId = 'social-30' | 'social-60' | 'gif' | 'overlay'
+export type ExportPresetId = 'social-30' | 'social-60' | 'square' | 'landscape' | 'gif' | 'overlay'
 
 export interface ExportPreset {
   id: ExportPresetId
@@ -45,6 +45,18 @@ export const EXPORT_PRESETS: readonly ExportPreset[] = [
     label: 'TikTok · Reels · Shorts (60 fps)',
     description: '1080×1920 vertical MP4 at 60 fps',
     options: { format: 'mp4', aspect: '9:16', resolution: 1080, fps: 60, quality: 0.6, captions: true },
+  },
+  {
+    id: 'square',
+    label: 'Square (feed)',
+    description: '1080×1080 MP4 at 30 fps for Instagram / LinkedIn / X feeds',
+    options: { format: 'mp4', aspect: '1:1', resolution: 1080, fps: 30, quality: 0.6, captions: true },
+  },
+  {
+    id: 'landscape',
+    label: 'Landscape (YouTube)',
+    description: '1920×1080 MP4 at 30 fps',
+    options: { format: 'mp4', aspect: '16:9', resolution: 1080, fps: 30, quality: 0.6, captions: true },
   },
   {
     id: 'gif',

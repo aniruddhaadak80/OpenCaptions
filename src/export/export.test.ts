@@ -40,6 +40,10 @@ describe('export presets', () => {
     for (const s of [s30, s60]) expect(s).toMatchObject({ format: 'mp4', aspect: '9:16', resolution: 1080 })
     expect([s30.fps, s60.fps]).toEqual([30, 60])
   })
+  it('square and landscape presets pick their aspect', () => {
+    expect(applyPreset(DEFAULT_EXPORT, 'square')).toMatchObject({ format: 'mp4', aspect: '1:1', resolution: 1080, fps: 30 })
+    expect(applyPreset(DEFAULT_EXPORT, 'landscape')).toMatchObject({ format: 'mp4', aspect: '16:9', resolution: 1080, fps: 30 })
+  })
   it('gif and overlay presets pick their formats', () => {
     expect(applyPreset(DEFAULT_EXPORT, 'gif').format).toBe('gif')
     expect(applyPreset(DEFAULT_EXPORT, 'overlay').format).toBe('webm-overlay')
