@@ -37,6 +37,8 @@ import { Timeline } from './Timeline'
 import { TopControls } from './TopControls'
 import { TranscribeDialog } from './TranscribeDialog'
 import { TranscriptEditor } from './TranscriptEditor'
+import { TextEditPanel } from '../textedit/TextEditPanel'
+import { useTranscriptMode } from '../textedit/mode'
 import { Onboarding } from './Onboarding'
 import { MobileEditor } from './layout/MobileEditor'
 import { Button, IconButton } from './ui'
@@ -108,18 +110,20 @@ export function Editor() {
             <TranscriptHeader onImport={onImport} onTranscribe={onTranscribe} />
             {importError && <p className="mx-4 rounded-lg bg-cut/10 px-3 py-2 text-xs text-cut">{importError}</p>}
             <div className="min-h-0 flex-1">
-              <TranscriptEditor onImport={onImport} onTranscribe={onTranscribe} />
+              <TranscriptBody onImport={onImport} onTranscribe={onTranscribe} />
             </div>
           </aside>
         ) : (
           <MobileEditor
             panelBody={panelBody}
             transcript={
-              <>
+              <div className="flex h-full flex-col">
                 <TranscriptHeader onImport={onImport} onTranscribe={onTranscribe} />
                 {importError && <p className="mx-4 rounded-lg bg-cut/10 px-3 py-2 text-xs text-cut">{importError}</p>}
-                <TranscriptEditor onImport={onImport} onTranscribe={onTranscribe} />
-              </>
+                <div className="min-h-0 flex-1">
+                  <TranscriptBody onImport={onImport} onTranscribe={onTranscribe} />
+                </div>
+              </div>
             }
           />
         )}
@@ -157,6 +161,12 @@ function PanelTabs({ value, onChange }: { value: Panel; onChange: (p: Panel) => 
   )
 }
 
+function TranscriptBody({ onImport, onTranscribe }: { onImport: () => void; onTranscribe: () => void }) {
+  const [mode] = useTranscriptMode()
+  const hasWords = useProject((p) => p.words.length > 0)
+  return mode === 'text' && hasWords ? <TextEditPanel /> : <TranscriptEditor onImport={onImport} onTranscribe={onTranscribe} />
+}
+
 function TranscriptHeader({ onImport, onTranscribe }: { onImport: () => void; onTranscribe: () => void }) {
   const t = useT()
   const count = useProject((p) => p.words.length)
@@ -172,6 +182,7 @@ function TranscriptHeader({ onImport, onTranscribe }: { onImport: () => void; on
         </span>
       )}
       <div className="ml-auto flex items-center">
+        {count > 0 && <TranscriptModeSwitch />}
         <IconButton label={t('editor.import')} onClick={onImport}>
           <Upload className="size-4" />
         </IconButton>
@@ -181,6 +192,27 @@ function TranscriptHeader({ onImport, onTranscribe }: { onImport: () => void; on
           </IconButton>
         )}
       </div>
+    </div>
+  )
+}
+
+function TranscriptModeSwitch() {
+  const t = useT()
+  const [mode, setMode] = useTranscriptMode()
+  return (
+    <div className="mr-1 flex rounded-full bg-raised p-0.5 text-[11px] font-medium" role="group" aria-label={t('editor.transcript')}>
+      {(['words', 'text'] as const).map((m) => (
+        <button
+          key={m}
+          type="button"
+          aria-pressed={mode === m}
+          data-testid={`transcript-mode-${m}`}
+          onClick={() => setMode(m)}
+          className={cx('rounded-full px-2 py-0.5 transition-colors', mode === m ? 'bg-fg text-bg' : 'text-muted hover:text-fg')}
+        >
+          {t(m === 'words' ? 'textedit.mode.words' : 'textedit.mode.text')}
+        </button>
+      ))}
     </div>
   )
 }

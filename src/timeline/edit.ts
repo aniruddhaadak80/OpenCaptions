@@ -4,11 +4,23 @@ import { invertRanges, keptDuration, mergeRanges, type TimeRange, type Word } fr
 export interface EditorWord extends Word {
   /** Removed from the edit by the user (audio + video + caption). */
   cut?: boolean
+  /** Manual caption line edit: `split` starts a new caption here, `join` merges into the previous one. */
+  brk?: 'split' | 'join'
+  /** Speaker label, when the transcript came with segments/diarization. */
+  speaker?: string
 }
 
 /** Every removed range: automatic cuts plus words the user cut. */
 export function removedRanges(words: readonly EditorWord[], autoCuts: readonly TimeRange[]): TimeRange[] {
-  return mergeRanges([...autoCuts, ...words.filter((w) => w.cut).map((w) => ({ start: w.start, end: w.end }))])
+  const cut: TimeRange[] = []
+  for (let i = 0; i < words.length; i++) {
+    const w = words[i]
+    if (!w.cut) continue
+    // Consecutive cut words take the pause between them too, so a cut phrase leaves no sliver.
+    const next = words[i + 1]
+    cut.push({ start: w.start, end: next?.cut && next.start > w.end ? next.start : w.end })
+  }
+  return mergeRanges([...autoCuts, ...cut])
 }
 
 /** Source ranges that make up the final edit. */
@@ -31,7 +43,7 @@ export function isRemoved(w: Word, removed: readonly TimeRange[]): boolean {
 }
 
 /** Words that should appear as captions: not cut and not (mostly) inside a removed range. */
-export function captionWords(words: readonly EditorWord[], removed: readonly TimeRange[]): Word[] {
+export function captionWords(words: readonly EditorWord[], removed: readonly TimeRange[]): EditorWord[] {
   return words.filter((w) => !w.cut && !isRemoved(w, removed))
 }
 
