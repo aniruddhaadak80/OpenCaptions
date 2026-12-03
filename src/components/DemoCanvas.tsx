@@ -7,11 +7,17 @@ function demoWords(text: string, start = 0.15, per = 0.42): Word[] {
   return text.split(' ').map((w, i) => ({ id: `d${i}`, text: w, start: start + i * per, end: start + i * per + per * 0.9 }))
 }
 
-// One shared ticker for every demo canvas on the page.
+// One shared ticker for every demo canvas on the page, capped at ~30 fps: the samples
+// read just as smooth and it halves main-thread time on phones.
+const FRAME_MS = 1000 / 30
 const subscribers = new Set<(now: number) => void>()
 let raf = 0
+let last = 0
 function tick(now: number) {
-  subscribers.forEach((f) => f(now))
+  if (now - last >= FRAME_MS - 2) {
+    last = now
+    subscribers.forEach((f) => f(now))
+  }
   raf = subscribers.size ? requestAnimationFrame(tick) : 0
 }
 function subscribe(f: (now: number) => void) {
@@ -22,7 +28,42 @@ function subscribe(f: (now: number) => void) {
   }
 }
 
-function drawBackdrop(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, hue: number) {
+// Animation starts once the page has loaded and gone idle, so it never competes with
+// first paint and hydration.
+let ready: Promise<void> | null = null
+function whenIdle(): Promise<void> {
+  if (ready) return ready
+  ready = new Promise<void>((resolve) => {
+    const idle = () =>
+      'requestIdleCallback' in window ? window.requestIdleCallback(() => resolve(), { timeout: 2500 }) : setTimeout(resolve, 600)
+    if (document.readyState === 'complete') idle()
+    else window.addEventListener('load', idle, { once: true })
+  })
+  return ready
+}
+
+const reducedMotion = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
+
+/** Soft blurry backdrop: painted small and scaled up, since it has no detail to lose. */
+const BACKDROP_SCALE = 8
+function drawBackdrop(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, hue: number, scratch: HTMLCanvasElement) {
+  const sw = Math.max(8, Math.round(w / BACKDROP_SCALE))
+  const sh = Math.max(8, Math.round(h / BACKDROP_SCALE))
+  if (scratch.width !== sw || scratch.height !== sh) {
+    scratch.width = sw
+    scratch.height = sh
+  }
+  const sctx = scratch.getContext('2d')
+  if (!sctx) return
+  paintBackdrop(sctx, sw, sh, t, hue)
+  ctx.save()
+  ctx.imageSmoothingEnabled = true
+  ctx.imageSmoothingQuality = 'low'
+  ctx.drawImage(scratch, 0, 0, w, h)
+  ctx.restore()
+}
+
+function paintBackdrop(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, hue: number) {
   const g = ctx.createLinearGradient(0, 0, w, h)
   g.addColorStop(0, `hsl(${hue} 55% 14%)`)
   g.addColorStop(1, `hsl(${(hue + 60) % 360} 50% 8%)`)
@@ -87,33 +128,46 @@ export function DemoCanvas({
     const c = ref.current
     const ctx = c?.getContext('2d')
     if (!c || !ctx) return
+    const scratch = document.createElement('canvas')
+    const still = paused || reducedMotion()
     const start = performance.now()
     const render = (now: number) => {
       const el = (now - start) / 1000
-      const tt = paused ? total * 0.45 : el % total
-      drawBackdrop(ctx, c.width, c.height, el, hue)
+      const tt = still ? total * 0.45 : el % total
+      drawBackdrop(ctx, c.width, c.height, el, hue, scratch)
       drawCaptions(ctx, { pages, time: tt, style, brand: fullBrand, width: c.width, height: c.height })
     }
-    render(performance.now())
-    if (paused) return
-    // Pause off-screen canvases.
+    // Nothing is drawn until the canvas scrolls into view: the first frame shows a full
+    // caption line, then it animates once the page is idle. Off-screen canvases pause.
     let unsub: (() => void) | null = null
+    let visible = false
+    let drawn = false
+    let cancelled = false
     const io = new IntersectionObserver(([e]) => {
-      if (e.isIntersecting && !unsub) unsub = subscribe(render)
-      if (!e.isIntersecting && unsub) {
+      visible = e.isIntersecting
+      if (visible && !drawn) {
+        drawn = true
+        render(start + total * 450)
+      }
+      if (!visible && unsub) {
         unsub()
         unsub = null
       }
+      if (visible && !unsub && !still)
+        void whenIdle().then(() => {
+          if (!cancelled && visible && !unsub) unsub = subscribe(render)
+        })
     })
     io.observe(c)
     return () => {
+      cancelled = true
       io.disconnect()
       unsub?.()
     }
   }, [pages, style, fullBrand, hue, total, paused])
 
-  // Render at ≥2× so small thumbnails keep crisp, evenly spaced glyphs.
-  const dpr = typeof window !== 'undefined' ? Math.max(2, Math.min(3, window.devicePixelRatio || 1)) : 2
+  // Render at 2× so small thumbnails keep crisp, evenly spaced glyphs (3× costs 2.25× the pixels for little gain).
+  const dpr = 2
   return (
     <canvas
       ref={ref}
