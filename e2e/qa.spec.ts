@@ -32,6 +32,7 @@ test.describe('accessibility (axe)', () => {
       await skipTour(page)
       await page.goto('./')
       await openSample(page)
+      await page.waitForTimeout(500) // let colour transitions (theme, filter chips) settle before measuring contrast
       expect(await seriousViolations(page)).toEqual([])
       for (const p of ['brand', 'format', 'cuts', 'ai'] as const) {
         await page.getByTestId(`panel-${p}`).click()

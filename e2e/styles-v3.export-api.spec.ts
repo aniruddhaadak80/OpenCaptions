@@ -79,7 +79,8 @@ function coverage(a: string, plain: string, t: number): number {
 
 // One style per new renderer feature (3D extrusion, gradients + glow + flip, blur, typewriter + plate,
 // karaoke fill, highlighter + line boxes, lower-third bar, handwriting font, stamp, wave, shake).
-const STYLES = ['beast-3d', 'cyber', 'dreamy', 'typewriter', 'karaoke-box', 'ali-pill', 'lower-third', 'handwritten', 'stamp', 'wave', 'comic-shake']
+// PW_STYLES=a,b re-runs the worker/main check for specific presets only.
+const STYLES = process.env.PW_STYLES ? process.env.PW_STYLES.split(',') : ['beast-3d', 'cyber', 'dreamy', 'typewriter', 'karaoke-box', 'ali-pill', 'lower-third', 'handwritten', 'stamp', 'wave', 'comic-shake']
 
 const OVERLAYS = {
   stickers: [

@@ -132,6 +132,30 @@ test.describe('command palette', () => {
     await page.keyboard.press('Escape')
     await expect(page.getByTestId('command-palette')).toBeHidden()
   })
+
+  test('lists the 0.3.0 panels and actions: Text edit, Find & replace, Clean up, Overlays, Brand kits', async ({ page }) => {
+    await page.goto('./')
+    await openSample(page)
+    const run = async (q: string, id: string) => {
+      await page.keyboard.press('ControlOrMeta+k')
+      await page.getByTestId('palette-input').fill(q)
+      await expect(page.getByTestId(`cmd-${id}`)).toHaveAttribute('aria-selected', 'true')
+      await page.keyboard.press('Enter')
+      await expect(page.getByTestId('command-palette')).toBeHidden()
+    }
+    await run('overlays', 'overlays')
+    await expect(page.getByTestId('overlays-panel')).toBeVisible()
+    await run('brand kits', 'brand-kits')
+    await expect(page.getByTestId('brand-kits')).toBeVisible()
+    await run('find & replace', 'find-replace')
+    await expect(page.getByTestId('textedit')).toBeVisible()
+    await expect(page.getByTestId('te-search')).toBeFocused()
+    await page.getByTestId('te-search').press('Escape')
+    await run('clean up', 'cleanup')
+    await expect(page.getByTestId('toast').first()).toContainText('Cleaned up')
+    await run('edit by text', 'text-edit')
+    await expect(page.getByTestId('textedit')).toBeVisible()
+  })
 })
 
 test.describe('project dashboard', () => {
@@ -218,6 +242,24 @@ test.describe('mobile editor', () => {
     await page.keyboard.press('Escape')
     await expect(sheet).toBeHidden()
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+  })
+
+  test('text edit view in the transcript, Styles | Overlays in the Style sheet, palette opens sheets', async ({ page }) => {
+    await page.goto('./')
+    await openSample(page)
+    await page.getByRole('button', { name: 'Text edit' }).first().click()
+    await expect(page.getByTestId('textedit')).toBeVisible()
+    await page.getByTestId('sheet-tab-style').click()
+    const sheet = page.getByTestId('bottom-sheet')
+    await sheet.getByRole('radio', { name: 'Overlays' }).click()
+    await expect(sheet.getByTestId('overlays-panel')).toBeVisible()
+    await page.getByTestId('sheet-close').click()
+    await expect(sheet).toBeHidden()
+    await page.evaluate(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true })))
+    await page.getByTestId('palette-input').fill('brand kits')
+    await page.keyboard.press('Enter')
+    await expect(sheet).toBeVisible()
+    await expect(sheet.getByTestId('brand-kits')).toBeAttached()
   })
 
   test('tapping the timeline seeks', async ({ page }) => {
