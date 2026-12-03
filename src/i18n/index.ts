@@ -1,21 +1,25 @@
 import { useSyncExternalStore } from 'react'
 import { bn } from './bn'
 import { en, type MessageKey, type Messages } from './en'
+import { hi } from './hi'
 
 export const LOCALES = [
   { id: 'en', label: 'English' },
   { id: 'bn', label: 'বাংলা' },
+  { id: 'hi', label: 'हिन्दी' },
 ] as const
 export type Locale = (typeof LOCALES)[number]['id']
 
-const dictionaries: Record<Locale, Partial<Messages>> = { en, bn }
+export const dictionaries: Record<Locale, Partial<Messages>> = { en, bn, hi }
 
 function initialLocale(): Locale {
   try {
     const saved = localStorage.getItem('oc:locale') as Locale | null
     if (saved && saved in dictionaries) return saved
-    const nav = navigator.language?.slice(0, 2) as Locale
-    if (nav in dictionaries) return nav
+    for (const lang of navigator.languages ?? [navigator.language]) {
+      const nav = lang?.slice(0, 2) as Locale
+      if (nav in dictionaries) return nav
+    }
   } catch {
     /* ignore */
   }
@@ -24,6 +28,8 @@ function initialLocale(): Locale {
 
 let locale: Locale = typeof window === 'undefined' ? 'en' : initialLocale()
 const listeners = new Set<() => void>()
+// Screen readers and font shaping read <html lang>, so keep it in sync from the first paint.
+if (typeof document !== 'undefined') document.documentElement.lang = locale
 
 export function setLocale(l: Locale): void {
   locale = l
@@ -41,7 +47,7 @@ export function getLocale(): Locale {
 }
 
 export function t(key: MessageKey, vars?: Record<string, string | number>): string {
-  let s = dictionaries[locale][key] ?? en[key]
+  let s: string = dictionaries[locale][key] ?? en[key]
   if (vars) for (const [k, v] of Object.entries(vars)) s = s.replaceAll(`{${k}}`, String(v))
   return s
 }
