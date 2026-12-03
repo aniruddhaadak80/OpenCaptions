@@ -1,0 +1,85 @@
+import type { CaptionPage, TimeRange } from '../engine'
+import { editedToSourceTime, keptDuration } from '../engine'
+import type { BrandKit, CaptionStyle, WordMeta } from '../captions/types'
+import { drawCaptions } from '../render/captions'
+import { drawVideoFrame, type Reframe } from '../render/frame'
+
+/** Everything needed to render the final video, independent of the UI. */
+export interface RenderPlan {
+  width: number
+  height: number
+  fps: number
+  /** Source ranges to keep, in order. */
+  kept: TimeRange[]
+  pages: CaptionPage[]
+  style: CaptionStyle
+  brand: BrandKit
+  meta: Record<string, WordMeta>
+  reframe: Reframe
+  language?: string
+  /** Burn captions in (false = clean reframed/trimmed video). */
+  captions: boolean
+}
+
+export function planDuration(plan: RenderPlan): number {
+  return keptDuration(plan.kept)
+}
+
+export function frameCount(plan: RenderPlan): number {
+  return Math.max(1, Math.round(planDuration(plan) * plan.fps))
+}
+
+/** Source time shown at output frame `i`. */
+export function sourceTimeForFrame(plan: RenderPlan, i: number): number {
+  return editedToSourceTime(i / plan.fps, plan.kept)
+}
+
+/** Render one composed frame (video + captions). */
+export function composeFrame(
+  ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
+  plan: RenderPlan,
+  video: CanvasImageSource | null,
+  srcW: number,
+  srcH: number,
+  sourceTime: number,
+): void {
+  drawVideoFrame(ctx, video, srcW, srcH, plan.width, plan.height, plan.reframe)
+  if (plan.captions) {
+    drawCaptions(ctx, {
+      pages: plan.pages,
+      time: sourceTime,
+      style: plan.style,
+      brand: plan.brand,
+      meta: plan.meta,
+      width: plan.width,
+      height: plan.height,
+      language: plan.language,
+    })
+  }
+}
+
+/**
+ * Concatenate the kept ranges of each channel, with 4 ms fades at every join to avoid clicks.
+ */
+export function spliceAudio(channels: Float32Array[], sampleRate: number, kept: readonly TimeRange[]): Float32Array[] {
+  const fade = Math.round(sampleRate * 0.004)
+  return channels.map((ch) => {
+    const total = kept.reduce((s, r) => s + Math.max(0, Math.round(r.end * sampleRate) - Math.round(r.start * sampleRate)), 0)
+    const out = new Float32Array(total)
+    let o = 0
+    for (const r of kept) {
+      const a = Math.max(0, Math.round(r.start * sampleRate))
+      const b = Math.min(ch.length, Math.round(r.end * sampleRate))
+      if (b <= a) continue
+      out.set(ch.subarray(a, b), o)
+      const len = b - a
+      for (let i = 0; i < Math.min(fade, len); i++) {
+        const g = i / fade
+        out[o + i] *= g
+        out[o + len - 1 - i] *= g
+      }
+      o += len
+    }
+    return o === out.length ? out : out.subarray(0, o)
+  })
+}
