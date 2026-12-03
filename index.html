@@ -6,12 +6,56 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#0b0b12" />
-    <meta name="description" content="OpenCaptions: free, open-source animated captions in your browser. Word-by-word styles, silence cutting, 9:16 reframing, MP4 export. No uploads, no sign-up, no watermark." />
-    <meta property="og:title" content="OpenCaptions — animated captions, free forever" />
-    <meta property="og:description" content="The open-source Submagic / OpusClip alternative that runs 100% in your browser." />
+    <meta name="color-scheme" content="dark light" />
+    <title>OpenCaptions — free animated captions in your browser (Submagic alternative)</title>
+    <meta name="description" content="Free, open-source animated captions in your browser: word-by-word styles, silence and filler cutting, 9:16 reframing and MP4 export. No uploads, no sign-up, no watermark." />
+    <link rel="canonical" href="https://aniruddhaadak80.github.io/OpenCaptions/" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta name="author" content="Aniruddha Adak" />
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="OpenCaptions" />
+    <meta property="og:url" content="https://aniruddhaadak80.github.io/OpenCaptions/" />
+    <meta property="og:title" content="OpenCaptions — animated captions, free forever" />
+    <meta property="og:description" content="The open-source Submagic / OpusClip alternative that runs 100% in your browser. Word-by-word captions, silence cutting, 9:16 reframing. No uploads, no watermark." />
+    <meta property="og:image" content="https://aniruddhaadak80.github.io/OpenCaptions/og.jpg" />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="640" />
+    <meta property="og:image:alt" content="OpenCaptions: animated word-by-word captions made in the browser" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:locale:alternate" content="bn_IN" />
+    <meta property="og:locale:alternate" content="hi_IN" />
     <meta name="twitter:card" content="summary_large_image" />
-    <title>OpenCaptions — free animated captions in your browser</title>
+    <meta name="twitter:title" content="OpenCaptions — animated captions, free forever" />
+    <meta name="twitter:description" content="Open-source Submagic / OpusClip alternative that runs in your browser. No uploads, no sign-up, no watermark." />
+    <meta name="twitter:image" content="https://aniruddhaadak80.github.io/OpenCaptions/og.jpg" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "OpenCaptions",
+        "url": "https://aniruddhaadak80.github.io/OpenCaptions/",
+        "image": "https://aniruddhaadak80.github.io/OpenCaptions/og.jpg",
+        "description": "Free, open-source animated captions in your browser: word-by-word styles, silence and filler cutting, 9:16 reframing and MP4 export. No uploads, no sign-up, no watermark.",
+        "applicationCategory": "MultimediaApplication",
+        "operatingSystem": "Any (modern web browser)",
+        "browserRequirements": "Requires JavaScript. WebGPU recommended; WebAssembly fallback.",
+        "inLanguage": ["en", "bn", "hi"],
+        "isAccessibleForFree": true,
+        "license": "https://opensource.org/licenses/MIT",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "featureList": [
+          "Word-by-word animated captions with on-device Whisper",
+          "14 caption styles",
+          "Silence and filler-word cutting",
+          "Reframe to 9:16, 1:1 and 16:9",
+          "MP4 export with no watermark",
+          "SRT, VTT, ASS and JSON subtitle export",
+          "Works offline as an installable app"
+        ],
+        "author": { "@type": "Person", "name": "Aniruddha Adak", "url": "https://github.com/aniruddhaadak80" },
+        "sameAs": ["https://github.com/aniruddhaadak80/OpenCaptions"]
+      }
+    </script>
     <script>
       try {
         const t = localStorage.getItem('oc:theme');
@@ -21,6 +65,11 @@
   </head>
   <body>
     <div id="root"></div>
+    <noscript>
+      <h1>OpenCaptions — free animated captions in your browser</h1>
+      <p>Drop a video, get word-by-word animated captions, cut silences and filler words, reframe to 9:16 and export an MP4. Everything runs on your device: no uploads, no sign-up, no watermark. OpenCaptions needs JavaScript to run.</p>
+      <p><a href="https://github.com/aniruddhaadak80/OpenCaptions">Source code on GitHub (MIT)</a></p>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
