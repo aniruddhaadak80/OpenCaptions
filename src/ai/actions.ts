@@ -4,12 +4,13 @@
  */
 import { seek } from '../app/player'
 import { mergeRanges } from '../engine/cutlist'
-import type { Device, EngineProgress, TimeRange } from '../engine/types'
+import type { Device, EngineProgress } from '../engine/types'
 import { getMedia, setMedia } from '../state/media'
 import { saveMedia, saveProject } from '../state/persist'
-import { newId, type Project } from '../state/project'
+import type { Project } from '../state/project'
 import { getProject, loadProject, setUi, updateProject } from '../state/store'
 import type { EditorWord } from '../timeline/edit'
+import { clipProject, outsideRange } from './batch'
 import { blendLlmScores, clipRatingPrompt, findClips, parseRating, type Clip } from './clips'
 import { generateText, translateTexts } from './client'
 import { applyEmojiMeta, applyEmphasisMeta, pickEmoji, pickEmphasis } from './emphasis'
@@ -68,19 +69,11 @@ export async function detectClips(opts: { maxClips?: number; llm?: LlmOptions } 
   return blendLlmScores(clips, ratings)
 }
 
-/** Ranges that remove everything outside [start, end). */
-function outside(range: TimeRange, duration: number): TimeRange[] {
-  const r: TimeRange[] = []
-  if (range.start > 0.01) r.push({ start: 0, end: range.start })
-  if (range.end < duration - 0.01) r.push({ start: range.end, end: duration })
-  return r
-}
-
 /** Trim the current project to the clip (undoable: it only adds cuts). */
 export function trimToClip(clip: Pick<Clip, 'start' | 'end'>): void {
   updateProject((p) => {
     const d = p.media?.duration ?? clip.end
-    return { ...p, autoCuts: mergeRanges([...p.autoCuts, ...outside(clip, d)]) }
+    return { ...p, autoCuts: mergeRanges([...p.autoCuts, ...outsideRange(clip, d)]) }
   })
   seek(clip.start)
 }
@@ -90,23 +83,7 @@ export async function openClipAsProject(clip: Pick<Clip, 'start' | 'end'>, name:
   const p = getProject()
   const media = getMedia()
   if (!p || !media) return null
-  const d = p.media?.duration ?? clip.end
-  const inRange = (w: EditorWord) => w.end > clip.start && w.start < clip.end
-  const words = p.words.filter(inRange)
-  const ids = new Set(words.map((w) => w.id))
-  const meta = Object.fromEntries(Object.entries(p.meta).filter(([id]) => ids.has(id)))
-  const now = Date.now()
-  const next: Project = {
-    ...structuredClone(p),
-    id: newId(),
-    name,
-    createdAt: now,
-    updatedAt: now,
-    words: structuredClone(words),
-    meta,
-    autoCuts: mergeRanges([...p.autoCuts.filter((r) => r.end > clip.start && r.start < clip.end), ...outside(clip, d)]),
-    subtitles: p.subtitles?.filter((c) => c.end > clip.start && c.start < clip.end),
-  }
+  const next = clipProject(p, clip, name)
   setMedia({ ...media, url: URL.createObjectURL(media.blob) })
   loadProject(next)
   setUi({ time: clip.start, playing: false, selectedWordId: null, editingWordId: null, dialog: null })

@@ -13,6 +13,9 @@ import { spliceAudio, type RenderPlan } from './render-plan'
 import { decodeAudioFull } from './sources'
 import { abortError, EXTENSION, MIME, type EncoderId, type ExportFormat, type ExportProgressFn } from './types'
 import { pickVideoCodec } from './webcodecs'
+import { buildFxPlan, fxOf } from '../ai/fx'
+import { isSpaced } from '../ai/translate'
+import { withSfx } from '../sfx/apply'
 
 export type { ExportProgress, ExportProgressFn, ExportFormat, EncoderId } from './types'
 export { DEFAULT_EXPORT, DEFAULT_QUALITY, EXPORT_PRESETS, applyPreset, type ExportOptions, type ExportPreset, type ExportPresetId } from './presets'
@@ -23,13 +26,15 @@ export function deriveEdit(p: Project) {
   const removed = removedRanges(p.words, p.autoCuts)
   const kept = keptRanges(removed, duration)
   const style = getPreset(p.styleId)
-  const pages = buildPages(captionWords(p.words, removed), style, p.language ?? undefined)
-  return { removed, kept, style, pages }
+  const words = captionWords(p.words, removed)
+  const pages = buildPages(words, style, p.language ?? undefined)
+  const fx = buildFxPlan({ fx: fxOf(p), words, meta: p.meta, styleEmphasis: style.emphasis, spaced: isSpaced(p.language) })
+  return { removed, kept, style, pages, fx }
 }
 
 export function buildPlan(p: Project, opts: ExportOptions): RenderPlan {
   if (!p.media) throw new Error('No video loaded')
-  const { kept, style, pages } = deriveEdit(p)
+  const { kept, style, pages, fx } = deriveEdit(p)
   const format = opts.format ?? 'mp4'
   const aspect = opts.aspect ?? p.reframe.aspect
   const short = format === 'gif' ? gifShortSide(opts.quality) : opts.resolution
@@ -48,6 +53,7 @@ export function buildPlan(p: Project, opts: ExportOptions): RenderPlan {
     captions: format === 'webm-overlay' ? true : opts.captions,
     transparent: format === 'webm-overlay',
     subtitles: p.subtitles,
+    fx: format === 'webm-overlay' ? undefined : fx,
   }
 }
 
@@ -138,6 +144,7 @@ export async function exportVideo(p: Project, media: Blob, opts: ExportOptions, 
     onProgress({ phase: 'audio', progress: 0 })
     const full = await decodeAudioFull(media)
     if (full && full.channels.length) audio = { channels: spliceAudio(full.channels, full.sampleRate, plan.kept), sampleRate: full.sampleRate }
+    audio = await withSfx(audio, p, plan)
     onProgress({ phase: 'audio', progress: 1 })
   }
   if (signal?.aborted) throw abortError()

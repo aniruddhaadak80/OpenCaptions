@@ -33,10 +33,10 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2,webmanifest}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2,webmanifest,wav}'],
         maximumFileSizeToCacheInBytes: 30 * 1024 * 1024,
         navigateFallback: 'index.html',
-        globIgnores: ['**/ort-wasm*', '**/ffmpeg-core*', '**/sample/**'],
+        globIgnores: ['**/ort-wasm*', '**/ffmpeg-core*', '**/vision_wasm*', '**/sample/**'],
         runtimeCaching: [
           {
             // onnxruntime-web (~27 MB) is cached the first time captions are generated, not on install.
@@ -50,6 +50,12 @@ export default defineConfig({
             urlPattern: ({ url }) => /\/assets\/ffmpeg-core[^/]*\.(wasm|js)$/.test(url.pathname),
             handler: 'CacheFirst',
             options: { cacheName: 'oc-ffmpeg', expiration: { maxEntries: 4 } },
+          },
+          {
+            // MediaPipe face detector runtime (~15 MB) + BlazeFace model: fetched on first auto-reframe, then offline.
+            urlPattern: ({ url }) => /\/assets\/vision_wasm[^/]*\.(wasm|js)$/.test(url.pathname) || url.pathname.endsWith('.tflite'),
+            handler: 'CacheFirst',
+            options: { cacheName: 'oc-vision', expiration: { maxEntries: 6 } },
           },
           {
             urlPattern: ({ url }) => url.pathname.includes('/sample/'),

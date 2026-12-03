@@ -1,5 +1,6 @@
 import type { TimeRange } from '../engine'
 import type { SubCue } from '../ai/translate'
+import type { AiFx } from '../ai/fx'
 import { DEFAULT_STYLE_ID } from '../captions/presets'
 import { DEFAULT_BRAND, type BrandKit, type WordMeta } from '../captions/types'
 import { DEFAULT_REFRAME, type Reframe } from '../render/frame'
@@ -38,6 +39,8 @@ export interface Project {
   reframe: Reframe
   /** Bilingual mode: translated second line, one cue per sentence (AI panel). */
   subtitles?: SubCue[]
+  /** AI motion & sound: auto-zoom, face-tracking reframe, auto SFX (AI panel). */
+  fx?: AiFx
 }
 
 export const DEFAULT_CUTS: CutSettings = { silences: true, fillers: true, minGapSec: 0.5, padSec: 0.1 }

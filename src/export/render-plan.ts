@@ -5,6 +5,7 @@ import { drawCaptions } from '../render/captions'
 import { drawVideoFrame, type Reframe } from '../render/frame'
 import { drawSubline } from '../ai/subline'
 import type { SubCue } from '../ai/translate'
+import { reframeAt, type FxPlan } from '../ai/fx'
 
 /** Everything needed to render the final video, independent of the UI. */
 export interface RenderPlan {
@@ -25,6 +26,8 @@ export interface RenderPlan {
   subtitles?: SubCue[]
   /** Captions only, on a transparent background (overlay export). */
   transparent?: boolean
+  /** AI motion: auto-zoom punch-ins and the face-tracking crop path. */
+  fx?: FxPlan
 }
 
 export function planDuration(plan: RenderPlan): number {
@@ -58,7 +61,7 @@ export function composeFrame(
   sourceTime: number,
 ): void {
   if (plan.transparent) ctx.clearRect(0, 0, plan.width, plan.height)
-  else drawVideoFrame(ctx, video, srcW, srcH, plan.width, plan.height, plan.reframe)
+  else drawVideoFrame(ctx, video, srcW, srcH, plan.width, plan.height, reframeAt(plan.reframe, plan.fx, sourceTime, srcW, srcH, plan.width, plan.height))
   if (plan.captions) {
     drawCaptions(ctx, {
       pages: plan.pages,
