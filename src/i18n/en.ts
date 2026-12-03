@@ -205,7 +205,7 @@ export const en = {
   'export.preset.social-30': 'TikTok · Reels · Shorts',
   'export.preset.social-30.d': '9:16 · 1080×1920 · 30 fps',
   'export.preset.social-60': 'TikTok · Reels · Shorts 60',
-  'export.preset.social-60.d': '9:16 · 1080×1920 · 60 fps, smoother motion',
+  'export.preset.social-60.d': '9:16 · 1080×1920 · 60 fps',
   'export.preset.square': 'Square',
   'export.preset.square.d': '1:1 · 1080×1080 · feeds',
   'export.preset.landscape': 'Landscape',

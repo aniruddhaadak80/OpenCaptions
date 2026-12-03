@@ -207,7 +207,7 @@ export const bn: Partial<Messages> = {
   'export.preset.social-30': 'TikTok · Reels · Shorts',
   'export.preset.social-30.d': '9:16 · 1080×1920 · 30 fps',
   'export.preset.social-60': 'TikTok · Reels · Shorts 60',
-  'export.preset.social-60.d': '9:16 · 1080×1920 · 60 fps, আরও মসৃণ',
+  'export.preset.social-60.d': '9:16 · 1080×1920 · 60 fps',
   'export.preset.square': 'বর্গাকার',
   'export.preset.square.d': '1:1 · 1080×1080 · ফিড',
   'export.preset.landscape': 'ল্যান্ডস্কেপ',

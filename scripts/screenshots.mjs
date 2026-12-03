@@ -33,22 +33,52 @@ const shot = async (name, fn, opts = {}) => {
     colorScheme: opts.light ? 'light' : 'dark',
     isMobile: !!opts.mobile,
     hasTouch: !!opts.mobile,
+    // Still frames: animated caption canvases show a full caption line instead of whatever
+    // moment the loop happens to be on (often the blank tail between loops).
+    reducedMotion: 'reduce',
   })
   const page = await ctx.newPage()
-  await page.addInitScript((light) => localStorage.setItem('oc:theme', light ? 'light' : 'dark'), !!opts.light)
+  await page.addInitScript((light) => {
+    localStorage.setItem('oc:theme', light ? 'light' : 'dark')
+    // The first-run tour would cover the editor.
+    localStorage.setItem('oc:tour', 'done')
+  }, !!opts.light)
   await page.goto(base)
   await page.addStyleTag({ content: '[role=status]{display:none!important}' })
   await page.waitForTimeout(1200)
+  await revealCanvases(page)
   await fn(page)
   await page.screenshot({ path: `${OUT}/${name}.png`, ...(opts.fullPage ? { fullPage: true } : {}) })
   console.log('saved', `${OUT}/${name}.png`)
   await ctx.close()
 }
 
+/**
+ * Canvases only draw once they scroll into view (IntersectionObserver), so bring every one of
+ * them into view (vertically and inside horizontal lanes), then scroll everything back.
+ */
+const revealCanvases = async (page) => {
+  const n = await page.locator('canvas').count()
+  for (let i = 0; i < n; i++) {
+    await page
+      .locator('canvas')
+      .nth(i)
+      .evaluate((c) => c.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' }))
+      .catch(() => {})
+    await page.waitForTimeout(60)
+  }
+  await page.evaluate(() => {
+    for (const el of document.querySelectorAll('*')) if (el.scrollLeft || el.scrollTop) el.scrollTo({ left: 0, top: 0, behavior: 'instant' })
+    window.scrollTo({ left: 0, top: 0, behavior: 'instant' })
+  })
+  await page.waitForTimeout(300)
+}
+
 const openSample = async (page, word = 's6') => {
   await page.getByTestId('open-sample').click()
   await page.locator(`[data-word="${word}"]`).first().waitFor()
   await page.waitForTimeout(800)
+  await revealCanvases(page)
   await page.locator(`[data-word="${word}"]`).first().click()
   await page.mouse.move(5, 300)
   await page.waitForTimeout(700)
@@ -81,6 +111,7 @@ await shot('editor-reframe', async (p) => {
 await shot('export-dialog', async (p) => {
   await openSample(p, 's8')
   await p.getByTestId('open-export').click()
+  await p.getByTestId('export-preset-social-30').click()
   await p.getByRole('radio', { name: '720p' }).click()
   await p.getByTestId('export-start').click()
   await p.getByTestId('export-done').waitFor({ timeout: 120_000 })
@@ -97,6 +128,19 @@ await shot('export-dialog', async (p) => {
   } catch {
     console.warn('ffmpeg not found: skipped caption-demo.gif')
   }
+  // Back to the settings, the part of the dialog worth showing.
+  await p.getByRole('button', { name: 'Export again' }).click()
+  await p.getByTestId('export-preset-social-30').click()
+  await p.waitForTimeout(800)
+})
+await shot('editor-ai', async (p) => {
+  await openSample(p, 's8')
+  await p.getByTestId('panel-ai').click()
+  await p.getByTestId('ai-emoji').click()
+  await p.getByTestId('ai-emphasis').click()
+  // Translation is left out: it needs a one-time model download, which a docs run should not depend on.
+  await p.locator('[data-word="s8"]').first().click()
+  await p.mouse.move(5, 300)
   await p.waitForTimeout(800)
 })
 await shot('mobile-landing', async (p) => p.waitForTimeout(2000), { viewport: { width: 390, height: 844 }, scale: 3, mobile: true })

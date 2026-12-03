@@ -88,7 +88,11 @@
 </tr>
 <tr>
 <td><img src="docs/assets/screenshots/editor-cuts.png" alt="Timeline with silences and filler words marked for removal"/></td>
-<td><img src="docs/assets/screenshots/export-dialog.png" alt="Export panel: MP4 with burned captions, SRT, VTT and ASS"/></td>
+<td><img src="docs/assets/screenshots/export-dialog.png" alt="Export panel: TikTok, Reels and Shorts presets, quality slider, MP4, GIF or transparent caption overlay, plus SRT, VTT, ASS and JSON"/></td>
+</tr>
+<tr>
+<td><img src="docs/assets/screenshots/editor-ai.png" alt="On-device AI panel: viral clip finder, caption translation, smart emphasis and emoji"/></td>
+<td><img src="docs/assets/screenshots/editor-reframe.png" alt="Reframing to 1:1 with the neon caption style"/></td>
 </tr>
 </table>
 
@@ -129,7 +133,7 @@ Fix a misheard word by clicking it. Timing stays attached to each word, so edits
 <td valign="top">
 
 ### 📦 Export anything
-**MP4 with burned-in captions**, plus **SRT**, **VTT** and **ASS** subtitle files for YouTube, Premiere, DaVinci Resolve or CapCut.
+One-click presets for **TikTok / Reels / Shorts** (1080×1920 at 30 or 60 fps), **Square** and **Landscape**, with a quality slider. Export an **MP4** with burned-in captions, a looping **GIF**, or a **transparent captions-only WebM overlay** to layer in Premiere, Resolve or CapCut, plus **SRT**, **VTT**, **ASS** and **JSON** subtitle files. Rendering runs in a background worker.
 
 </td>
 <td valign="top">
@@ -156,6 +160,26 @@ Install it as a **PWA**. After the first run the app and the speech model are ca
 
 ### ♾️ Free, for real
 No account, no credits, no watermark, no length cap besides your device's memory. MIT licensed, so you can fork it, self-host it or ship it inside your own product.
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+### 🎯 AI Clips
+Finds the strongest **15–60 s moments** in a long video by hook, complete thought, keywords, vocal energy and pace, with a virality score for each. Trim to a clip or open it as a new project. All on-device.
+
+</td>
+<td valign="top">
+
+### 🌐 Translation & hook titles
+Translate captions on-device (Opus-MT / NLLB) as a **dual-line** subtitle under the animated captions, or replace them. Get **hook titles**, hashtags and a description per clip, plus **smart emphasis** and **emoji** placement.
+
+</td>
+<td valign="top">
+
+### 🇮🇳 Hindi & Bengali UI
+The whole interface is available in **English**, **हिन्दी** and **বাংলা**, with self-hosted Noto Sans fonts so Indic text renders cleanly, even offline.
 
 </td>
 </tr>
@@ -344,7 +368,7 @@ OpenCaptions/
 |---|---|
 | UI | React 19, TypeScript, Tailwind CSS 4, Vite 8 |
 | Speech to text | Whisper via [Transformers.js](https://huggingface.co/docs/transformers.js) (ONNX Runtime Web, WebGPU / WASM) |
-| Video | Canvas rendering, WebCodecs + [mp4-muxer](https://github.com/Vanilagy/mp4-muxer), [ffmpeg.wasm](https://ffmpegwasm.netlify.app) |
+| Video | Canvas / OffscreenCanvas rendering in a Web Worker, WebCodecs + [Mediabunny](https://mediabunny.dev), self-hosted [ffmpeg.wasm](https://ffmpegwasm.netlify.app) fallback, GIF encoding |
 | Offline | [vite-plugin-pwa](https://vite-pwa-org.netlify.app) (Workbox), IndexedDB via idb-keyval |
 | Quality | ESLint, Vitest, Testing Library, Playwright, CodeQL, Dependabot |
 
@@ -359,12 +383,15 @@ OpenCaptions/
 - [x] Word-by-word animated captions, 12+ styles
 - [x] Silence and filler-word cutting
 - [x] 9:16 / 1:1 / 16:9 reframing
-- [x] MP4 export with burned captions, SRT / VTT / ASS
+- [x] MP4 export with burned captions, SRT / VTT / ASS / JSON
 - [x] Offline PWA
+- [x] Export presets for TikTok / Reels / Shorts, GIF and transparent caption overlay
+- [x] AI Clips: on-device viral moment finder with hook titles and hashtags
+- [x] Emoji and keyword highlighting
+- [x] Caption translation into a second language (dual-line)
+- [x] Hindi and Bengali interface
 - [ ] Auto-reframe that follows the speaker's face
-- [ ] Emoji and keyword highlighting
 - [ ] Custom style builder with shareable presets
-- [ ] Caption translation into a second language
 - [ ] Batch mode for a folder of clips
 
 Have an idea? [Open a feature request](https://github.com/aniruddhaadak80/OpenCaptions/issues/new?template=feature_request.yml).
