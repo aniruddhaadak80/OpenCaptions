@@ -111,7 +111,7 @@ export interface UiState {
   playing: boolean
   selectedWordId: string | null
   editingWordId: string | null
-  panel: 'style' | 'brand' | 'format' | 'cuts'
+  panel: 'style' | 'brand' | 'format' | 'cuts' | 'ai'
   dialog: null | 'transcribe' | 'export' | 'shortcuts'
 }
 

@@ -47,6 +47,7 @@ export function buildPlan(p: Project, opts: ExportOptions): RenderPlan {
     reframe: p.reframe,
     language: p.language ?? undefined,
     captions: opts.captions,
+    subtitles: p.subtitles,
   }
 }
 

@@ -26,6 +26,7 @@ import { onSaveStatus, type SaveStatus } from '../state/persist'
 import { redo, setUi, undo, updateProject, useHistoryState, useProject, useUi, type UiState } from '../state/store'
 import { ExportDialog } from './ExportDialog'
 import { Logo } from './Logo'
+import { AiPanel } from './panels/AiPanel'
 import { BrandPanel } from './panels/BrandPanel'
 import { CutsPanel } from './panels/CutsPanel'
 import { FormatPanel } from './panels/FormatPanel'
@@ -41,7 +42,7 @@ import { Button, IconButton } from './ui'
 import { cx } from '../lib/cx'
 
 type Panel = UiState['panel']
-const PANELS: Panel[] = ['style', 'brand', 'format', 'cuts']
+const PANELS: Panel[] = ['style', 'brand', 'format', 'cuts', 'ai']
 
 export function Editor() {
   const t = useT()
@@ -57,7 +58,7 @@ export function Editor() {
   const onTranscribe = () => setUi({ dialog: 'transcribe' })
 
   const panelBody = (p: Panel) =>
-    p === 'style' ? <StylePanel /> : p === 'brand' ? <BrandPanel /> : p === 'format' ? <FormatPanel /> : <CutsPanel />
+    p === 'style' ? <StylePanel /> : p === 'brand' ? <BrandPanel /> : p === 'format' ? <FormatPanel /> : p === 'cuts' ? <CutsPanel /> : <AiPanel />
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-bg">

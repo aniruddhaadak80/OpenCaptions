@@ -88,6 +88,7 @@ export const bn: Partial<Messages> = {
   'editor.panel.brand': 'ব্র্যান্ড',
   'editor.panel.format': 'ফরম্যাট',
   'editor.panel.cuts': 'কাট',
+  'editor.panel.ai': 'AI',
   'editor.transcript': 'ট্রান্সক্রিপ্ট',
   'editor.noCaptions': 'এখনও ক্যাপশন নেই',
   'editor.noCaptions.d': 'Whisper দিয়ে ডিভাইসেই তৈরি করুন, অথবা একটি SRT/VTT ফাইল ইমপোর্ট করুন।',
