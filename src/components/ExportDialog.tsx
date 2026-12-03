@@ -7,6 +7,7 @@ import { getMedia } from '../state/media'
 import { getProject, setUi, useProject, useUi } from '../state/store'
 import { outputSize } from '../render/frame'
 import { pause } from '../app/player'
+import { friendlyErrorKey } from '../app/errors'
 import { Button, Dialog, SectionLabel, Segmented, Toggle } from './ui'
 
 type Result = { url: string; blob: Blob; encoder: string; ms: number }
@@ -49,7 +50,10 @@ export function ExportDialog() {
       const { blob, encoder } = await exportVideo(p, m.blob, opts, setProgress, abort.current.signal)
       setResult({ blob, encoder, url: URL.createObjectURL(blob), ms: performance.now() - t0 })
     } catch (e) {
-      if ((e as Error).name !== 'AbortError') setError((e as Error).message)
+      if ((e as Error).name !== 'AbortError') {
+        const key = friendlyErrorKey(e)
+        setError(key ? t(key) : t('error.generic', { message: (e as Error).message }))
+      }
     } finally {
       setProgress(null)
     }
@@ -85,7 +89,7 @@ export function ExportDialog() {
             {progress.fps != null && (
               <div className="text-right font-mono text-xs text-muted tabular-nums">
                 {progress.fps.toFixed(0)} fps
-                {progress.eta != null && <div>~{Math.ceil(progress.eta)}s left</div>}
+                {progress.eta != null && <div>{t('export.left', { s: Math.ceil(progress.eta) })}</div>}
               </div>
             )}
           </div>
@@ -179,11 +183,15 @@ export function ExportDialog() {
                 />
               </div>
             </section>
-            {error && <p className="rounded-xl bg-cut/10 px-3 py-2 text-sm text-cut">{t('error.generic', { message: error })}</p>}
+            {error && (
+              <p role="alert" className="rounded-xl bg-cut/10 px-3 py-2 text-sm text-cut">
+                {error}
+              </p>
+            )}
             <Button variant="primary" size="lg" className="w-full" onClick={start} disabled={!media} data-testid="export-start">
               <Download className="size-4" /> {t('export.start')} {size && <span className="font-mono text-xs opacity-70">{size.width}×{size.height}</span>}
             </Button>
-            <p className="text-center text-xs text-faint">{t('export.noWatermark')}</p>
+            <p className="text-center text-xs text-muted">{t('export.noWatermark')}</p>
           </div>
           <section className="sm:w-44 sm:border-l sm:border-line sm:pl-6">
             <SectionLabel>

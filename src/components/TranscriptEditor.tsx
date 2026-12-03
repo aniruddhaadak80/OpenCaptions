@@ -90,7 +90,8 @@ export function TranscriptEditor({ onImport, onTranscribe }: { onImport: () => v
             <button
               type="button"
               onClick={() => seek(b.start)}
-              className="mt-1.5 w-10 shrink-0 self-start text-right font-mono text-[11px] text-faint hover:text-sun"
+              aria-label={t('editor.jumpTo', { time: formatTime(b.start) })}
+              className="mt-1.5 w-10 shrink-0 self-start text-right font-mono text-[11px] text-muted hover:text-sun"
             >
               {formatTime(b.start)}
             </button>
@@ -111,7 +112,7 @@ export function TranscriptEditor({ onImport, onTranscribe }: { onImport: () => v
           </div>
         ))}
       </div>
-      <div className="border-t border-line px-4 py-2 text-[11px] text-faint">{t('editor.wordHint')}</div>
+      <div className="border-t border-line px-4 py-2 text-[11px] text-muted">{t('editor.wordHint')}</div>
     </div>
   )
 }
@@ -133,12 +134,13 @@ const WordChip = memo(function WordChip({
   emphasis: boolean
   emoji: string | null
 }) {
+  const t = useT()
   const [draft, setDraft] = useState(word.text)
   if (editing) {
     return (
       <input
         autoFocus
-        aria-label="Edit word"
+        aria-label={t('editor.edit')}
         value={draft}
         size={Math.max(2, draft.length)}
         onChange={(e) => setDraft(e.target.value)}
@@ -171,16 +173,17 @@ const WordChip = memo(function WordChip({
         setDraft(word.text)
         setUi({ selectedWordId: word.id, editingWordId: word.id })
       }}
-      title={`${formatTime(word.start, true)} – ${formatTime(word.end, true)}${word.isFiller ? ' · filler' : ''}`}
+      title={`${formatTime(word.start, true)} – ${formatTime(word.end, true)}${word.isFiller ? ` · ${t('editor.filler')}` : ''}`}
+      aria-pressed={selected}
       className={cx(
         'relative rounded-md px-[3px] transition-colors',
         'hover:bg-raised',
         active && 'bg-sun text-ink hover:bg-sun',
         selected && !active && 'ring-2 ring-sun/70',
         word.cut && 'text-cut line-through decoration-2 opacity-70',
-        removed && !word.cut && 'text-faint line-through decoration-cut/60',
+        removed && !word.cut && 'text-muted line-through decoration-cut/60',
         word.isFiller && !word.cut && !removed && 'underline decoration-dotted decoration-ember underline-offset-4',
-        emphasis && !active && !word.cut && 'font-semibold text-emerald-500 dark:text-emerald-400',
+        emphasis && !active && !word.cut && 'font-semibold text-emerald-700 dark:text-emerald-400',
       )}
     >
       {emoji && <span className="mr-0.5 text-[12px]">{emoji}</span>}
@@ -193,7 +196,7 @@ function WordToolbar({ word, meta, onEdit }: { word: EditorWord; meta?: WordMeta
   const t = useT()
   const [showEmoji, setShowEmoji] = useState(false)
   return (
-    <div className="relative mx-3 mt-3 flex items-center gap-1 rounded-2xl border border-line bg-raised p-1 animate-rise" role="toolbar" aria-label="Word tools">
+    <div className="relative mx-3 mt-3 flex items-center gap-1 rounded-2xl border border-line bg-raised p-1 animate-rise" role="toolbar" aria-label={t('editor.wordTools')}>
       <span className="mx-2 max-w-24 truncate font-semibold text-sm">{word.text}</span>
       <div className="ml-auto flex items-center gap-1">
         <ToolBtn label={t('editor.edit')} onClick={onEdit}>
@@ -212,7 +215,7 @@ function WordToolbar({ word, meta, onEdit }: { word: EditorWord; meta?: WordMeta
       {showEmoji && (
         <div className="absolute right-0 top-full z-20 mt-2 grid w-64 grid-cols-7 gap-1 rounded-2xl border border-line bg-surface p-2 shadow-xl">
           <button type="button" className="col-span-7 rounded-lg py-1 text-xs text-muted hover:bg-raised" onClick={() => setEmoji(word.id, undefined)}>
-            Auto
+            {t('editor.emojiAuto')}
           </button>
           {EMOJI_PALETTE.map((e) => (
             <button

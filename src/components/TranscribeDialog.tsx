@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { Cpu, WandSparkles } from 'lucide-react'
 import { MODEL_SIZE_MB, supportedLanguages, type EngineProgress, type ModelSize } from '../engine'
 import { runTranscription } from '../app/actions'
+import { friendlyErrorKey } from '../app/errors'
 import { useT, type MessageKey } from '../i18n'
 import { setUi, useUi } from '../state/store'
 import { Button, Dialog, SectionLabel, Segmented, Toggle } from './ui'
@@ -35,7 +36,10 @@ export function TranscribeDialog() {
       setProgress(null)
       setUi({ dialog: null })
     } catch (e) {
-      if ((e as Error).name !== 'AbortError') setError((e as Error).message)
+      if ((e as Error).name !== 'AbortError') {
+        const key = friendlyErrorKey(e)
+        setError(key ? t(key) : t('error.generic', { message: (e as Error).message }))
+      }
       setProgress(null)
     }
   }
@@ -57,7 +61,7 @@ export function TranscribeDialog() {
               style={{ width: `${Math.max(3, (progress?.progress ?? 0) * 100)}%` }}
             />
           </div>
-          {progress?.detail && <p className="mt-2 truncate font-mono text-[11px] text-faint">{progress.detail}</p>}
+          {progress?.detail && <p className="mt-2 truncate font-mono text-[11px] text-muted">{progress.detail}</p>}
           <div className="mt-6 flex justify-end">
             <Button variant="ghost" onClick={close}>
               {t('common.cancel')}
@@ -97,10 +101,19 @@ export function TranscribeDialog() {
             </select>
           </section>
           <Toggle label={t('transcribe.autocut')} checked={autoCut} onChange={setAutoCut} />
-          <p className="flex items-center gap-2 text-xs text-faint">
-            <Cpu className="size-3.5" /> {t('transcribe.device')} {hasWebGpu ? '· WebGPU ✓' : '· WASM'}
+          <p className="flex items-center gap-2 text-xs text-muted">
+            <Cpu className="size-3.5" aria-hidden /> {t('transcribe.device')} {hasWebGpu ? '· WebGPU ✓' : '· WASM'}
           </p>
-          {error && <p className="rounded-xl bg-cut/10 px-3 py-2 text-sm text-cut">{t('error.generic', { message: error })}</p>}
+          {!hasWebGpu && (
+            <p className="rounded-xl bg-sun/15 px-3 py-2 text-xs text-fg" data-testid="no-webgpu">
+              {t('transcribe.noGpu')}
+            </p>
+          )}
+          {error && (
+            <p role="alert" className="rounded-xl bg-cut/10 px-3 py-2 text-sm text-cut" data-testid="transcribe-error">
+              {error}
+            </p>
+          )}
           <Button variant="primary" size="lg" className="w-full" onClick={start} data-testid="transcribe-start">
             <WandSparkles className="size-4" /> {t('transcribe.start')}
           </Button>

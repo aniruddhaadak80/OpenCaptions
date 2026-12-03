@@ -12,6 +12,11 @@ async function previewPixels(page: Page): Promise<number[]> {
   })
 }
 
+// The first-run tour is covered in qa.spec.ts; keep it out of the way here.
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('oc:tour', 'done'))
+})
+
 test('landing renders with drop zone and live style previews', async ({ page }) => {
   await page.goto('./')
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Captions that')

@@ -24,6 +24,8 @@ import type { EditorWord } from '../timeline/edit'
 /** Open a dropped / picked video as a new project. */
 export async function openFile(file: File | Blob, name = (file as File).name ?? 'video.mp4'): Promise<Project> {
   const info = await probeVideo(file, name)
+  // Audio-only containers load metadata fine but have no frames to caption.
+  if (!info.width || !info.height) throw new Error('This file could not be read as video. Try MP4 (H.264) or WebM.')
   const project = createProject(info)
   const kit = loadSavedBrand()
   if (kit) project.brand = kit
@@ -108,8 +110,13 @@ export async function openSample(base = import.meta.env.BASE_URL): Promise<void>
     fetch(`${base}sample/sample.json`).then((r) => r.text()),
   ])
   await openFile(new File([video], 'Ask not — sample.mp4', { type: 'video/mp4' }))
-  applyTranscript(importTranscript('sample.json', json, 11), { autoCut: false })
+  const transcript = importTranscript('sample.json', json, 11)
+  applyTranscript(transcript, { autoCut: false })
   updateProject((p) => ({ ...p, name: 'Ask not (sample)' }), { undoable: false })
+  // Park the playhead on a spoken line so the first thing a visitor sees is a caption,
+  // not an empty frame before the first word. Preview applies it once the video loads.
+  const show = transcript.words[Math.min(4, transcript.words.length - 1)]
+  if (show) setUi({ time: show.start + 0.15 })
 }
 
 /** Recompute automatic cuts (silences + fillers) from the current settings. */
