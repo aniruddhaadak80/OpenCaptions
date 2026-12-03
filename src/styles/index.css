@@ -1,1 +1,146 @@
 @import 'tailwindcss';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Bricolage Grotesque Variable', 'Geist Variable', ui-sans-serif, sans-serif;
+  --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
+
+  --color-sun: #facc15;
+  --color-ember: #f97316;
+  --color-rose: #ec4899;
+  --color-ink: #0b0b12;
+
+  --color-bg: var(--oc-bg);
+  --color-surface: var(--oc-surface);
+  --color-raised: var(--oc-raised);
+  --color-line: var(--oc-line);
+  --color-fg: var(--oc-fg);
+  --color-muted: var(--oc-muted);
+  --color-faint: var(--oc-faint);
+  --color-accent: var(--oc-accent);
+  --color-accent-fg: var(--oc-accent-fg);
+  --color-cut: #f43f5e;
+
+  --animate-float: float 6s ease-in-out infinite;
+  --animate-rise: rise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-shimmer: shimmer 2.2s linear infinite;
+}
+
+:root {
+  --oc-bg: #fafaf7;
+  --oc-surface: #ffffff;
+  --oc-raised: #f3f2ee;
+  --oc-line: rgba(20, 20, 28, 0.1);
+  --oc-fg: #14141c;
+  --oc-muted: #5b5b66;
+  --oc-faint: #8a8a95;
+  --oc-accent: #14141c;
+  --oc-accent-fg: #facc15;
+  color-scheme: light;
+}
+
+.dark {
+  --oc-bg: #0b0b12;
+  --oc-surface: #12121b;
+  --oc-raised: #1b1b27;
+  --oc-line: rgba(255, 255, 255, 0.08);
+  --oc-fg: #f5f5f4;
+  --oc-muted: #a3a3ad;
+  --oc-faint: #6b6b78;
+  --oc-accent: #facc15;
+  --oc-accent-fg: #0b0b12;
+  color-scheme: dark;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    @apply bg-bg text-fg font-sans antialiased;
+    font-feature-settings: 'ss01', 'cv11';
+  }
+  ::selection {
+    background: #facc15;
+    color: #0b0b12;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-sun);
+    outline-offset: 2px;
+  }
+  input[type='range'] {
+    accent-color: var(--color-sun);
+  }
+}
+
+@layer components {
+  .oc-gradient-text {
+    background: linear-gradient(100deg, #facc15 0%, #f97316 45%, #ec4899 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .oc-gradient-border {
+    border: 1px solid transparent;
+    background:
+      linear-gradient(var(--oc-surface), var(--oc-surface)) padding-box,
+      linear-gradient(120deg, #facc15, #f97316, #ec4899) border-box;
+  }
+  .oc-grain {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.06;
+    mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  .oc-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: var(--oc-line) transparent;
+  }
+  .oc-checker {
+    background-color: #000;
+  }
+}
+
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(0) rotate(var(--r, 0deg));
+  }
+  50% {
+    transform: translateY(-10px) rotate(var(--r, 0deg));
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes shimmer {
+  from {
+    background-position: -200% 0;
+  }
+  to {
+    background-position: 200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

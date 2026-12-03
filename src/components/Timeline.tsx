@@ -1,0 +1,189 @@
+import { useEffect, useRef, useState, type PointerEvent as RPointerEvent } from 'react'
+import { ZoomIn, ZoomOut } from 'lucide-react'
+import { useEdit } from '../app/useEdit'
+import { useTheme } from '../app/theme'
+import { seek } from '../app/player'
+import { formatTime } from '../lib/media'
+import { uiStore, useProject } from '../state/store'
+import { usePeaks } from './useMedia'
+import { IconButton } from './ui'
+
+const HEIGHT = 112
+
+/** Waveform + caption pages + cut regions, with a scrubbable playhead. */
+export function Timeline() {
+  const duration = useProject((p) => p.media?.duration ?? 0)
+  const peaks = usePeaks()
+  const edit = useEdit()
+  const scrollRef = useRef<HTMLDivElement>(null)
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const headRef = useRef<HTMLDivElement>(null)
+  const [viewW, setViewW] = useState(800)
+  const [zoom, setZoom] = useState(1)
+  const theme = useTheme()
+
+  useEffect(() => {
+    const el = scrollRef.current
+    if (!el) return
+    const ro = new ResizeObserver(([e]) => setViewW(Math.floor(e.contentRect.width)))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+
+  const innerW = Math.min(14000, Math.max(viewW, Math.floor(viewW * zoom)))
+  const pps = duration > 0 ? innerW / duration : 1
+
+  // Static layers.
+  useEffect(() => {
+    const c = canvasRef.current
+    if (!c) return
+    const dpr = Math.min(2, window.devicePixelRatio || 1)
+    c.width = innerW * dpr
+    c.height = HEIGHT * dpr
+    const ctx = c.getContext('2d')
+    if (!ctx) return
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+    ctx.clearRect(0, 0, innerW, HEIGHT)
+    const dark = theme === 'dark'
+    const fg = dark ? 'rgba(255,255,255,' : 'rgba(20,20,28,'
+
+    // ticks
+    ctx.fillStyle = `${fg}0.35)`
+    ctx.font = '10px "Geist Mono Variable", monospace'
+    const step = pickStep(pps)
+    for (let s = 0; s <= duration; s += step) {
+      const x = s * pps
+      ctx.fillRect(x, 0, 1, 6)
+      ctx.fillText(formatTime(s), x + 3, 10)
+    }
+
+    // waveform
+    const wTop = 18
+    const wH = 52
+    const mid = wTop + wH / 2
+    if (peaks && peaks.length) {
+      const buckets = peaks.length / 2
+      ctx.fillStyle = `${fg}0.45)`
+      for (let x = 0; x < innerW; x += 2) {
+        const b = Math.min(buckets - 1, Math.floor((x / innerW) * buckets))
+        const amp = Math.max(Math.abs(peaks[b * 2]), Math.abs(peaks[b * 2 + 1]))
+        const h = Math.max(1, Math.min(1, amp * 1.6) * wH)
+        ctx.fillRect(x, mid - h / 2, 1.4, h)
+      }
+    } else {
+      ctx.fillStyle = `${fg}0.12)`
+      ctx.fillRect(0, mid, innerW, 1)
+    }
+
+    // caption pages
+    const pTop = 76
+    ctx.font = '600 11px "Geist Variable", sans-serif'
+    for (const pg of edit.pages) {
+      const x = pg.start * pps
+      const w = Math.max(2, (pg.end - pg.start) * pps - 2)
+      ctx.fillStyle = 'rgba(250,204,21,0.18)'
+      roundRect(ctx, x, pTop, w, 26, 7)
+      ctx.fill()
+      ctx.fillStyle = 'rgba(250,204,21,0.9)'
+      ctx.fillRect(x, pTop + 4, 2, 18)
+      if (w > 24) {
+        ctx.save()
+        ctx.beginPath()
+        ctx.rect(x + 6, pTop, w - 10, 26)
+        ctx.clip()
+        ctx.fillStyle = dark ? '#fde68a' : '#713f12'
+        ctx.fillText(pg.text, x + 7, pTop + 17)
+        ctx.restore()
+      }
+    }
+
+    // removed ranges
+    for (const r of edit.removed) {
+      const x = r.start * pps
+      const w = Math.max(1, (r.end - r.start) * pps)
+      ctx.fillStyle = 'rgba(244,63,94,0.16)'
+      ctx.fillRect(x, 14, w, HEIGHT - 14)
+      ctx.save()
+      ctx.beginPath()
+      ctx.rect(x, 14, w, HEIGHT - 14)
+      ctx.clip()
+      ctx.strokeStyle = 'rgba(244,63,94,0.45)'
+      ctx.lineWidth = 1
+      for (let k = -HEIGHT; k < w; k += 7) {
+        ctx.beginPath()
+        ctx.moveTo(x + k, HEIGHT)
+        ctx.lineTo(x + k + HEIGHT, 14)
+        ctx.stroke()
+      }
+      ctx.restore()
+    }
+  }, [innerW, pps, duration, peaks, edit, theme])
+
+  // Playhead follows the UI store without re-rendering.
+  useEffect(() => {
+    const update = () => {
+      const { time, playing } = uiStore.get()
+      const x = time * pps
+      if (headRef.current) headRef.current.style.transform = `translateX(${x}px)`
+      const sc = scrollRef.current
+      if (sc && playing && (x < sc.scrollLeft || x > sc.scrollLeft + sc.clientWidth - 40)) sc.scrollLeft = x - 40
+    }
+    update()
+    return uiStore.subscribe(update)
+  }, [pps])
+
+  const scrubbing = useRef(false)
+  const toTime = (e: RPointerEvent<HTMLDivElement>) => {
+    const r = e.currentTarget.getBoundingClientRect()
+    return Math.max(0, Math.min(duration, (e.clientX - r.left) / pps))
+  }
+
+  return (
+    <div className="relative border-t border-line bg-surface/60">
+      <div className="absolute right-2 bottom-2 z-10 flex items-center gap-0.5 rounded-full bg-surface/90 border border-line px-0.5 backdrop-blur">
+        <IconButton label="Zoom out timeline" onClick={() => setZoom((z) => Math.max(1, z / 1.6))} disabled={zoom <= 1}>
+          <ZoomOut className="size-4" />
+        </IconButton>
+        <IconButton label="Zoom in timeline" onClick={() => setZoom((z) => Math.min(40, z * 1.6))}>
+          <ZoomIn className="size-4" />
+        </IconButton>
+      </div>
+      <div ref={scrollRef} className="oc-scroll overflow-x-auto overflow-y-hidden px-0">
+        <div
+          className="relative cursor-text"
+          style={{ width: innerW, height: HEIGHT }}
+          role="slider"
+          aria-label="Timeline"
+          aria-valuemin={0}
+          aria-valuemax={Math.round(duration)}
+          aria-valuenow={Math.round(uiStore.get().time)}
+          tabIndex={0}
+          data-testid="timeline"
+          onPointerDown={(e) => {
+            scrubbing.current = true
+            e.currentTarget.setPointerCapture(e.pointerId)
+            seek(toTime(e))
+          }}
+          onPointerMove={(e) => scrubbing.current && seek(toTime(e))}
+          onPointerUp={() => (scrubbing.current = false)}
+        >
+          <canvas ref={canvasRef} className="absolute inset-0" style={{ width: innerW, height: HEIGHT }} />
+          <div ref={headRef} className="pointer-events-none absolute top-0 left-0 h-full w-px bg-sun shadow-[0_0_12px_rgba(250,204,21,0.8)]">
+            <div className="absolute -top-0.5 -left-[5px] size-[11px] rotate-45 rounded-[2px] bg-sun" />
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function pickStep(pps: number): number {
+  for (const s of [0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300]) if (s * pps >= 60) return s
+  return 600
+}
+
+function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+  const rr = Math.min(r, w / 2, h / 2)
+  ctx.beginPath()
+  ctx.roundRect(x, y, w, h, rr)
+}

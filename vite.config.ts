@@ -36,7 +36,19 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,woff2,webmanifest}'],
         maximumFileSizeToCacheInBytes: 30 * 1024 * 1024,
         navigateFallback: 'index.html',
+        globIgnores: ['**/ort-wasm*', '**/sample/**'],
         runtimeCaching: [
+          {
+            // onnxruntime-web (~27 MB) is cached the first time captions are generated, not on install.
+            urlPattern: ({ url }) => /\/assets\/ort-wasm[^/]*\.(wasm|mjs)$/.test(url.pathname),
+            handler: 'CacheFirst',
+            options: { cacheName: 'oc-runtime', expiration: { maxEntries: 6 } },
+          },
+          {
+            urlPattern: ({ url }) => url.pathname.includes('/sample/'),
+            handler: 'CacheFirst',
+            options: { cacheName: 'oc-sample', expiration: { maxEntries: 4 } },
+          },
           {
             // Whisper model weights from the Hugging Face hub: cache-first so the app works offline after first use.
             urlPattern: /^https:\/\/(huggingface\.co|cdn-lfs.*\.hf\.co|.*\.hf\.co)\//,
