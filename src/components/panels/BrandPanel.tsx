@@ -1,4 +1,5 @@
-import { RotateCcw, Save } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Check, RotateCcw, Save } from 'lucide-react'
 import { FONT_CHOICES, getPreset } from '../../captions/presets'
 import { DEFAULT_BRAND, type BrandKit, type SafeZoneId } from '../../captions/types'
 import { saveBrandKit } from '../../state/brand'
@@ -10,6 +11,12 @@ export function BrandPanel() {
   const t = useT()
   const brand = useProject((p) => p.brand)
   const style = getPreset(useProject((p) => p.styleId))
+  const [savedKit, setSavedKit] = useState(false)
+  useEffect(() => {
+    if (!savedKit) return
+    const id = setTimeout(() => setSavedKit(false), 2000)
+    return () => clearTimeout(id)
+  }, [savedKit])
   const set = (patch: Partial<BrandKit>, key?: string) => updateProject((p) => ({ ...p, brand: { ...p.brand, ...patch } }), { key })
 
   return (
@@ -32,13 +39,13 @@ export function BrandPanel() {
         </select>
       </section>
       <section className="space-y-3">
-        <SectionLabel>Colours</SectionLabel>
+        <SectionLabel>{t('brand.colours')}</SectionLabel>
         <ColorField label={t('brand.text')} value={brand.textColor} fallback={style.colors.text} onChange={(v) => set({ textColor: v })} />
         <ColorField label={t('brand.active')} value={brand.activeColor} fallback={style.colors.active} onChange={(v) => set({ activeColor: v })} />
         <ColorField label={t('brand.emphasis')} value={brand.emphasisColor} fallback={style.colors.emphasis} onChange={(v) => set({ emphasisColor: v })} />
       </section>
       <section className="space-y-4">
-        <SectionLabel>Layout</SectionLabel>
+        <SectionLabel>{t('brand.layout')}</SectionLabel>
         <Slider label={t('brand.size')} value={brand.scale} min={0.5} max={1.8} onChange={(v) => set({ scale: v }, 'scale')} format={(v) => `${Math.round(v * 100)}%`} />
         <Slider label={t('brand.position')} value={brand.positionY} min={0.1} max={0.92} onChange={(v) => set({ positionY: v }, 'posY')} format={(v) => `${Math.round(v * 100)}%`} />
       </section>
@@ -52,7 +59,7 @@ export function BrandPanel() {
             { value: 'tiktok', label: 'TikTok' },
             { value: 'reels', label: 'Reels' },
             { value: 'shorts', label: 'Shorts' },
-            { value: 'none', label: 'None' },
+            { value: 'none', label: t('common.none') },
           ]}
         />
         <Toggle label={t('brand.safeShow')} checked={brand.showSafeZone} onChange={(v) => set({ showSafeZone: v })} />
@@ -62,9 +69,11 @@ export function BrandPanel() {
           size="sm"
           onClick={() => {
             saveBrandKit(brand)
+            setSavedKit(true)
           }}
+          data-testid="save-brand"
         >
-          <Save className="size-3.5" /> {t('brand.saveKit')}
+          {savedKit ? <Check className="size-3.5" /> : <Save className="size-3.5" />} {savedKit ? t('brand.saved') : t('brand.saveKit')}
         </Button>
         <Button size="sm" variant="ghost" onClick={() => set({ ...DEFAULT_BRAND })}>
           <RotateCcw className="size-3.5" /> {t('brand.reset')}

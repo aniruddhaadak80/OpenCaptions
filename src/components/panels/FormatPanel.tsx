@@ -53,12 +53,12 @@ export function FormatPanel() {
         />
       </section>
       <section className="space-y-4">
-        <SectionLabel>Crop</SectionLabel>
+        <SectionLabel>{t('format.crop')}</SectionLabel>
         <Slider label={t('format.zoom')} value={r.zoom} min={1} max={3} onChange={(v) => set({ zoom: v }, 'zoom')} format={(v) => `${v.toFixed(2)}×`} />
         <Slider label={t('format.x')} value={r.x} min={0} max={1} onChange={(v) => set({ x: v }, 'x')} format={(v) => `${Math.round(v * 100)}%`} />
         <Slider label={t('format.y')} value={r.y} min={0} max={1} onChange={(v) => set({ y: v }, 'y')} format={(v) => `${Math.round(v * 100)}%`} />
         <div className="flex items-center justify-between">
-          <p className="text-xs text-faint">{t('format.dragHint')}</p>
+          <p className="text-xs text-muted">{t('format.dragHint')}</p>
           <Button size="sm" variant="ghost" onClick={() => set({ x: 0.5, y: 0.5, zoom: 1 })}>
             <Crosshair className="size-3.5" /> {t('format.center')}
           </Button>

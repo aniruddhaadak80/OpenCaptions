@@ -2,12 +2,13 @@ import { Keyboard, Moon, Sun, Languages } from 'lucide-react'
 import { toggleTheme, useTheme } from '../app/theme'
 import { getLocale, LOCALES, setLocale, useT, type Locale } from '../i18n'
 import { setUi } from '../state/store'
+import { cx } from '../lib/cx'
 import { IconButton } from './ui'
 
 export const REPO_URL = 'https://github.com/aniruddhaadak80/OpenCaptions'
 
 /** Theme, language, shortcuts and GitHub — shared by landing and editor headers. */
-export function TopControls({ showShortcuts = true }: { showShortcuts?: boolean }) {
+export function TopControls({ showShortcuts = true, githubClassName }: { showShortcuts?: boolean; githubClassName?: string }) {
   const t = useT()
   const theme = useTheme()
   return (
@@ -41,7 +42,7 @@ export function TopControls({ showShortcuts = true }: { showShortcuts?: boolean 
         rel="noreferrer"
         aria-label={t('nav.github')}
         title={t('nav.github')}
-        className="inline-flex size-9 items-center justify-center rounded-full text-muted hover:bg-raised hover:text-fg"
+        className={cx('inline-flex size-9 items-center justify-center rounded-full text-muted hover:bg-raised hover:text-fg', githubClassName)}
       >
         <GithubIcon className="size-4" />
       </a>

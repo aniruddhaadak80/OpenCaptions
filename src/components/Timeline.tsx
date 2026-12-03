@@ -7,11 +7,13 @@ import { formatTime } from '../lib/media'
 import { uiStore, useProject } from '../state/store'
 import { usePeaks } from './useMedia'
 import { IconButton } from './ui'
+import { useT } from '../i18n'
 
 const HEIGHT = 112
 
 /** Waveform + caption pages + cut regions, with a scrubbable playhead. */
 export function Timeline() {
+  const t = useT()
   const duration = useProject((p) => p.media?.duration ?? 0)
   const peaks = usePeaks()
   const edit = useEdit()
@@ -141,10 +143,10 @@ export function Timeline() {
   return (
     <div className="relative border-t border-line bg-surface/60">
       <div className="absolute right-2 bottom-2 z-10 flex items-center gap-0.5 rounded-full bg-surface/90 border border-line px-0.5 backdrop-blur">
-        <IconButton label="Zoom out timeline" onClick={() => setZoom((z) => Math.max(1, z / 1.6))} disabled={zoom <= 1}>
+        <IconButton label={t('editor.zoomOut')} onClick={() => setZoom((z) => Math.max(1, z / 1.6))} disabled={zoom <= 1}>
           <ZoomOut className="size-4" />
         </IconButton>
-        <IconButton label="Zoom in timeline" onClick={() => setZoom((z) => Math.min(40, z * 1.6))}>
+        <IconButton label={t('editor.zoomIn')} onClick={() => setZoom((z) => Math.min(40, z * 1.6))}>
           <ZoomIn className="size-4" />
         </IconButton>
       </div>
@@ -153,7 +155,7 @@ export function Timeline() {
           className="relative cursor-text"
           style={{ width: innerW, height: HEIGHT }}
           role="slider"
-          aria-label="Timeline"
+          aria-label={t('editor.timeline')}
           aria-valuemin={0}
           aria-valuemax={Math.round(duration)}
           aria-valuenow={Math.round(uiStore.get().time)}

@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react'
 import { X } from 'lucide-react'
 import { cx } from '../lib/cx'
+import { useT } from '../i18n'
 
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger'
@@ -139,7 +140,7 @@ export function Toggle({ label, checked, onChange, hint }: { label: string; chec
     <label htmlFor={id} className="flex items-start justify-between gap-4 cursor-pointer py-1">
       <span>
         <span className="text-sm">{label}</span>
-        {hint && <span className="block text-xs text-faint mt-0.5">{hint}</span>}
+        {hint && <span className="block text-xs text-muted mt-0.5">{hint}</span>}
       </span>
       <span className="relative mt-0.5 shrink-0">
         <input id={id} type="checkbox" role="switch" className="peer sr-only" checked={checked} onChange={(e) => onChange(e.target.checked)} />
@@ -151,6 +152,7 @@ export function Toggle({ label, checked, onChange, hint }: { label: string; chec
 }
 
 export function ColorField({ label, value, fallback, onChange }: { label: string; value: string | null; fallback: string; onChange: (v: string | null) => void }) {
+  const t = useT()
   const id = useId()
   const shown = value ?? fallback
   return (
@@ -160,8 +162,8 @@ export function ColorField({ label, value, fallback, onChange }: { label: string
       </label>
       <div className="flex items-center gap-2">
         {value && (
-          <button type="button" className="text-[11px] text-faint hover:text-fg" onClick={() => onChange(null)}>
-            reset
+          <button type="button" className="text-[11px] text-muted hover:text-fg" onClick={() => onChange(null)} aria-label={`${t('common.reset')} ${label}`}>
+            {t('common.reset')}
           </button>
         )}
         <span className="relative size-8 rounded-full border border-line overflow-hidden shadow-inner" style={{ background: shown }}>
@@ -191,7 +193,9 @@ export function Dialog({
   children: ReactNode
   wide?: boolean
 }) {
+  const t = useT()
   const ref = useRef<HTMLDialogElement>(null)
+  const titleId = useId()
   useEffect(() => {
     const d = ref.current
     if (!d) return
@@ -207,7 +211,7 @@ export function Dialog({
         onClose()
       }}
       onClick={(e) => e.target === ref.current && onClose()}
-      aria-label={title}
+      aria-labelledby={titleId}
       className={cx(
         'm-auto w-[calc(100%-2rem)] rounded-3xl bg-surface text-fg border border-line p-0 shadow-2xl',
         'backdrop:bg-black/60 backdrop:backdrop-blur-sm open:animate-rise',
@@ -217,8 +221,10 @@ export function Dialog({
       {open && (
         <div className="p-6">
           <div className="flex items-center justify-between mb-5">
-            <h2 className="font-display text-xl font-semibold tracking-tight">{title}</h2>
-            <IconButton label="Close" onClick={onClose}>
+            <h2 id={titleId} className="font-display text-xl font-semibold tracking-tight">
+              {title}
+            </h2>
+            <IconButton label={t('common.close')} onClick={onClose}>
               <X className="size-4" />
             </IconButton>
           </div>
@@ -234,5 +240,5 @@ export function Kbd({ children }: { children: ReactNode }) {
 }
 
 export function SectionLabel({ children }: { children: ReactNode }) {
-  return <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-faint mb-3">{children}</div>
+  return <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted mb-3">{children}</div>
 }

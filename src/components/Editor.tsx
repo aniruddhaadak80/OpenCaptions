@@ -36,6 +36,7 @@ import { Timeline } from './Timeline'
 import { TopControls } from './TopControls'
 import { TranscribeDialog } from './TranscribeDialog'
 import { TranscriptEditor } from './TranscriptEditor'
+import { Onboarding } from './Onboarding'
 import { Button, IconButton } from './ui'
 import { cx } from '../lib/cx'
 
@@ -82,7 +83,7 @@ export function Editor() {
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
         {/* Left: style/brand/format/cuts (desktop) */}
         {desktop && (
-          <aside className="flex w-[340px] shrink-0 flex-col border-r border-line bg-surface/40" aria-label="Design panels">
+          <aside className="flex w-[340px] shrink-0 flex-col border-r border-line bg-surface/40" aria-label={t('editor.designPanels')} data-tour="panels">
             <PanelTabs value={panel} onChange={(p) => setUi({ panel: p })} />
             <div className="oc-scroll min-h-0 flex-1 overflow-y-auto p-4">{panelBody(panel)}</div>
           </aside>
@@ -102,7 +103,7 @@ export function Editor() {
 
         {/* Right: transcript (desktop) */}
         {desktop ? (
-          <aside className="flex w-[380px] shrink-0 flex-col border-l border-line bg-surface/40" aria-label={t('editor.transcript')}>
+          <aside className="flex w-[380px] shrink-0 flex-col border-l border-line bg-surface/40" aria-label={t('editor.transcript')} data-tour="transcript">
             <TranscriptHeader onImport={onImport} onTranscribe={onTranscribe} />
             {importError && <p className="mx-4 rounded-lg bg-cut/10 px-3 py-2 text-xs text-cut">{importError}</p>}
             <div className="min-h-0 flex-1">
@@ -110,8 +111,8 @@ export function Editor() {
             </div>
           </aside>
         ) : (
-          <section className="flex min-h-0 flex-1 flex-col border-t border-line">
-            <div className="oc-scroll flex gap-1 overflow-x-auto border-b border-line px-2 py-1.5" role="tablist">
+          <section className="flex min-h-0 flex-1 flex-col border-t border-line" aria-label={t('editor.panels')} data-tour="transcript">
+            <div className="oc-scroll flex gap-1 overflow-x-auto border-b border-line px-2 py-1.5" role="tablist" aria-label={t('editor.panels')} data-tour="panels">
               {(['transcript', ...PANELS] as const).map((p) => (
                 <button
                   key={p}
@@ -144,6 +145,7 @@ export function Editor() {
       <TranscribeDialog />
       <ExportDialog />
       <ShortcutsDialog />
+      <Onboarding />
     </div>
   )
 }
@@ -151,7 +153,7 @@ export function Editor() {
 function PanelTabs({ value, onChange }: { value: Panel; onChange: (p: Panel) => void }) {
   const t = useT()
   return (
-    <div className="flex gap-1 border-b border-line p-2" role="tablist" aria-label="Panels">
+    <div className="flex gap-1 border-b border-line p-2" role="tablist" aria-label={t('editor.panels')}>
       {PANELS.map((p, i) => (
         <button
           key={p}
@@ -183,7 +185,8 @@ function TranscriptHeader({ onImport, onTranscribe }: { onImport: () => void; on
       <span className="text-sm font-semibold">{t('editor.transcript')}</span>
       {count > 0 && (
         <span className="rounded-full bg-raised px-2 py-0.5 font-mono text-[10px] text-muted">
-          {count} words{lang ? ` · ${lang}` : ''}
+          {t('editor.words', { count })}
+          {lang ? ` · ${lang}` : ''}
         </span>
       )}
       <div className="ml-auto flex items-center">
@@ -212,13 +215,14 @@ function TopBar() {
         <ArrowLeft className="size-4" />
       </IconButton>
       <Logo size={26} className="hidden shrink-0 sm:block" />
+      <h1 className="sr-only">{name || 'OpenCaptions'}</h1>
       <input
-        aria-label="Project name"
+        aria-label={t('editor.projectName')}
         value={name}
         onChange={(e) => updateProject((p) => ({ ...p, name: e.target.value }), { key: 'name' })}
         className="min-w-0 max-w-56 flex-1 truncate rounded-lg bg-transparent px-2 py-1 font-display text-[15px] font-semibold outline-none hover:bg-raised focus:bg-raised"
       />
-      <span className="hidden font-mono text-[10px] text-faint md:inline" aria-live="polite">
+      <span className="hidden font-mono text-[10px] text-muted md:inline" aria-live="polite">
         {status === 'saving' ? t('common.saving') : status === 'saved' ? `● ${t('common.saved')}` : ''}
       </span>
       <div className="ml-auto flex items-center gap-0.5">
@@ -232,7 +236,15 @@ function TopBar() {
         <div className="hidden sm:block">
           <TopControls />
         </div>
-        <Button variant="primary" size="md" className="ml-1" onClick={() => setUi({ dialog: 'export' })} data-testid="open-export">
+        <Button
+          variant="primary"
+          size="md"
+          className="ml-1"
+          onClick={() => setUi({ dialog: 'export' })}
+          aria-label={t('editor.export')}
+          data-testid="open-export"
+          data-tour="export"
+        >
           <Download className="size-4" />
           <span className="hidden sm:inline">{t('editor.export')}</span>
         </Button>

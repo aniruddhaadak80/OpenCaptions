@@ -22,18 +22,19 @@ export function CutsPanel() {
       <div className="rounded-2xl border border-line bg-raised p-4">
         <div className="flex items-baseline justify-between">
           <span className="font-display text-3xl font-semibold tabular-nums">{formatTime(edit.editedDuration, true)}</span>
-          <span className="text-sm text-muted tabular-nums">of {formatTime(edit.duration, true)}</span>
+          <span className="text-sm text-muted tabular-nums">{t('cuts.of', { total: formatTime(edit.duration, true) })}</span>
         </div>
         <div className="mt-3 h-2 overflow-hidden rounded-full bg-cut/20">
           <div className="h-full rounded-full bg-sun transition-all" style={{ width: `${100 - pct}%` }} />
         </div>
         <p className="mt-2 text-xs text-muted" data-testid="cut-summary">
-          {pct}% tighter · {edit.removed.length} cuts{cutWords ? ` · ${cutWords} words cut by hand` : ''}
+          {t('cuts.stats', { pct, count: edit.removed.length })}
+          {cutWords ? ` · ${t('cuts.byHand', { count: cutWords })}` : ''}
         </p>
       </div>
       {!hasWords && <p className="text-sm text-muted">{t('cuts.needTranscript')}</p>}
       <section className="space-y-2">
-        <SectionLabel>Auto-cut</SectionLabel>
+        <SectionLabel>{t('cuts.auto')}</SectionLabel>
         <Toggle label={t('cuts.silences')} checked={s.silences} onChange={(v) => set({ silences: v })} />
         <Toggle label={t('cuts.fillers')} checked={s.fillers} onChange={(v) => set({ fillers: v })} />
       </section>
