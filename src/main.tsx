@@ -6,6 +6,7 @@ import './styles/index.css'
 import './styles/indic-fonts.css'
 import { App } from './app/App'
 import { initLocale } from './i18n'
+import { isOverlayPath } from './live/params'
 import { matchRoute } from './seo/routes'
 
 // Which public page this URL is. The static HTML already shows it (prerendered at build time);
@@ -19,7 +20,24 @@ if (route && document.title !== route.title) document.title = route.title
 const root = document.getElementById('root')!
 // createRoot (not hydrateRoot) replaces the static markup: the saved theme, language and recent
 // projects legitimately differ from the build-time render, so this avoids hydration mismatches.
-if (route?.kind === 'guide') {
+if (isOverlayPath(location.pathname, import.meta.env.BASE_URL)) {
+  // The OBS / pop-out caption overlay: just the captions, no app chrome.
+  void import('./live/Overlay').then(({ Overlay }) =>
+    createRoot(root).render(
+      <StrictMode>
+        <Overlay />
+      </StrictMode>,
+    ),
+  )
+} else if (route?.kind === 'live') {
+  void import('./live/LivePage').then(({ LivePage }) =>
+    createRoot(root).render(
+      <StrictMode>
+        <App page={<LivePage route={route} />} />
+      </StrictMode>,
+    ),
+  )
+} else if (route?.kind === 'guide') {
   // Guide text loads only on guide pages; the static HTML stays on screen until it arrives.
   void import('./seo/GuidePage').then(({ GuidePage }) =>
     createRoot(root).render(

@@ -23,6 +23,7 @@ export function Footer({ home = '' }: { home?: string }) {
         { label: t('footer.languages'), href: `${home}#languages` },
         { label: t('footer.compare'), href: `${home}#compare` },
         { label: t('footer.agents'), href: `${home}#agents` },
+        { label: t('footer.live'), href: hrefOf(routeById('live'), base) },
         { label: t('footer.faq'), href: `${home}#faq` },
       ],
     },

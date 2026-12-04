@@ -39,6 +39,7 @@ Once it is published, `npx opencaptions <command>` will work with no clone.
 | `styles [query]` | List the caption styles (`--category bold\|boxed\|karaoke\|neon\|fun\|clean`) |
 | `clips <transcript\|media>` | Find the best short-form moments (hook, completeness, keywords, pace, energy) |
 | `mcp` | Start the MCP server on stdio (same as `opencaptions-mcp`) |
+| `live` | Local relay for [live captions](https://aniruddhaadak80.github.io/OpenCaptions/live/) in OBS: `--port <n>` (7878), `--host <addr>` (127.0.0.1), `--allow-origin <url>` (extra site, e.g. your self-hosted copy). Prints the control-page and OBS overlay URLs and runs until Ctrl+C |
 
 ### Common options
 

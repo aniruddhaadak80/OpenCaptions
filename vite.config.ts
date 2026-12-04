@@ -4,7 +4,7 @@ import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
-import { ROUTES } from './src/seo/routes'
+import { OVERLAY_PATH, ROUTES } from './src/seo/routes'
 
 // BASE_PATH=/OpenCaptions/ for GitHub Pages, "/" (default) for Vercel / local.
 const base = process.env.BASE_PATH ?? '/'
@@ -13,7 +13,9 @@ const base = process.env.BASE_PATH ?? '/'
 // answer them with the cached index.html (wrong title, description and language): they load from
 // the network and are kept for offline use once visited.
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-const PAGE_PATHS = new RegExp(`^${escapeRe(base)}(?:${ROUTES.filter((r) => r.path).map((r) => escapeRe(r.path)).join('|')})(?:index\\.html)?$`)
+const PAGE_PATHS = new RegExp(
+  `^${escapeRe(base)}(?:${[...ROUTES.filter((r) => r.path).map((r) => r.path), OVERLAY_PATH].map(escapeRe).join('|')})(?:index\\.html)?$`,
+)
 
 /**
  * Content-Security-Policy for the built app, as a <meta> tag (GitHub Pages cannot send headers).
@@ -54,7 +56,8 @@ function contentSecurityPolicy(): Plugin {
           "img-src 'self' data: blob:",
           "media-src 'self' data: blob:",
           "font-src 'self' data: blob:",
-          `connect-src 'self' data: blob: ${hfHosts}`,
+          // ws://127.0.0.1 / localhost: the optional live-captions relay (`npx opencaptions live`).
+          `connect-src 'self' data: blob: ${hfHosts} ws://127.0.0.1:* ws://localhost:*`,
           "worker-src 'self' blob:",
           "manifest-src 'self'",
           "object-src 'none'",

@@ -21,8 +21,9 @@ function watchErrors(page: Page) {
 }
 
 /** Wait until React has replaced the static markup with the live page. */
-async function ready(page: Page, kind: 'home' | 'guide') {
+async function ready(page: Page, kind: 'home' | 'guide' | 'live') {
   if (kind === 'home') await expect(page.getByTestId('dropzone')).toBeVisible()
+  else if (kind === 'live') await expect(page.getByTestId('live-start')).toBeVisible()
   else await expect(page.getByTestId('guide-page')).toBeVisible()
   await page.waitForLoadState('networkidle')
 }
