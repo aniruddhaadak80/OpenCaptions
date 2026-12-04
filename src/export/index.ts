@@ -17,9 +17,27 @@ import { pickVideoCodec } from './webcodecs'
 import { buildFxPlan, fxOf } from '../ai/fx'
 import { isSpaced } from '../ai/translate'
 import { withSfx } from '../sfx/apply'
+import { applyCensorAudio, audioEffect, censoredIds, censorOf, censorRanges, maskCaptionWords } from '../censor'
+import { resolveBroll, type Broll } from '../broll/types'
+import { assetBlobsFor } from '../broll/assets'
 
 export type { ExportProgress, ExportProgressFn, ExportFormat, EncoderId } from './types'
 export { DEFAULT_EXPORT, DEFAULT_QUALITY, EXPORT_PRESETS, applyPreset, type ExportOptions, type ExportPreset, type ExportPresetId } from './presets'
+
+/** Caption words of the edit, with censored words masked when the censor asks for asterisks. */
+export function censoredCaptionWords(p: Pick<Project, 'words' | 'censor'>, removed: Parameters<typeof captionWords>[1]) {
+  const cs = censorOf(p)
+  return maskCaptionWords(captionWords(p.words, removed), censoredIds(p.words, cs), cs.mode)
+}
+
+/** B-roll clips that have media (placeholders are editor-only and never exported). */
+export function planBroll(p: Pick<Project, 'broll'>): Broll | undefined {
+  const b = resolveBroll(p.broll)
+  const clips = b.clips.filter((c) => c.assetId && b.assets.some((a) => a.id === c.assetId))
+  if (!clips.length) return undefined
+  const used = new Set(clips.map((c) => c.assetId))
+  return { assets: b.assets.filter((a) => used.has(a.id)), clips }
+}
 
 /** Derived edit data for a project (shared by preview and export). */
 export function deriveEdit(p: Project) {
@@ -27,7 +45,7 @@ export function deriveEdit(p: Project) {
   const removed = removedRanges(p.words, p.autoCuts)
   const kept = keptRanges(removed, duration)
   const style = getPreset(p.styleId)
-  const words = captionWords(p.words, removed)
+  const words = censoredCaptionWords(p, removed)
   const pages = buildEditedPages(words, style, p.language ?? undefined)
   const fx = buildFxPlan({ fx: fxOf(p), words, meta: p.meta, styleEmphasis: style.emphasis, spaced: isSpaced(p.language) })
   return { removed, kept, style, pages, fx }
@@ -56,6 +74,7 @@ export function buildPlan(p: Project, opts: ExportOptions): RenderPlan {
     subtitles: p.subtitles,
     overlays: hasOverlays(p.overlays) ? resolveOverlays(p.overlays) : undefined,
     fx: format === 'webm-overlay' ? undefined : fx,
+    broll: format === 'webm-overlay' ? undefined : planBroll(p),
   }
 }
 
@@ -145,13 +164,19 @@ export async function exportVideo(p: Project, media: Blob, opts: ExportOptions, 
   if (format === 'mp4') {
     onProgress({ phase: 'audio', progress: 0 })
     const full = await decodeAudioFull(media)
-    if (full && full.channels.length) audio = { channels: spliceAudio(full.channels, full.sampleRate, plan.kept), sampleRate: full.sampleRate }
+    if (full && full.channels.length) {
+      // Bleep / mute censored words on the source timeline, then splice the edit.
+      const cs = censorOf(p)
+      const censored = applyCensorAudio(full.channels, full.sampleRate, censorRanges(p.words, censoredIds(p.words, cs), cs.mode), audioEffect(cs.mode))
+      audio = { channels: spliceAudio(censored, full.sampleRate, plan.kept), sampleRate: full.sampleRate }
+    }
     audio = await withSfx(audio, p, plan)
     onProgress({ phase: 'audio', progress: 1 })
   }
   if (signal?.aborted) throw abortError()
 
-  const job: PipelineJob = { plan, format, quality, encoder, allowHardware: true, audio }
+  const assets = plan.broll ? assetBlobsFor(plan.broll.assets.map((a) => a.id)) : undefined
+  const job: PipelineJob = { plan, format, quality, encoder, allowHardware: true, audio, assets }
   let result: PipelineResult | null = null
   let inWorker = false
 
@@ -196,7 +221,7 @@ export function editedTranscript(p: Project): { transcript: Transcript; pages: C
   const duration = p.media?.duration ?? Math.max(0, ...p.words.map((w) => w.end))
   const base: Transcript = {
     language: p.language ?? 'en',
-    words: captionWords(p.words, removed).map(({ id, text, start, end, confidence, isFiller, brk }) => ({ id, text, start, end, confidence, isFiller, ...(brk ? { brk } : {}) })),
+    words: censoredCaptionWords(p, removed).map(({ id, text, start, end, confidence, isFiller, brk }) => ({ id, text, start, end, confidence, isFiller, ...(brk ? { brk } : {}) })),
     durationSec: duration,
   }
   const transcript = kept.length ? remapTranscript(base, kept) : base

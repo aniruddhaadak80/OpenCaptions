@@ -8,6 +8,8 @@ import { drawVideoFrame, type Reframe } from '../render/frame'
 import { drawSubline } from '../ai/subline'
 import type { SubCue } from '../ai/translate'
 import { reframeAt, type FxPlan } from '../ai/fx'
+import { drawBroll, type BrollFrameSource } from '../broll/render'
+import type { Broll } from '../broll/types'
 
 /** Everything needed to render the final video, independent of the UI. */
 export interface RenderPlan {
@@ -32,6 +34,8 @@ export interface RenderPlan {
   overlays?: Overlays
   /** AI motion: auto-zoom punch-ins and the face-tracking crop path. */
   fx?: FxPlan
+  /** B-roll clips with media (placeholders are dropped), drawn over the video under the captions. */
+  broll?: Broll
 }
 
 export function planDuration(plan: RenderPlan): number {
@@ -63,9 +67,15 @@ export function composeFrame(
   srcW: number,
   srcH: number,
   sourceTime: number,
+  broll?: BrollFrameSource | null,
 ): void {
   if (plan.transparent) ctx.clearRect(0, 0, plan.width, plan.height)
-  else drawVideoFrame(ctx, video, srcW, srcH, plan.width, plan.height, reframeAt(plan.reframe, plan.fx, sourceTime, srcW, srcH, plan.width, plan.height))
+  else {
+    const reframe = reframeAt(plan.reframe, plan.fx, sourceTime, srcW, srcH, plan.width, plan.height)
+    drawVideoFrame(ctx, video, srcW, srcH, plan.width, plan.height, reframe)
+    if (plan.broll?.clips.length && broll)
+      drawBroll(ctx, { broll: plan.broll, frames: broll, time: sourceTime, kept: plan.kept, width: plan.width, height: plan.height, video, srcW, srcH, reframe })
+  }
   if (plan.captions) {
     drawCaptions(ctx, {
       pages: plan.pages,

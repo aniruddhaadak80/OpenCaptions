@@ -8,8 +8,14 @@ import { uiStore, useProject } from '../state/store'
 import { usePeaks } from './useMedia'
 import { IconButton } from './ui'
 import { useT } from '../i18n'
+import { cx } from '../lib/cx'
+import { setUi, useUi } from '../state/store'
+import { moveClip, removeClip } from '../broll/actions'
+import { resolveBroll, type BrollAsset, type BrollClip } from '../broll/types'
 
 const HEIGHT = 112
+/** B-roll lane under the caption blocks (only shown when the project has B-roll). */
+const LANE = 30
 
 /** Waveform + caption pages + cut regions, with a scrubbable playhead. */
 export function Timeline() {
@@ -24,6 +30,8 @@ export function Timeline() {
   const [viewW, setViewW] = useState(800)
   const [zoom, setZoom] = useState(1)
   const theme = useTheme()
+  const broll = resolveBroll(useProject((p) => p.broll))
+  const lane = broll.clips.length ? LANE : 0
 
   useEffect(() => {
     const el = scrollRef.current
@@ -215,9 +223,16 @@ export function Timeline() {
             if (e.pointerType === 'touch') return onTouchUp(e)
             scrubbing.current = false
           }}
-          style={{ width: innerW, height: HEIGHT, touchAction: 'pan-x' }}
+          style={{ width: innerW, height: HEIGHT + lane, touchAction: 'pan-x' }}
         >
           <canvas ref={canvasRef} className="absolute inset-0" style={{ width: innerW, height: HEIGHT }} />
+          {lane > 0 && (
+            <div className="absolute inset-x-0" style={{ top: HEIGHT - 4, height: LANE }} data-testid="broll-lane" aria-label={t('broll.lane')} role="group">
+              {broll.clips.map((c) => (
+                <LaneClip key={c.id} clip={c} asset={broll.assets.find((a) => a.id === c.assetId)} pps={pps} />
+              ))}
+            </div>
+          )}
           <div ref={headRef} className="pointer-events-none absolute top-0 left-0 h-full w-px bg-sun shadow-[0_0_12px_rgba(250,204,21,0.8)]">
             <div className="absolute -top-0.5 -left-[5px] size-[11px] rotate-45 rounded-[2px] bg-sun" />
           </div>
@@ -232,6 +247,77 @@ export function Timeline() {
           <ZoomIn className="size-4" />
         </IconButton>
       </div>
+    </div>
+  )
+}
+
+/** One B-roll clip on the lane: drag to move, drag an edge to trim, click to select. */
+function LaneClip({ clip: c, asset, pps }: { clip: BrollClip; asset?: BrollAsset; pps: number }) {
+  const t = useT()
+  const selected = useUi((s) => s.brollId === c.id)
+  const drag = useRef<{ x0: number; edge: 'move' | 'start' | 'end'; base: { start: number; end: number }; moved: boolean } | null>(null)
+  const label = asset ? asset.name : `✦ ${c.keyword ?? t('broll.placeholder')}`
+  const width = Math.max(6, (c.end - c.start) * pps - 2)
+  return (
+    <div
+      role="button"
+      tabIndex={0}
+      data-testid="broll-lane-clip"
+      data-placeholder={asset ? undefined : 'true'}
+      data-start={c.start.toFixed(2)}
+      aria-pressed={selected}
+      aria-label={`${t('broll.title')}: ${label} (${formatTime(c.start, true)} – ${formatTime(c.end, true)})`}
+      title={label}
+      className={cx(
+        'absolute top-0.5 flex h-[24px] cursor-grab touch-none items-center overflow-hidden rounded-md px-1.5 text-[10px] font-semibold active:cursor-grabbing',
+        asset ? 'bg-sky-500/30 text-sky-900 dark:text-sky-100' : 'border border-dashed border-sun/80 bg-sun/10 text-amber-800 dark:text-amber-200',
+        selected && 'ring-2 ring-sun',
+      )}
+      style={{ left: c.start * pps, width }}
+      onPointerDown={(e) => {
+        e.stopPropagation()
+        const r = e.currentTarget.getBoundingClientRect()
+        const x = e.clientX - r.left
+        const grip = Math.min(8, r.width / 4)
+        drag.current = { x0: e.clientX, edge: x < grip ? 'start' : x > r.width - grip ? 'end' : 'move', base: { start: c.start, end: c.end }, moved: false }
+        e.currentTarget.setPointerCapture(e.pointerId)
+      }}
+      onPointerMove={(e) => {
+        const d = drag.current
+        if (!d) return
+        e.stopPropagation()
+        const dx = e.clientX - d.x0
+        if (!d.moved && Math.abs(dx) < 3) return
+        d.moved = true
+        moveClip(c.id, d.edge, dx / pps, d.base)
+      }}
+      onPointerUp={(e) => {
+        e.stopPropagation()
+        const d = drag.current
+        drag.current = null
+        setUi({ brollId: c.id })
+        if (d && !d.moved) seek(c.start + 0.01)
+      }}
+      onPointerCancel={() => {
+        drag.current = null
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+          e.preventDefault()
+          e.stopPropagation()
+          moveClip(c.id, 'move', (e.key === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? 1 : 0.1), { start: c.start, end: c.end })
+        } else if (e.key === 'Delete' || e.key === 'Backspace') {
+          e.preventDefault()
+          e.stopPropagation()
+          removeClip(c.id)
+        } else if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault()
+          e.stopPropagation()
+          setUi({ brollId: c.id, panel: 'broll' })
+        }
+      }}
+    >
+      <span className="pointer-events-none truncate">{label}</span>
     </div>
   )
 }

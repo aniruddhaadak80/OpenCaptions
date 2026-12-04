@@ -6,6 +6,7 @@ import { formatTime } from '../../lib/media'
 import { updateProject, useProject } from '../../state/store'
 import type { CutSettings } from '../../state/project'
 import { Button, SectionLabel, Slider, Toggle } from '../ui'
+import { CensorSection } from '../../censor/CensorSection'
 
 export function CutsPanel() {
   const t = useT()
@@ -50,6 +51,7 @@ export function CutsPanel() {
           <Eraser className="size-4" /> {t('cuts.clear')}
         </Button>
       </div>
+      <CensorSection />
     </div>
   )
 }

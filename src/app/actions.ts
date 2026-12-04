@@ -15,7 +15,8 @@ import {
 import { importTranscript } from '../captions/parse'
 import { computePeaks, probeVideo } from '../lib/media'
 import { getMedia, patchMedia, setMedia } from '../state/media'
-import { flushAutosave, loadStoredProject, saveMedia, saveProject } from '../state/persist'
+import { flushAutosave, loadAssets, loadStoredProject, saveMedia, saveProject } from '../state/persist'
+import { clearAssetBlobs, setAssetBlobs } from '../broll/assets'
 import { loadSavedBrand } from '../state/brand'
 import { createProject, type Project } from '../state/project'
 import { getProject, loadProject, setUi, updateProject } from '../state/store'
@@ -31,6 +32,7 @@ export async function openFile(file: File | Blob, name = (file as File).name ?? 
   if (kit) project.brand = kit
   const url = URL.createObjectURL(file)
   setMedia({ blob: file, url, samples: null, peaks: null })
+  clearAssetBlobs()
   loadProject(project)
   setUi({ time: 0, playing: false, selectedWordId: null, editingWordId: null, panel: 'style', dialog: null })
   void saveProject(project)
@@ -44,6 +46,7 @@ export async function openStored(id: string): Promise<boolean> {
   const stored = await loadStoredProject(id)
   if (!stored || !stored.media) return false
   setMedia({ blob: stored.media, url: URL.createObjectURL(stored.media), samples: null, peaks: null })
+  setAssetBlobs(await loadAssets(stored.project.id, (stored.project.broll?.assets ?? []).map((a) => a.id)))
   loadProject(stored.project)
   setUi({ time: 0, playing: false, selectedWordId: null, editingWordId: null, dialog: null })
   void analyseAudio(stored.media)
@@ -54,6 +57,7 @@ export function closeProject(): void {
   flushAutosave()
   loadProject(null)
   setMedia(null)
+  clearAssetBlobs()
   setUi({ time: 0, playing: false, dialog: null })
 }
 

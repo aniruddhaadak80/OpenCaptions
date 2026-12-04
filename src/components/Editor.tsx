@@ -31,6 +31,7 @@ import { BrandPanel } from './panels/BrandPanel'
 import { CutsPanel } from './panels/CutsPanel'
 import { FormatPanel } from './panels/FormatPanel'
 import { StylePanel } from './panels/StylePanel'
+import { BrollPanel } from './panels/BrollPanel'
 import { Preview } from './Preview'
 import { ShortcutsDialog } from './ShortcutsDialog'
 import { Timeline } from './Timeline'
@@ -45,7 +46,7 @@ import { Button, IconButton } from './ui'
 import { cx } from '../lib/cx'
 
 type Panel = UiState['panel']
-const PANELS: Panel[] = ['style', 'brand', 'format', 'cuts', 'ai']
+const PANELS: Panel[] = ['style', 'brand', 'format', 'cuts', 'ai', 'broll']
 
 export function Editor() {
   const t = useT()
@@ -60,7 +61,19 @@ export function Editor() {
   const onTranscribe = () => setUi({ dialog: 'transcribe' })
 
   const panelBody = (p: Panel) =>
-    p === 'style' ? <StylePanel /> : p === 'brand' ? <BrandPanel /> : p === 'format' ? <FormatPanel /> : p === 'cuts' ? <CutsPanel /> : <AiPanel />
+    p === 'style' ? (
+      <StylePanel />
+    ) : p === 'brand' ? (
+      <BrandPanel />
+    ) : p === 'format' ? (
+      <FormatPanel />
+    ) : p === 'cuts' ? (
+      <CutsPanel />
+    ) : p === 'broll' ? (
+      <BrollPanel />
+    ) : (
+      <AiPanel />
+    )
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-bg">

@@ -4,7 +4,7 @@ import { isPaletteOpen } from './palette'
 import { seekBy, togglePlay, seek } from './player'
 import { adjacentWordId, toggleCut } from './word-actions'
 
-const PANELS = ['style', 'brand', 'format', 'cuts', 'ai'] as const
+const PANELS = ['style', 'brand', 'format', 'cuts', 'ai', 'broll'] as const
 
 function typingTarget(e: KeyboardEvent): boolean {
   const el = e.target as HTMLElement | null
@@ -92,6 +92,7 @@ export function useEditorShortcuts(): void {
         case '3':
         case '4':
         case '5':
+        case '6':
           setUi({ panel: PANELS[Number(e.key) - 1] })
           break
       }
