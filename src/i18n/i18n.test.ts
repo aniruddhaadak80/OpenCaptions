@@ -77,7 +77,31 @@ describe('i18n registry', () => {
   })
 })
 
-const PENDING = (key: string) => key.startsWith('safe.') || key.startsWith('script.') || key.startsWith('roman.') || key.startsWith('transcribe.hinglish') || key === 'transcribe.model.hinglish' || key === 'palette.script' || key === 'palette.safeZones' || key === 'palette.autoPlace' || key === 'palette.roman'
+// Design v5 strings still in English outside en / bn / hi (mirrors PendingKey in en.ts).
+const DESIGN_V5_PENDING = new Set([
+  'nav.themeMenu',
+  'theme.midnight',
+  'theme.sunset',
+  'theme.ocean',
+  'theme.contrast',
+  'theme.system.d',
+  'theme.dark.d',
+  'theme.light.d',
+  'theme.midnight.d',
+  'theme.sunset.d',
+  'theme.ocean.d',
+  'theme.contrast.d',
+  'styles.filter',
+  'how.lede',
+  'how.videoLabel',
+  'cta.caption',
+  'footer.languages',
+  'footer.agents',
+  'footer.cli',
+  'footer.mcp',
+  'compare.freeTier.proLocked',
+])
+const PENDING = (key: string) => key.startsWith('safe.') || key.startsWith('script.') || key.startsWith('roman.') || key.startsWith('transcribe.hinglish') || key === 'transcribe.model.hinglish' || key === 'palette.script' || key === 'palette.safeZones' || key === 'palette.autoPlace' || key === 'palette.roman' || DESIGN_V5_PENDING.has(key) || /^(langs|privacy|agents)\./.test(key)
 
 describe('dictionaries', () => {
   it('every locale has every key, non-empty, with the same variables and complete plural rules', async () => {

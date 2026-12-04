@@ -824,7 +824,7 @@ export const en = {
   'how.videoLabel': 'Screen recording: dropping a clip, picking a caption style, cutting silences and exporting',
   'langs.kicker': 'Languages',
   'langs.title': 'Captions in your language, not just English',
-  'langs.lede': 'Whisper recognises 99 languages, and the app itself speaks English, বাংলা and हिन्दी, with fonts that render every script correctly.',
+  'langs.lede': 'Whisper recognises 99 languages, and the app itself speaks 15 languages, English, বাংলা and हिन्दी included, with fonts that render every script correctly.',
   'langs.uiAndCaptions': 'UI + captions',
   'langs.more': 'Captions also in',
   'langs.plus': '+{count} more',
@@ -866,7 +866,7 @@ export const en = {
 export type MessageKey = keyof typeof en
 export type Messages = Record<MessageKey, string>
 
-/** Safe-zone strings still awaiting translation in some locales; `t` falls back to English until they land. */
+/** Strings still awaiting translation in some locales; `t` falls back to English until they land. */
 export type PendingKey = Extract<
   MessageKey,
   | `safe.${string}`
@@ -877,5 +877,30 @@ export type PendingKey = Extract<
   | 'palette.safeZones'
   | 'palette.autoPlace'
   | 'palette.roman'
+  // Design v5 strings (landing sections, theme menu): translated in en / bn / hi, English elsewhere for now.
+  | `langs.${string}`
+  | `privacy.${string}`
+  | `agents.${string}`
+  | 'nav.themeMenu'
+  | 'theme.midnight'
+  | 'theme.sunset'
+  | 'theme.ocean'
+  | 'theme.contrast'
+  | 'theme.system.d'
+  | 'theme.dark.d'
+  | 'theme.light.d'
+  | 'theme.midnight.d'
+  | 'theme.sunset.d'
+  | 'theme.ocean.d'
+  | 'theme.contrast.d'
+  | 'styles.filter'
+  | 'how.lede'
+  | 'how.videoLabel'
+  | 'cta.caption'
+  | 'footer.languages'
+  | 'footer.agents'
+  | 'footer.cli'
+  | 'footer.mcp'
+  | 'compare.freeTier.proLocked'
 >
 export type LocaleMessages = Omit<Messages, PendingKey> & Partial<Pick<Messages, PendingKey>>
