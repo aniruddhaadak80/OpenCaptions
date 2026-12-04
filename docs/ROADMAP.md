@@ -6,12 +6,7 @@ Want to help? Pick an issue below, comment that you're on it, and read [CONTRIBU
 
 ## 🚧 In progress
 
-| # | Item | Status |
-|---|---|---|
-| 1 | **Audio pro:** noise removal (RNNoise WASM), loudness normalisation to −14 LUFS, music bed with auto-ducking | Being built |
-| 2 | **B-roll and censor:** image / GIF / video overlay track from local files with Ken Burns and keyword-suggested placement, plus auto profanity censor (bleep + asterisks) | Being built |
-| 3 | **Agents:** MCP server and CLI (`npx opencaptions`) for headless caption and export, plus bad-take removal | Being built |
-| 4 | **Repo polish:** README, demo GIF, docs, templates, SEO | Being built |
+Nothing claimed right now: pick anything from **Next up**.
 
 ## ⏭️ Next up
 
@@ -35,7 +30,7 @@ Want to help? Pick an issue below, comment that you're on it, and read [CONTRIBU
 
 ## ✅ Shipped
 
-Word-by-word captions in 37 animated styles · silence and filler cutting · edit by text · 9:16 / 1:1 / 16:9 reframe with face tracking · auto-zoom and auto SFX · AI Clips with virality scores, hook titles and hashtags · on-device dual-line translation · overlays, custom fonts and brand kits · MP4, GIF, transparent overlay, SRT, VTT, ASS and JSON export · English, Bengali and Hindi UI · offline PWA. See the [CHANGELOG](../CHANGELOG.md).
+Word-by-word captions in 37 animated styles · silence and filler cutting · edit by text · 9:16 / 1:1 / 16:9 reframe with face tracking · auto-zoom and auto SFX · AI Clips with virality scores, hook titles and hashtags · on-device dual-line translation · overlays, custom fonts and brand kits · MP4, GIF, transparent overlay, SRT, VTT, ASS and JSON export · pro audio (noise removal, −14 LUFS loudness, ducked music bed) · B-roll lane with Suggest B-roll · auto profanity censor · bad-take removal · `opencaptions` CLI and MCP server for AI agents · English, Bengali and Hindi UI · offline PWA. See the [CHANGELOG](../CHANGELOG.md).
 
 ## Non-goals
 
