@@ -16,6 +16,14 @@ const scope = self as unknown as {
   location: Location
 }
 
+// MediaPipe's WASM runtime prints routine status lines ("INFO: Created TensorFlow Lite XNNPACK
+// delegate for CPU.") to stderr, which surfaces as console.error from the worker. Demote only those.
+const consoleError = console.error.bind(console)
+console.error = (...args: unknown[]) => {
+  if (typeof args[0] === 'string' && args[0].startsWith('INFO:')) console.info(...args)
+  else consoleError(...args)
+}
+
 class SetupError extends Error {}
 
 /** Longest side of the analysis frames (BlazeFace's short-range input is 128 px). */
