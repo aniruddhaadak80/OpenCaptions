@@ -9,12 +9,16 @@ test.beforeEach(({ page }) => skipTour(page))
 function watch(page: Page) {
   const errors: string[] = []
   const external: string[] = []
+  const consoleErrors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message))
+  page.on('console', (m) => {
+    if (m.type() === 'error') consoleErrors.push(m.text())
+  })
   page.on('request', (r) => {
     const u = new URL(r.url())
     if (!['localhost', '127.0.0.1'].includes(u.hostname) && !u.protocol.startsWith('blob') && !u.protocol.startsWith('data')) external.push(r.url())
   })
-  return { errors, external }
+  return { errors, external, consoleErrors }
 }
 
 async function toggle(page: Page, testId: string) {
@@ -47,7 +51,7 @@ test('auto-zoom and auto SFX toggles show their controls', async ({ page }) => {
 })
 
 test('face-tracking reframe: self-hosted MediaPipe follows a moving face into 9:16', async ({ page }) => {
-  const { errors, external } = watch(page)
+  const { errors, external, consoleErrors } = watch(page)
   const clip = faceClip()
   await page.goto('./')
   await page.getByTestId('file-input').setInputFiles(clip)
@@ -61,6 +65,8 @@ test('face-tracking reframe: self-hosted MediaPipe follows a moving face into 9:
   await expect(page.getByText('1080×1920')).toBeVisible()
   expect(external).toEqual([])
   expect(errors).toEqual([])
+  // #28: MediaPipe's "INFO: Created TensorFlow Lite XNNPACK delegate for CPU." must not be a console error.
+  expect(consoleErrors).toEqual([])
 })
 
 test('clips: translated reasons, virality breakdown, and batch export of the top 2 as separate MP4s', async ({ page }) => {

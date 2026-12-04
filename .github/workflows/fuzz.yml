@@ -1,0 +1,42 @@
+name: Fuzz
+
+# Property-based fuzzing (fast-check) of every parser that reads user files:
+# SRT/VTT import, the .json transcript/project loader, brand-kit files, and the
+# SRT/VTT/ASS exporters. CI's unit tests run these at 200 cases each; this job
+# runs 5,000 per property on every PR, on main, and weekly with a fresh seed.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '41 3 * * 3'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fuzz-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  fuzz:
+    name: fast-check fuzz
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Fuzz parsers and exporters
+        run: npm run test:fuzz

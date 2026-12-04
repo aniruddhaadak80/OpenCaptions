@@ -3,6 +3,7 @@
  * model are all self-hosted (no CDN): nothing loads until auto-reframe is used.
  */
 import type { FaceDetector } from '@mediapipe/tasks-vision'
+import { routeRuntimeInfoLogs } from './quiet-logs'
 
 export interface DetectedFace {
   /** Centre, normalised 0..1. */
@@ -21,6 +22,8 @@ let pending: Promise<FaceDetector> | null = null
 
 export function loadFaceDetector(): Promise<FaceDetector> {
   pending ??= (async () => {
+    // The TFLite runtime prints "INFO: Created TensorFlow Lite XNNPACK delegate" via console.error (#28).
+    routeRuntimeInfoLogs()
     const [vision, loader, binary] = await Promise.all([
       import('@mediapipe/tasks-vision'),
       import('@mediapipe/tasks-vision/vision_wasm_internal.js?url'),

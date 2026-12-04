@@ -1,5 +1,5 @@
 import { regroupWords, type RegroupOptions } from './regroup'
-import type { CaptionPage, Transcript } from './types'
+import type { CaptionPage, Transcript, Word } from './types'
 
 type CaptionSource = Transcript | readonly CaptionPage[]
 
@@ -31,10 +31,29 @@ export function formatAssTime(sec: number): string {
   return `${h}:${pad(m)}:${pad(s)}.${pad(cs % 100)}`
 }
 
+const LINE_BREAK = /\r\n|\r|\n/
+
+/**
+ * Caption text as a cue body: no blank lines (a blank line ends an SRT/VTT cue) and no `-->`
+ * (a line containing it is read as a new timing line), so edited text can never split or forge cues.
+ */
+function cueBody(text: string): string {
+  return text
+    .split(LINE_BREAK)
+    .map((l) => l.trim().replace(/-{2,}>/g, '->'))
+    .filter(Boolean)
+    .join('\n')
+}
+
+/** One word on one line, for inline-timestamp VTT. */
+function cueWord(text: string): string {
+  return cueBody(text).replace(/\n/g, ' ')
+}
+
 export function toSRT(src: CaptionSource, regroup?: RegroupOptions): string {
   return (
     toPages(src, regroup)
-      .map((p, i) => `${i + 1}\n${formatTimestamp(p.start)} --> ${formatTimestamp(p.end)}\n${p.text}\n`)
+      .map((p, i) => `${i + 1}\n${formatTimestamp(p.start)} --> ${formatTimestamp(p.end)}\n${cueBody(p.text)}\n`)
       .join('\n')
   )
 }
@@ -57,13 +76,13 @@ export function toVTT(src: CaptionSource, opts: VttOptions = {}): string {
             line
               .map((w, i) =>
                 i === 0 && w.start <= p.start
-                  ? escapeVtt(w.text.trim())
-                  : `<${formatTimestamp(w.start, '.')}>${escapeVtt(w.text.trim())}`,
+                  ? escapeVtt(cueWord(w.text))
+                  : `<${formatTimestamp(w.start, '.')}>${escapeVtt(cueWord(w.text))}`,
               )
               .join(' '),
           )
           .join('\n')
-      : escapeVtt(p.text)
+      : escapeVtt(cueBody(p.text))
     return `${formatTimestamp(p.start, '.')} --> ${formatTimestamp(p.end, '.')}\n${body}`
   })
   return `WEBVTT\n\n${cues.join('\n\n')}\n`
@@ -105,7 +124,7 @@ export interface AssOptions {
 }
 
 function escapeAss(text: string): string {
-  return text.replace(/\\/g, '\\\\').replace(/\{/g, '(').replace(/\}/g, ')').replace(/\n/g, '\\N')
+  return text.replace(/\\/g, '\\\\').replace(/\{/g, '(').replace(/\}/g, ')').replace(/\r\n|\r|\n/g, '\\N')
 }
 
 /** Advanced SubStation Alpha with per-word karaoke tags, sized for 9:16 by default. */
@@ -186,9 +205,58 @@ export function toJSON(transcript: Transcript, pages?: readonly CaptionPage[], s
   return JSON.stringify(doc, null, space)
 }
 
-/** Parse a document produced by toJSON (light validation). */
+const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
+const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
+
+/** One word from an untrusted file, or null when it is not usable. Unknown keys are dropped. */
+function readWord(v: unknown, i: number): Word | null {
+  if (!isObj(v) || typeof v.text !== 'string' || !finite(v.start) || !finite(v.end)) return null
+  const start = Math.max(0, v.start)
+  const w: Word = {
+    id: typeof v.id === 'string' && v.id ? v.id.slice(0, 64) : `w${i}`,
+    text: v.text.slice(0, 500),
+    start,
+    end: Math.max(start, v.end),
+  }
+  if (finite(v.confidence)) w.confidence = v.confidence
+  if (typeof v.isFiller === 'boolean') w.isFiller = v.isFiller
+  return w
+}
+
+const readWords = (v: unknown): Word[] | null =>
+  Array.isArray(v) ? v.flatMap((x, i) => readWord(x, i) ?? []) : null
+
+function readPage(v: unknown, i: number): CaptionPage | null {
+  if (!isObj(v) || !Array.isArray(v.lines)) return null
+  const lines = v.lines.map((l) => readWords(l) ?? [])
+  const words = lines.flat()
+  if (!words.length) return null
+  const start = finite(v.start) ? Math.max(0, v.start) : words[0].start
+  const end = finite(v.end) ? Math.max(start, v.end) : words[words.length - 1].end
+  return {
+    id: typeof v.id === 'string' && v.id ? v.id.slice(0, 64) : `p${i}`,
+    start,
+    end,
+    text: typeof v.text === 'string' ? v.text : lines.map((l) => l.map((w) => w.text).join(' ')).join('\n'),
+    lines,
+    words,
+  }
+}
+
+/**
+ * Parse a document produced by toJSON. The file is untrusted (users import .json files), so every
+ * word and page is validated and rebuilt: anything malformed is dropped, never passed on.
+ */
 export function fromJSON(json: string): JsonExport {
-  const doc = JSON.parse(json) as Partial<JsonExport>
-  if (!doc.transcript || !Array.isArray(doc.transcript.words)) throw new Error('Not an OpenCaptions JSON file')
-  return { version: 1, generator: 'OpenCaptions', transcript: doc.transcript, pages: doc.pages }
+  const doc: unknown = JSON.parse(json)
+  const t = isObj(doc) ? doc.transcript : undefined
+  const words = isObj(t) ? readWords(t.words) : null
+  if (!isObj(t) || !words) throw new Error('Not an OpenCaptions JSON file')
+  const transcript: Transcript = {
+    language: typeof t.language === 'string' && /^[A-Za-z-]{1,16}$/.test(t.language) ? t.language : 'en',
+    words,
+    durationSec: finite(t.durationSec) && t.durationSec >= 0 ? t.durationSec : 0,
+  }
+  const pages = isObj(doc) && Array.isArray(doc.pages) ? doc.pages.flatMap((p, i) => readPage(p, i) ?? []) : undefined
+  return { version: 1, generator: 'OpenCaptions', transcript, pages }
 }
