@@ -42,6 +42,12 @@ jobs:
       - name: Build
         run: npm run build
 
+      - name: Install ffmpeg (CLI tests)
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+
+      - name: CLI + MCP tests
+        run: npm run build:cli && npm run test:cli
+
       - name: Upload build
         uses: actions/upload-artifact@v4
         with:

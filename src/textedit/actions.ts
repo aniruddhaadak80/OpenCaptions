@@ -2,7 +2,8 @@
 import { mergeRanges } from '../engine'
 import type { Project } from '../state/project'
 import { getProject, updateProject } from '../state/store'
-import { removedRanges } from '../timeline/edit'
+import { isRemoved, removedRanges } from '../timeline/edit'
+import { badTakeIndices, findBadTakes } from './badtakes'
 import {
   cutSpan,
   findFillers,
@@ -53,7 +54,15 @@ function cutIndices(p: Project, idx: number[]): Project {
 export interface CleanupCounts {
   fillers: number
   repeats: number
+  /** Abandoned attempts (each one a run of words). */
+  badTakes: number
   pauses: number
+}
+
+/** Abandoned sentence attempts still in the edit (the retake that follows is kept). */
+function badTakesOf(p: Pick<Project, 'words' | 'autoCuts'>) {
+  const removed = removedRanges(p.words, p.autoCuts)
+  return findBadTakes(p.words, { isGone: (i) => !!p.words[i].cut || isRemoved(p.words[i], removed) })
 }
 
 export function cleanupCounts(p: Pick<Project, 'words' | 'autoCuts' | 'cutSettings'>, duration: number): CleanupCounts {
@@ -61,6 +70,7 @@ export function cleanupCounts(p: Pick<Project, 'words' | 'autoCuts' | 'cutSettin
   return {
     fillers: findFillers(p.words, removed).length,
     repeats: findRepeats(p.words, removed).length,
+    badTakes: badTakesOf(p).length,
     pauses: findPauses(p.words, duration, removed, p.cutSettings).length,
   }
 }
@@ -71,6 +81,9 @@ function withFillers(p: Project): Project {
 function withRepeats(p: Project): Project {
   return cutIndices(p, findRepeats(p.words, removedOf(p)))
 }
+function withBadTakes(p: Project): Project {
+  return cutIndices(p, badTakeIndices(badTakesOf(p)))
+}
 function withPauses(p: Project): Project {
   const pauses = findPauses(p.words, p.media?.duration ?? 0, removedOf(p), p.cutSettings)
   return pauses.length ? { ...p, autoCuts: mergeRanges([...p.autoCuts, ...pauses]) } : p
@@ -79,8 +92,10 @@ function withPauses(p: Project): Project {
 export const removeFillers = () => updateProject(withFillers)
 export const removeRepeats = () => updateProject(withRepeats)
 export const removePauses = () => updateProject(withPauses)
-/** Fillers, stutters/repeats and pauses in a single undo step. */
-export const cleanUpAll = () => updateProject((p) => withPauses(withRepeats(withFillers(p))))
+/** Cut every abandoned attempt, keeping the last take. One undo step. */
+export const removeBadTakes = () => updateProject(withBadTakes)
+/** Fillers, bad takes, stutters/repeats and pauses in a single undo step. */
+export const cleanUpAll = () => updateProject((p) => withPauses(withRepeats(withBadTakes(withFillers(p)))))
 
 export function toggleGapCut(gap: { start: number; end: number }): void {
   updateProject((p) => ({ ...p, autoCuts: toggleGap(p.autoCuts, removedOf(p), gap, p.cutSettings.padSec) }))

@@ -351,6 +351,19 @@ npm run dev        # http://localhost:5173
 | `npm run typecheck` | TypeScript project check |
 | `npm test` | Unit tests (Vitest) |
 | `npm run test:e2e` | End-to-end tests (Playwright) |
+| `npm run build:cli` | Bundle the `opencaptions` CLI and MCP server to `packages/cli/dist/` |
+| `npm run test:cli` | CLI / MCP tests (Node, needs ffmpeg) |
+
+## 🤖 Terminal and AI agents
+
+The same captions work without a browser. The **`opencaptions` CLI** transcribes with Whisper, burns in any of the styles, cuts silences, fillers and bad takes, and exports SRT / VTT / ASS / JSON, all locally with ffmpeg. The **MCP server** gives Claude Desktop, Cursor and other agents the same tools (`transcribe`, `list_styles`, `caption_video`, `cut_silences`, `export_subtitles`, `find_clips`).
+
+```bash
+npm run build:cli
+node packages/cli/dist/cli.mjs caption talk.mp4 -s beast --aspect 9:16 --cut-all
+```
+
+Guides: [docs/CLI.md](docs/CLI.md) and [docs/MCP.md](docs/MCP.md) (with Claude Desktop and Cursor config).
 
 ## ☁️ Self-hosting
 
@@ -404,9 +417,11 @@ OpenCaptions/
 │   ├── ai/  reframe/  sfx/   # On-device AI: clips, translation, auto-zoom, face tracking, sound effects
 │   ├── export/          # Worker render pipeline (WebCodecs + Mediabunny, ffmpeg.wasm fallback)
 │   └── ...              # React UI: editor, landing, dashboard, command palette, mobile sheets
+├── packages/cli/        # `opencaptions` CLI + MCP server (Node: Whisper, ffmpeg, @napi-rs/canvas)
 ├── public/              # Icons, favicon, PWA assets
 ├── docs/
 │   ├── assets/          # Hero, logo, comparison art, social preview, screenshots
+│   ├── CLI.md  MCP.md   # Terminal and AI-agent guides
 │   ├── LAUNCH.md        # Launch copy (X, Product Hunt, Reddit, DEV)
 │   └── SELF_HOSTING.md
 ├── .github/             # CI, Pages deploy, CodeQL, releases, templates
