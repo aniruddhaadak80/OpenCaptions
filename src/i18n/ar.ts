@@ -1,7 +1,7 @@
-import type { Messages } from './en'
+import type { LocaleMessages } from './en'
 
 /** العربية (RTL). Loaded on demand; src/i18n/i18n.test.ts fails on any missing or untranslated key. */
-export const ar: Messages = {
+export const ar: LocaleMessages = {
   'app.tagline': 'ترجمة نصية متحركة. مجانية للأبد.',
   'hero.eyebrow': 'مفتوح المصدر · MIT · يعمل في متصفحك',
   'hero.title.1': 'ترجمة نصية',

@@ -37,7 +37,7 @@ export const localeInfo = (l: Locale): LocaleInfo => LOCALES.find((x) => x.id ==
 
 type Lazy = Exclude<Locale, 'en' | 'bn' | 'hi'>
 /** Chunk loaders for the dictionaries that are not in the main bundle. */
-export const loaders: Record<Lazy, () => Promise<Messages>> = {
+export const loaders: Record<Lazy, () => Promise<Partial<Messages>>> = {
   es: () => import('./es').then((m) => m.es),
   'pt-BR': () => import('./pt-BR').then((m) => m.ptBR),
   fr: () => import('./fr').then((m) => m.fr),

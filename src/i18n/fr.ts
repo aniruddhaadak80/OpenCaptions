@@ -1,7 +1,7 @@
-import type { Messages } from './en'
+import type { LocaleMessages } from './en'
 
 /** Français. Loaded on demand; src/i18n/i18n.test.ts fails on any missing or untranslated key. */
-export const fr: Messages = {
+export const fr: LocaleMessages = {
   'app.tagline': 'Sous-titres animés. Gratuits pour toujours.',
   'hero.eyebrow': 'Open source · MIT · fonctionne dans votre navigateur',
   'hero.title.1': 'Des sous-titres qui',

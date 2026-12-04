@@ -1,7 +1,7 @@
-import type { Messages } from './en'
+import type { LocaleMessages } from './en'
 
 /** తెలుగు. Loaded on demand; src/i18n/i18n.test.ts fails on any missing or untranslated key. */
-export const te: Messages = {
+export const te: LocaleMessages = {
   'app.tagline': 'యానిమేటెడ్ క్యాప్షన్లు. ఎప్పటికీ ఉచితం.',
   'hero.eyebrow': 'ఓపెన్ సోర్స్ · MIT · మీ బ్రౌజర్‌లోనే నడుస్తుంది',
   'hero.title.1': 'చూపు తిప్పుకోనివ్వని',

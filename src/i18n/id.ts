@@ -1,7 +1,7 @@
-import type { Messages } from './en'
+import type { LocaleMessages } from './en'
 
 /** Bahasa Indonesia. Loaded on demand; src/i18n/i18n.test.ts fails on any missing or untranslated key. */
-export const id: Messages = {
+export const id: LocaleMessages = {
   'app.tagline': 'Teks animasi. Gratis selamanya.',
   'hero.eyebrow': 'Sumber terbuka · MIT · berjalan di browser Anda',
   'hero.title.1': 'Teks video yang',

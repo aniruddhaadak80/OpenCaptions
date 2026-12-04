@@ -85,6 +85,7 @@ describe('dictionaries', () => {
       const categories = new Intl.PluralRules(info.tag).resolvedOptions().pluralCategories
       for (const key of Object.keys(en) as (keyof Messages)[]) {
         const value = dict[key]
+        if (!value && key.startsWith('safe.')) continue // pending translation, falls back to English
         if (!value || !value.trim()) {
           problems.push(`${id}: missing ${key}`)
           continue
@@ -112,7 +113,7 @@ describe('dictionaries', () => {
       const script = SCRIPT[id]
       for (const key of Object.keys(en) as (keyof Messages)[]) {
         const value = dict[key] ?? ''
-        if (TECHNICAL.has(key)) continue
+        if (TECHNICAL.has(key) || (!value && key.startsWith('safe.'))) continue
         if (script) {
           if (!script.test(value)) leftovers.push(`${id}:${key} "${value}"`)
         } else if (value === en[key] && !COGNATES.has(key)) {

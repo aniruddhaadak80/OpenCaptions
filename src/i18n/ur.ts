@@ -1,7 +1,7 @@
-import type { Messages } from './en'
+import type { LocaleMessages } from './en'
 
 /** اردو (RTL). Loaded on demand; src/i18n/i18n.test.ts fails on any missing or untranslated key. */
-export const ur: Messages = {
+export const ur: LocaleMessages = {
   'app.tagline': 'متحرک کیپشن۔ ہمیشہ کے لیے مفت۔',
   'hero.eyebrow': 'اوپن سورس · MIT · آپ کے براؤزر میں چلتا ہے',
   'hero.title.1': 'ایسے کیپشن جو',

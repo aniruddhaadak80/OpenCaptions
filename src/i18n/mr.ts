@@ -1,7 +1,7 @@
-import type { Messages } from './en'
+import type { LocaleMessages } from './en'
 
 /** मराठी. Loaded on demand; src/i18n/i18n.test.ts fails on any missing or untranslated key. */
-export const mr: Messages = {
+export const mr: LocaleMessages = {
   'app.tagline': 'ॲनिमेटेड कॅप्शन. कायम मोफत.',
   'hero.eyebrow': 'ओपन सोर्स · MIT · तुमच्या ब्राउझरमध्येच चालते',
   'hero.title.1': 'नजर खिळवून ठेवणारे',

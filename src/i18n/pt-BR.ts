@@ -1,7 +1,7 @@
-import type { Messages } from './en'
+import type { LocaleMessages } from './en'
 
 /** Português (Brasil). Loaded on demand; src/i18n/i18n.test.ts fails on any missing or untranslated key. */
-export const ptBR: Messages = {
+export const ptBR: LocaleMessages = {
   'app.tagline': 'Legendas animadas. Grátis para sempre.',
   'hero.eyebrow': 'Código aberto · MIT · roda no seu navegador',
   'hero.title.1': 'Legendas que',

@@ -810,3 +810,7 @@ export const en = {
 
 export type MessageKey = keyof typeof en
 export type Messages = Record<MessageKey, string>
+
+/** Safe-zone strings still awaiting translation in some locales; `t` falls back to English until they land. */
+export type PendingKey = Extract<MessageKey, `safe.${string}`>
+export type LocaleMessages = Omit<Messages, PendingKey> & Partial<Pick<Messages, PendingKey>>

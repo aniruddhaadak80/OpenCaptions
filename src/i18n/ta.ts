@@ -1,7 +1,7 @@
-import type { Messages } from './en'
+import type { LocaleMessages } from './en'
 
 /** தமிழ். Loaded on demand; src/i18n/i18n.test.ts fails on any missing or untranslated key. */
-export const ta: Messages = {
+export const ta: LocaleMessages = {
   'app.tagline': 'அனிமேஷன் வசனங்கள். என்றும் இலவசம்.',
   'hero.eyebrow': 'திறந்த மூலம் · MIT · உங்கள் உலாவியிலேயே இயங்கும்',
   'hero.title.1': 'பார்வையை ஈர்க்கும்',

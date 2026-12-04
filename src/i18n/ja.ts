@@ -1,7 +1,7 @@
-import type { Messages } from './en'
+import type { LocaleMessages } from './en'
 
 /** 日本語. Loaded on demand; src/i18n/i18n.test.ts fails on any missing or untranslated key. */
-export const ja: Messages = {
+export const ja: LocaleMessages = {
   'app.tagline': 'アニメーション字幕。ずっと無料。',
   'hero.eyebrow': 'オープンソース · MIT · ブラウザだけで動作',
   'hero.title.1': '目を引く',

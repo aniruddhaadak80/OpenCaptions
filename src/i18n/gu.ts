@@ -1,7 +1,7 @@
-import type { Messages } from './en'
+import type { LocaleMessages } from './en'
 
 /** ગુજરાતી. Loaded on demand; src/i18n/i18n.test.ts fails on any missing or untranslated key. */
-export const gu: Messages = {
+export const gu: LocaleMessages = {
   'app.tagline': 'એનિમેટેડ કૅપ્શન. હંમેશાં મફત.',
   'hero.eyebrow': 'ઓપન સોર્સ · MIT · તમારા બ્રાઉઝરમાં જ ચાલે છે',
   'hero.title.1': 'ધ્યાન ખેંચી લે એવા',
