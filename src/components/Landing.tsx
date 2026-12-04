@@ -2,10 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, Check, Loader2, Play, Upload } from 'lucide-react'
 import { openFile, openSample } from '../app/actions'
 import { friendlyErrorKey, isLikelyVideo, LARGE_FILE_BYTES } from '../app/errors'
-import { PRESETS } from '../captions/presets'
-import { styleTagline, useT } from '../i18n'
+import { useT } from '../i18n'
 import { formatBytes } from '../lib/media'
-import { DemoCanvas } from './DemoCanvas'
 import { Logo, Wordmark } from './Logo'
 import { REPO_URL, TopControls, GithubIcon } from './TopControls'
 import { Button } from './ui'
@@ -13,12 +11,17 @@ import { cx } from '../lib/cx'
 import { HeroDemo } from './landing/HeroDemo'
 import { Dashboard } from './landing/Dashboard'
 import { FeatureGrid } from './landing/FeatureGrid'
-import { CompareTable, SectionHeading } from './landing/CompareTable'
+import { CompareTable } from './landing/CompareTable'
 import { Faq } from './landing/Faq'
 import { Footer } from './landing/Footer'
 import { COMPETITORS } from './landing/pricing'
-
-const LANE_BRAND = { scale: 1.5, positionY: 0.6 }
+import { HowItWorks } from './landing/HowItWorks'
+import { StylesShowcase } from './landing/StylesShowcase'
+import { Languages } from './landing/Languages'
+import { Privacy } from './landing/Privacy'
+import { Agents } from './landing/Agents'
+import { WordPop } from './landing/Section'
+import { NAV_SECTIONS } from './landing/nav'
 
 export function Landing() {
   const t = useT()
@@ -128,38 +131,41 @@ export function Landing() {
       </a>
       {/* Ambient backdrop */}
       <div className="pointer-events-none absolute inset-x-0 top-0 h-[1400px] overflow-hidden" aria-hidden>
-        <div className="absolute -left-40 -top-40 size-[640px] rounded-full bg-sun/20 blur-[140px] dark:bg-sun/10" />
-        <div className="absolute -right-40 top-40 size-[560px] rounded-full bg-rose/20 blur-[140px] dark:bg-rose/15" />
-        <div className="absolute left-1/3 top-[700px] size-[520px] rounded-full bg-ember/15 blur-[160px] dark:bg-ember/10" />
+        <div className="oc-glow absolute -start-40 -top-40 size-[640px] rounded-full bg-glow-a blur-[140px]" />
+        <div className="oc-glow absolute -end-40 top-40 size-[560px] rounded-full bg-glow-b blur-[140px]" />
+        <div className="oc-glow absolute start-1/3 top-[700px] size-[520px] rounded-full bg-glow-c blur-[160px]" />
+        {/* Fine grid that fades out below the hero. */}
+        <div className="absolute inset-0 bg-[linear-gradient(var(--oc-line)_1px,transparent_1px),linear-gradient(90deg,var(--oc-line)_1px,transparent_1px)] bg-[size:64px_64px] [mask-image:radial-gradient(ellipse_70%_55%_at_50%_0%,#000_30%,transparent_75%)]" />
         <div className="oc-grain" />
       </div>
 
       <header
         className={cx(
           'sticky top-0 z-40 transition-[background-color,border-color,backdrop-filter] duration-300',
-          scrolled ? 'border-b border-line bg-bg/90 backdrop-blur-xl' : 'border-b border-transparent',
+          scrolled ? 'border-b border-line bg-bg/80 shadow-[0_8px_30px_-20px_rgb(0_0_0/0.5)] backdrop-blur-xl backdrop-saturate-150' : 'border-b border-transparent',
         )}
       >
-        <div className="mx-auto flex max-w-7xl items-center gap-3 px-5 py-3.5">
-          <a href="#main" className="flex items-center gap-2.5" aria-label="OpenCaptions">
-            <Logo size={32} />
+        {/* Fixed height and no wrapping: the bar must not change size when the web fonts swap in (CLS). */}
+        <div className="mx-auto flex h-[60px] max-w-7xl items-center gap-3 whitespace-nowrap px-[var(--spacing-gutter)]">
+          <a href="#main" className="flex items-center gap-2.5 rounded-xl" aria-label="OpenCaptions">
+            <Logo size={32} className="transition-transform duration-300 hover:-rotate-6" />
             <Wordmark className="text-xl" />
           </a>
           <span className="ms-1 hidden rounded-full border border-line px-2 py-0.5 font-mono text-[10px] text-muted sm:inline">v0.3 · MIT</span>
-          <nav aria-label={t('nav.sections')} className="ms-6 hidden items-center gap-1 text-sm lg:flex">
-            {(['features', 'styles', 'compare', 'faq'] as const).map((id) => (
+          <nav aria-label={t('nav.sections')} className="ms-4 hidden min-w-0 items-center gap-0.5 text-sm xl:flex">
+            {NAV_SECTIONS.map((id) => (
               <a key={id} href={`#${id}`} className="rounded-full px-3 py-1.5 text-muted transition-colors hover:bg-raised hover:text-fg">
                 {t(`footer.${id}`)}
               </a>
             ))}
           </nav>
-          <div className="ms-auto flex items-center gap-2">
+          <div className="ms-auto flex shrink-0 items-center gap-2">
             <TopControls showShortcuts={false} githubClassName="sm:hidden" />
             <a
               href={REPO_URL}
               target="_blank"
               rel="noreferrer"
-              className="hidden items-center gap-2 rounded-full bg-fg px-4 py-2 text-sm font-medium text-bg transition-transform hover:scale-[1.03] active:scale-[0.97] sm:inline-flex"
+              className="hidden h-9 items-center gap-2 rounded-full bg-fg px-4 text-sm font-medium text-bg transition-transform hover:scale-[1.03] active:scale-[0.97] sm:inline-flex"
             >
               <GithubIcon className="size-4" /> {t('nav.github')}
             </a>
@@ -168,18 +174,22 @@ export function Landing() {
       </header>
 
       <main id="main" tabIndex={-1} className="outline-none">
-        <div className="relative z-10 mx-auto grid max-w-7xl items-center gap-12 px-5 pb-20 pt-8 lg:grid-cols-[1.15fr_0.85fr] lg:pt-14">
+        <div className="relative z-10 mx-auto grid max-w-7xl items-center gap-12 px-[var(--spacing-gutter)] pb-[var(--spacing-section)] pt-8 lg:grid-cols-[1.15fr_0.85fr] lg:pt-16">
           <section aria-labelledby="hero-title">
-            <div className="inline-flex items-center gap-2 rounded-full border border-line bg-surface/70 px-3 py-1 text-xs text-muted backdrop-blur">
-              <span className="size-1.5 rounded-full bg-emerald-500 shadow-[0_0_8px] shadow-emerald-500" />
+            <a
+              href="#compare"
+              className="group inline-flex items-center gap-2 rounded-full border border-line bg-surface/70 py-1 ps-1 pe-3 text-xs text-muted backdrop-blur transition-colors hover:border-line-strong hover:text-fg"
+            >
+              <span className="rounded-full bg-sun px-2 py-0.5 font-semibold text-ink">$0</span>
               {t('hero.eyebrow')}
-            </div>
-            <h1 id="hero-title" className="mt-5 font-display text-[clamp(2.8rem,7vw,5.6rem)] font-extrabold leading-[0.92] tracking-[-0.04em]">
+              <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5 rtl:-scale-x-100" aria-hidden />
+            </a>
+            <h1 id="hero-title" className="mt-6 font-display text-display-xl font-extrabold text-balance">
               {t('hero.title.1')}
               <br />
               <span className="oc-gradient-text">{t('hero.title.2')}</span>
             </h1>
-            <p className="mt-6 max-w-xl text-lg leading-relaxed text-muted">{t('hero.subtitle')}</p>
+            <p className="mt-6 max-w-xl text-pretty text-lg leading-relaxed text-muted">{t('hero.subtitle')}</p>
 
             {/* Drop zone */}
             <div
@@ -195,10 +205,9 @@ export function Landing() {
                 }
               }}
               className={cx(
-                'group relative mt-8 cursor-pointer overflow-hidden rounded-[28px] p-[1.5px] transition-transform duration-300 ease-[var(--ease-out)]',
+                'oc-dropzone group relative mt-8 cursor-pointer overflow-hidden rounded-[28px] p-[1.5px] shadow-[var(--shadow-md)] transition-transform duration-300 ease-[var(--ease-out)]',
                 drag ? 'scale-[1.02]' : 'hover:scale-[1.01] active:scale-[0.995]',
               )}
-              style={{ background: 'linear-gradient(120deg,#facc15,#f97316,#ec4899,#facc15)', backgroundSize: '200% 100%' }}
             >
               <div className="flex flex-col items-center gap-4 rounded-[27px] bg-surface px-6 py-8 sm:flex-row sm:py-7">
                 <div
@@ -215,7 +224,7 @@ export function Landing() {
                     <span className="underline decoration-sun decoration-2 underline-offset-4">{t('hero.browse')}</span> · {t('hero.formats')}
                   </div>
                 </div>
-                <ArrowRight className="ms-auto hidden size-5 text-muted transition-transform group-hover:translate-x-1 rtl:group-hover:-translate-x-1 sm:block" />
+                <ArrowRight className="ms-auto hidden size-5 text-muted transition-transform group-hover:translate-x-1 rtl:group-hover:-translate-x-1 sm:block rtl:-scale-x-100" aria-hidden />
               </div>
               <input
                 ref={inputRef}
@@ -256,57 +265,32 @@ export function Landing() {
         <Dashboard onError={showError} />
         <FeatureGrid />
         <HowItWorks />
-
-        <section id="styles" className="relative z-10 scroll-mt-20 pb-24" aria-labelledby="styles-title">
-          <div className="mx-auto flex max-w-7xl items-end justify-between gap-4 px-5">
-            <SectionHeading id="styles-title" kicker={t('hero.stylesCount', { count: PRESETS.length })} title={t('hero.styles')} lede={t('hero.styles.lede')} />
-          </div>
-          {/* Focusable so keyboard users can scroll the gallery with the arrow keys. */}
-          <div
-            tabIndex={0}
-            role="region"
-            aria-label={t('hero.stylesCount', { count: PRESETS.length })}
-            className="oc-scroll flex gap-4 overflow-x-auto px-5 pb-4 [mask-image:linear-gradient(90deg,transparent,#000_3%,#000_97%,transparent)]"
-          >
-            {PRESETS.map((s, i) => (
-              <figure key={s.id} className="w-[180px] shrink-0">
-                <div className="oc-lift overflow-hidden rounded-3xl ring-1 ring-line">
-                  <DemoCanvas
-                    style={s}
-                    text={t('styles.sample')}
-                    width={180}
-                    height={320}
-                    hue={(i * 37 + 200) % 360}
-                    brand={LANE_BRAND}
-                    label={t('hero.stylePreview', { name: s.name })}
-                  />
-                </div>
-                <figcaption className="mt-2 px-1 text-sm font-semibold">
-                  {s.name} <span className="block truncate text-xs font-normal text-muted">{styleTagline(s)}</span>
-                </figcaption>
-              </figure>
-            ))}
-          </div>
-        </section>
-
+        <StylesShowcase />
+        <Languages />
+        <Privacy />
         <CompareTable onStart={focusDrop} />
+        <Agents />
         <Faq />
 
-        <section className="relative z-10 mx-auto max-w-7xl px-5 pb-24" aria-labelledby="cta-title">
-          <div className="relative overflow-hidden rounded-[2rem] bg-[#0b0b12] px-6 py-14 text-center text-white sm:px-12">
-            <div aria-hidden className="pointer-events-none absolute -left-20 -top-24 size-80 rounded-full bg-sun/25 blur-3xl" />
-            <div aria-hidden className="pointer-events-none absolute -bottom-24 -right-16 size-80 rounded-full bg-rose/30 blur-3xl" />
-            <h2 id="cta-title" className="relative font-display text-[clamp(2rem,5vw,3.25rem)] font-extrabold leading-[1] tracking-[-0.035em]">
+        <section className="oc-section" aria-labelledby="cta-title">
+          <div className="oc-reveal relative overflow-hidden rounded-[var(--radius-hero)] bg-[#0b0b12] px-6 py-16 text-center text-white ring-1 ring-white/10 sm:px-12 sm:py-20">
+            <div aria-hidden className="oc-glow pointer-events-none absolute -start-20 -top-24 size-80 rounded-full bg-sun/25 blur-3xl" />
+            <div aria-hidden className="oc-glow pointer-events-none absolute -bottom-24 -end-16 size-80 rounded-full bg-rose/30 blur-3xl" />
+            <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(rgb(255_255_255/0.05)_1px,transparent_1px),linear-gradient(90deg,rgb(255_255_255/0.05)_1px,transparent_1px)] bg-[size:48px_48px] [mask-image:radial-gradient(ellipse_at_center,#000,transparent_70%)]" />
+            <p className="relative mx-auto mb-6 inline-block rounded-2xl bg-black/50 px-4 py-2 font-display text-xl font-extrabold uppercase tracking-tight text-white ring-1 ring-white/10 [text-shadow:0_2px_0_#000] sm:text-2xl" aria-hidden>
+              <WordPop text={t('cta.caption')} highlight={1} />
+            </p>
+            <h2 id="cta-title" className="relative mx-auto max-w-3xl font-display text-display font-extrabold text-balance">
               {t('cta.title')}
             </h2>
             <p className="relative mx-auto mt-4 max-w-lg text-white/80">{t('cta.body')}</p>
-            <div className="relative mt-8 flex flex-wrap items-center justify-center gap-3">
+            <div className="relative mt-9 flex flex-wrap items-center justify-center gap-3">
               <button
                 type="button"
                 onClick={focusDrop}
-                className="inline-flex h-12 items-center gap-2 rounded-full bg-sun px-6 text-[15px] font-semibold text-ink shadow-[var(--shadow-glow)] transition-transform hover:scale-[1.03] active:scale-[0.97]"
+                className="group inline-flex h-12 items-center gap-2 rounded-full bg-sun px-6 text-[15px] font-semibold text-ink shadow-[var(--shadow-glow)] transition-transform hover:scale-[1.03] active:scale-[0.97]"
               >
-                <Upload className="size-4" aria-hidden /> {t('cta.drop')}
+                <Upload className="size-4 transition-transform group-hover:-translate-y-0.5" aria-hidden /> {t('cta.drop')}
               </button>
               <button
                 type="button"
@@ -347,9 +331,9 @@ function PriceStrip() {
     { name: 'OpenCaptions', price: t('price.free'), mark: t('price.us'), us: true },
   ]
   return (
-    <div className="mt-8 grid max-w-xl grid-cols-3 overflow-hidden rounded-2xl border border-line text-[11px] sm:text-xs" data-testid="price-strip">
+    <div className="mt-8 grid max-w-xl grid-cols-3 gap-1.5 rounded-2xl border border-line bg-surface/60 p-1.5 text-[11px] backdrop-blur sm:text-xs" data-testid="price-strip">
       {rows.map((r) => (
-        <div key={r.name} className={cx('min-w-0 px-2.5 py-3 sm:px-3', r.us ? 'bg-sun text-ink' : 'bg-surface/60 text-muted')}>
+        <div key={r.name} className={cx('min-w-0 rounded-xl px-2.5 py-2.5 sm:px-3', r.us ? 'bg-sun text-ink shadow-[var(--shadow-glow)]' : 'text-muted')}>
           <div className={cx('font-semibold', r.us ? 'text-ink' : 'text-fg')}>{r.name}</div>
           <div className={cx('mt-0.5 font-display text-sm font-bold leading-tight sm:text-base', !r.us && 'line-through decoration-cut/70')}>{r.price}</div>
           <div className={cx('mt-0.5', r.us ? 'text-ink/80' : 'text-muted')}>{r.mark}</div>
@@ -370,28 +354,5 @@ function TrustRow() {
         </li>
       ))}
     </ul>
-  )
-}
-
-function HowItWorks() {
-  const t = useT()
-  const steps = [1, 2, 3] as const
-  return (
-    <section className="relative z-10 mx-auto max-w-7xl px-5 pb-24" aria-labelledby="how-title">
-      <SectionHeading id="how-title" kicker={t('how.kicker')} title={t('hero.howTitle')} />
-      <ol className="grid gap-4 sm:grid-cols-3">
-        {steps.map((n) => (
-          <li key={n} className="oc-lift relative flex gap-4 rounded-[var(--radius-card)] border border-line bg-surface p-5">
-            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-sun font-display text-base font-bold text-ink" aria-hidden>
-              {n}
-            </span>
-            <div>
-              <h3 className="font-semibold">{t(`hero.how.${n}`)}</h3>
-              <p className="mt-1 text-sm text-muted">{t(`hero.how.${n}.d`)}</p>
-            </div>
-          </li>
-        ))}
-      </ol>
-    </section>
   )
 }

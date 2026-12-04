@@ -39,10 +39,11 @@ export function PwaToast() {
     <div
       role="status"
       data-testid="pwa-toast"
-      // Top-right, under the header: never over the timeline or the export controls.
-      className={`fixed top-16 end-3 z-50 flex items-center gap-3 rounded-full border border-line bg-surface px-4 py-2 text-sm shadow-2xl animate-rise sm:end-4 ${state === 'offline' ? 'pointer-events-none' : ''}`}
+      // Phones: bottom-centre above the editor tab bar, so it never sits over the hero headline or the tabs.
+      // sm+: top-right under the header, clear of the timeline and export controls.
+      className={`fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-50 mx-auto flex w-fit max-w-[calc(100%-1.5rem)] items-center gap-3 rounded-full border border-line bg-surface px-4 py-2 text-sm shadow-2xl animate-rise sm:inset-x-auto sm:bottom-auto sm:top-16 sm:end-4 sm:mx-0 ${state === 'offline' ? 'pointer-events-none' : ''}`}
     >
-      <span className="size-2 rounded-full bg-emerald-500" />
+      <span className="size-2 rounded-full bg-ok" aria-hidden />
       {state === 'offline' ? t('pwa.offline') : t('pwa.update')}
       {state === 'update' && update && (
         <Button size="sm" variant="primary" onClick={update}>

@@ -239,7 +239,7 @@ A redesigned landing page with a live caption demo, plus a **dashboard** of your
 <td valign="top">
 
 ### 📱 Built for phones
-On a phone the editor gets a **bottom tab bar** and draggable **bottom sheets** for every panel (Styles | Overlays included), with the preview always visible. Light, dark or system theme.
+On a phone the editor gets a **bottom tab bar** and draggable **bottom sheets** for every panel (Styles | Overlays included), with the preview always visible. Seven themes: System, Dark, Light, Midnight (OLED), Sunset, Ocean and High contrast, all WCAG AA.
 
 </td>
 </tr>

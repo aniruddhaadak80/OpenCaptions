@@ -1,19 +1,12 @@
 import { useEffect, useId, useRef, useState, type ReactNode, type PointerEvent as RPointerEvent } from 'react'
-import { AudioLines, Captions, Crop, Film, Palette, Scissors, Sparkles, Type, X } from 'lucide-react'
+import { Captions, X } from 'lucide-react'
 import { useT, type MessageKey } from '../../i18n'
 import { cx } from '../../lib/cx'
 import { setUi, type UiState } from '../../state/store'
+import { PANEL_ICONS } from './panel-icons'
 
 type Panel = UiState['panel']
-const TABS: { id: Panel; icon: typeof Type }[] = [
-  { id: 'style', icon: Type },
-  { id: 'brand', icon: Palette },
-  { id: 'format', icon: Crop },
-  { id: 'cuts', icon: Scissors },
-  { id: 'ai', icon: Sparkles },
-  { id: 'audio', icon: AudioLines },
-  { id: 'broll', icon: Film },
-]
+const TABS = (Object.keys(PANEL_ICONS) as Panel[]).map((id) => ({ id, icon: PANEL_ICONS[id] }))
 
 type Snap = 'peek' | 'full'
 
@@ -175,7 +168,7 @@ function TabButton({
   active: boolean
   onClick: () => void
   label: string
-  icon: typeof Type
+  icon: (typeof PANEL_ICONS)[Panel]
   testId: string
   expanded?: boolean
 }) {

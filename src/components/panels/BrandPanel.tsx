@@ -287,7 +287,7 @@ export function BrandPanel() {
                     <span key={i} className="size-3.5 rounded-full border border-line" style={{ background: c ?? 'transparent' }} />
                   ))}
                 </span>
-                <button type="button" className="min-w-0 flex-1 truncate text-start text-sm font-medium hover:text-sun" onClick={() => applyKit(k)} title={t('brand.applyKit', { name: k.name })}>
+                <button type="button" className="min-w-0 flex-1 truncate text-start text-sm font-medium hover:text-brand" onClick={() => applyKit(k)} title={t('brand.applyKit', { name: k.name })}>
                   {k.name}
                 </button>
                 <button

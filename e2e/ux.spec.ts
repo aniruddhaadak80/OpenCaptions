@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import { skipTour } from './helpers'
+import { setThemeFromMenu, skipTour } from './helpers'
 
 /** UX v3: landing, command palette, project dashboard, themes, toasts, mobile bottom sheets. */
 
@@ -68,21 +68,22 @@ test.describe('landing', () => {
 })
 
 test.describe('themes', () => {
-  test('dark → light → system, persisted, and system follows the OS', async ({ page }) => {
+  test('dark → light → system from the theme menu, persisted, and system follows the OS', async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'dark' })
     await page.goto('./')
     const html = page.locator('html')
-    const toggle = page.getByTestId('theme-toggle')
+    const toggle = page.getByTestId('theme-toggle').first()
     await expect(html).toHaveClass(/dark/)
-    await toggle.click() // system → dark
-    await expect(toggle).toHaveAttribute('data-theme-pref', 'dark')
-    await toggle.click() // → light
-    await expect(toggle).toHaveAttribute('data-theme-pref', 'light')
+    await expect(toggle).toHaveAttribute('data-value', 'system')
+    await setThemeFromMenu(page, 'dark')
+    await expect(toggle).toHaveAttribute('data-value', 'dark')
+    await setThemeFromMenu(page, 'light')
+    await expect(toggle).toHaveAttribute('data-value', 'light')
     await expect(html).not.toHaveClass(/dark/)
     await page.reload()
     await expect(html).not.toHaveClass(/dark/)
-    await page.getByTestId('theme-toggle').click() // → system (OS is dark)
-    await expect(page.getByTestId('theme-toggle')).toHaveAttribute('data-theme-pref', 'system')
+    await setThemeFromMenu(page, 'system') // OS is dark
+    await expect(page.getByTestId('theme-toggle').first()).toHaveAttribute('data-value', 'system')
     await expect(html).toHaveClass(/dark/)
     await page.emulateMedia({ colorScheme: 'light' })
     await expect(html).not.toHaveClass(/dark/)

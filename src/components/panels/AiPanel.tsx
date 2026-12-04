@@ -93,7 +93,7 @@ export function AiPanel() {
     <div className="space-y-6" data-testid="ai-panel">
       <div className="rounded-2xl border border-line bg-raised p-4">
         <div className="flex items-center gap-2 text-sm font-semibold">
-          <Sparkles className="size-4 text-sun" /> {t('ai.title')}
+          <Sparkles className="size-4 text-brand" aria-hidden /> {t('ai.title')}
         </div>
         <p className="mt-1 text-xs text-muted">{t('ai.intro')}</p>
         <div className="mt-3">
@@ -110,7 +110,7 @@ export function AiPanel() {
 
       {job && (
         <div className="flex items-center gap-3 rounded-xl border border-line px-3 py-2 text-xs" role="status" data-testid="ai-progress">
-          <Loader2 className="size-4 animate-spin text-sun" />
+          <Loader2 className="size-4 animate-spin text-brand" aria-hidden />
           <span className="flex-1 text-muted">{stageLabel(t, job.progress)}</span>
           <button type="button" className="text-muted hover:text-fg" onClick={() => job.abort.abort()} aria-label={t('common.cancel')}>
             <X className="size-4" />
@@ -241,7 +241,7 @@ function ClipCard({ clip, index, busy, run }: { clip: Clip; index: number; busy:
   const meta = useAi((s) => s.metadata[clip.id])
   const name = useProject((p) => p.name)
   const [why, setWhy] = useState(false)
-  const tone = clip.score >= 75 ? 'bg-emerald-500/15 text-emerald-500' : clip.score >= 55 ? 'bg-sun/20 text-sun' : 'bg-raised text-muted'
+  const tone = clip.score >= 75 ? 'bg-ok/15 text-ok' : clip.score >= 55 ? 'bg-sun/20 text-fg' : 'bg-raised text-muted'
   return (
     <li className="rounded-2xl border border-line p-3" data-testid="ai-clip">
       <div className="flex items-start gap-3">

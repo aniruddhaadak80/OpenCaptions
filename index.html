@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" class="dark">
+<html lang="en" class="dark" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -95,10 +95,17 @@
       }
     </script>
     <script>
+      // Theme before first paint (no flash). Mirrors src/app/theme.ts: THEMES, DARK and THEME_COLOR.
       try {
-        const t = localStorage.getItem('oc:theme');
-        if (t === 'light' || ((!t || t === 'system') && matchMedia('(prefers-color-scheme: light)').matches)) document.documentElement.classList.remove('dark');
-      } catch {}
+        var p = localStorage.getItem('oc:theme');
+        var themes = { dark: '#0b0b12', light: '#fafaf7', midnight: '#000000', sunset: '#fff6ec', ocean: '#061420', contrast: '#000000' };
+        var t = p && Object.prototype.hasOwnProperty.call(themes, p) ? p : matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+        var r = document.documentElement;
+        r.dataset.theme = t;
+        r.classList.toggle('dark', t === 'dark' || t === 'midnight' || t === 'ocean' || t === 'contrast');
+        var metas = document.querySelectorAll('meta[name="theme-color"]');
+        for (var i = 0; i < metas.length; i++) metas[i].setAttribute('content', themes[t]);
+      } catch (e) {}
     </script>
   </head>
   <body>

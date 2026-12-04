@@ -3,6 +3,7 @@ import type { Word } from '../engine'
 import { DEFAULT_BRAND, type BrandKit, type CaptionStyle } from '../captions/types'
 import { buildPages, drawCaptions } from '../render/captions'
 import { drawBackdrop, reducedMotion, whenIdle } from './backdrop'
+import { ensureFont } from '../captions/fonts'
 
 function demoWords(text: string, start = 0.15, per = 0.42): Word[] {
   return text.split(' ').map((w, i) => ({ id: `d${i}`, text: w, start: start + i * per, end: start + i * per + per * 0.9 }))
@@ -86,6 +87,10 @@ export function DemoCanvas({
       if (visible && !drawn) {
         drawn = true
         render(start + total * 450)
+        // Caption fonts load on demand: redraw the still frame once this style's font is in.
+        void ensureFont(style.font.family, style.font.weight, text).then(() => {
+          if (!cancelled) render(start + total * 450)
+        })
       }
       if (!visible && unsub) {
         unsub()
@@ -102,7 +107,7 @@ export function DemoCanvas({
       io.disconnect()
       unsub?.()
     }
-  }, [pages, style, fullBrand, hue, total, paused])
+  }, [pages, style, fullBrand, hue, total, paused, text])
 
   // Render at 2× so small thumbnails keep crisp, evenly spaced glyphs (3× costs 2.25× the pixels for little gain).
   const dpr = 2

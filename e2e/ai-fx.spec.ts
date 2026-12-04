@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
 import { faceClip, longClip } from './ai-media'
-import { skipTour } from './helpers'
+import { setLanguage, skipTour } from './helpers'
 
 test.setTimeout(300_000)
 test.beforeEach(({ page }) => skipTour(page))
@@ -114,7 +114,7 @@ test('clips: translated reasons, virality breakdown, and batch export of the top
 
   // The same reasons in Bengali (language switch re-renders in place).
   const en = await page.getByTestId('ai-clip-reason').first().innerText()
-  await page.getByRole('combobox', { name: 'Language', exact: true }).selectOption('bn')
+  await setLanguage(page, 'bn')
   await expect(page.getByTestId('ai-clip-reason').first()).not.toHaveText(en)
   const bn = await page.getByTestId('ai-clip-reason').first().innerText()
   await expect(page.getByTestId('ai-virality').first()).toContainText('হুক')

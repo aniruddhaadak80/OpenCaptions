@@ -196,9 +196,12 @@ export function HeroDemo() {
   }, [words, styleIdx])
 
   return (
-    <div className="flex flex-col items-center" data-testid="hero-demo">
+    <div className="relative flex flex-col items-center" data-testid="hero-demo">
+      {/* Halo and orbit ring behind the phone (decorative). */}
+      <div aria-hidden className="oc-glow pointer-events-none absolute top-10 size-[420px] rounded-full bg-[conic-gradient(from_180deg,#facc15,#f97316,#ec4899,#8b5cf6,#facc15)] opacity-25 blur-[90px]" />
+      <div aria-hidden className="pointer-events-none absolute top-0 size-[460px] rounded-full border border-line [mask-image:linear-gradient(#000,transparent_80%)]" />
       <div className="relative w-[268px] rotate-[2deg] rounded-[46px] bg-[#0b0b12] p-3 shadow-[0_50px_120px_-30px_rgba(236,72,153,0.45),0_0_0_1px_rgba(255,255,255,0.08)] transition-transform duration-500 hover:rotate-0 sm:w-[320px]">
-        <div className="absolute left-1/2 top-5 z-10 h-6 w-24 -translate-x-1/2 rounded-full bg-black" />
+        <div className="absolute inset-x-0 top-5 z-10 mx-auto h-6 w-24 rounded-full bg-black" />
         <div className="overflow-hidden rounded-[36px]">
           <canvas
             ref={ref}
@@ -214,7 +217,7 @@ export function HeroDemo() {
           <span>♥ 48.2K</span>
         </div>
         <div
-          className="absolute -left-12 top-16 hidden rotate-[-8deg] animate-float rounded-2xl border border-line bg-surface/95 px-3 py-2 text-xs shadow-xl backdrop-blur sm:block"
+          className="absolute -start-12 top-16 hidden rotate-[-8deg] animate-float rounded-2xl border border-line bg-surface/95 px-3 py-2 text-xs shadow-xl backdrop-blur sm:block"
           style={{ ['--r' as string]: '-8deg' }}
           aria-hidden
         >
@@ -224,7 +227,7 @@ export function HeroDemo() {
           </div>
         </div>
         <div
-          className="absolute -right-10 bottom-28 hidden animate-float rounded-2xl border border-line bg-surface/95 px-3 py-2 text-xs shadow-xl backdrop-blur [animation-delay:1.2s] sm:block"
+          className="absolute -end-10 bottom-28 hidden animate-float rounded-2xl border border-line bg-surface/95 px-3 py-2 text-xs shadow-xl backdrop-blur [animation-delay:1.2s] sm:block"
           style={{ ['--r' as string]: '6deg' }}
           aria-hidden
         >

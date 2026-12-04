@@ -6,10 +6,11 @@
  * - OpusClip   https://www.opus.pro/pricing     Starter $15/mo (monthly only); Pro $29/mo or $14.50/mo yearly. Free plan: watermark, 60 credits.
  * - Captions   https://www.captions.ai/pricing  Max $29.99/mo (iOS prices). Free plan: 1 caption template.
  * - Descript   https://www.descript.com/pricing Hobbyist $16/mo billed yearly, $24 monthly. Free plan: 720p export with watermark.
+ * - CapCut     https://www.capcut.com/pricing   Pro $179.99/yr (= $15/mo) or $19.99 monthly. Free plan: basic tools, Pro features and premium templates locked.
  */
 export const PRICES_CHECKED = '2026-12-04'
 
-export type FreeTier = 'trial' | 'watermark' | 'oneTemplate' | 'watermark720'
+export type FreeTier = 'trial' | 'watermark' | 'oneTemplate' | 'watermark720' | 'proLocked'
 
 export interface Competitor {
   name: string
@@ -26,4 +27,5 @@ export const COMPETITORS: Competitor[] = [
   { name: 'OpusClip', url: 'https://www.opus.pro/pricing', from: '$15', free: 'watermark' },
   { name: 'Captions.ai', url: 'https://www.captions.ai/pricing', from: '$29.99', free: 'oneTemplate' },
   { name: 'Descript', url: 'https://www.descript.com/pricing', from: '$16', monthly: '$24', free: 'watermark720' },
+  { name: 'CapCut', url: 'https://www.capcut.com/pricing', from: '$15', monthly: '$19.99', free: 'proLocked' },
 ]
