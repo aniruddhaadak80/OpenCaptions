@@ -723,4 +723,13 @@ export const de: Messages = {
   'style.tagline.cinema': 'Weit gesperrte Serifenschrift für Kinomomente',
   'style.tagline.flip': 'Zeilen klappen auf, blaues Wort springt hervor',
   'style.tagline.drop': 'Seiten fallen herein, gesprochenes Wort in Rot',
+  'seo.updated': 'Aktualisiert {date}',
+  'seo.breadcrumb': 'Brotkrumennavigation',
+  'seo.guides': 'Anleitungen',
+  'seo.openApp': 'Editor öffnen',
+  'seo.sources': 'Quellen (öffentliche Preisseiten, USD), geprüft am {date}:',
+  'seo.related': 'Verwandte Anleitungen',
+  'seo.readIn': 'Diese Seite lesen auf',
+  'seo.steps': 'Schritte',
+  'seo.languageNav': 'Sprachen',
 }

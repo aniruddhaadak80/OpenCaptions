@@ -723,4 +723,13 @@ export const te: Messages = {
   'style.tagline.cinema': 'సినిమా క్షణాల కోసం విశాలమైన సెరిఫ్',
   'style.tagline.flip': 'వరుసలు తిరిగి తెరుచుకుంటాయి, నీలి పదం మెరుస్తుంది',
   'style.tagline.drop': 'పేజీలు దిగుతాయి, పలికిన పదం ఎరుపులో',
+  'seo.updated': 'నవీకరించబడింది {date}',
+  'seo.breadcrumb': 'నావిగేషన్ మార్గం',
+  'seo.guides': 'గైడ్\u200cలు',
+  'seo.openApp': 'ఎడిటర్\u200cను తెరవండి',
+  'seo.sources': 'మూలాలు (పబ్లిక్ ధర పేజీలు, USD), {date} న తనిఖీ చేయబడింది:',
+  'seo.related': 'సంబంధిత గైడ్\u200cలు',
+  'seo.readIn': 'ఈ పేజీని చదవండి',
+  'seo.steps': 'దశలు',
+  'seo.languageNav': 'భాషలు',
 }

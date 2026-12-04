@@ -723,4 +723,13 @@ export const id: Messages = {
   'style.tagline.cinema': 'Serif renggang untuk momen sinematik',
   'style.tagline.flip': 'Baris terbuka berputar, kata biru menonjol',
   'style.tagline.drop': 'Halaman jatuh masuk dengan kata yang diucapkan berwarna merah',
+  'seo.updated': 'Diperbarui {date}',
+  'seo.breadcrumb': 'Jejak navigasi',
+  'seo.guides': 'Panduan',
+  'seo.openApp': 'Buka editor',
+  'seo.sources': 'Sumber (halaman harga publik, USD), diperiksa {date}:',
+  'seo.related': 'Panduan terkait',
+  'seo.readIn': 'Baca halaman ini dalam',
+  'seo.steps': 'Langkah',
+  'seo.languageNav': 'Bahasa',
 }

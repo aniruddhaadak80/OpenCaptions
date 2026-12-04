@@ -723,4 +723,13 @@ export const ptBR: Messages = {
   'style.tagline.cinema': 'Serifa espaçada para momentos de cinema',
   'style.tagline.flip': 'As linhas giram e se abrem, palavra azul em destaque',
   'style.tagline.drop': 'As páginas caem com a palavra falada em vermelho',
+  'seo.updated': 'Atualizado {date}',
+  'seo.breadcrumb': 'Trilha de navegação',
+  'seo.guides': 'Guias',
+  'seo.openApp': 'Abrir o editor',
+  'seo.sources': 'Fontes (páginas públicas de preços, USD), consultadas em {date}:',
+  'seo.related': 'Guias relacionados',
+  'seo.readIn': 'Ler esta página em',
+  'seo.steps': 'Passos',
+  'seo.languageNav': 'Idiomas',
 }

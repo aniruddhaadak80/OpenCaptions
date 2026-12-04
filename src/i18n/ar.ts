@@ -723,4 +723,13 @@ export const ar: Messages = {
   'style.tagline.cinema': 'خط مذيّل متباعد للحظات السينمائية',
   'style.tagline.flip': 'الأسطر تنقلب مفتوحة والكلمة الزرقاء تبرز',
   'style.tagline.drop': 'الصفحات تسقط والكلمة المنطوقة بالأحمر',
+  'seo.updated': 'حُدّث {date}',
+  'seo.breadcrumb': 'مسار التنقل',
+  'seo.guides': 'الأدلة',
+  'seo.openApp': 'افتح المحرر',
+  'seo.sources': 'المصادر (صفحات الأسعار العامة، بالدولار)، تم التحقق في {date}:',
+  'seo.related': 'أدلة ذات صلة',
+  'seo.readIn': 'اقرأ هذه الصفحة بـ',
+  'seo.steps': 'الخطوات',
+  'seo.languageNav': 'اللغات',
 }

@@ -723,4 +723,13 @@ export const mr: Messages = {
   'style.tagline.cinema': 'चित्रपटातील क्षणांसाठी मोकळा सेरिफ',
   'style.tagline.flip': 'ओळी उलटून उघडतात, निळा शब्द उठून दिसतो',
   'style.tagline.drop': 'पाने खाली येतात, उच्चारलेला शब्द लाल',
+  'seo.updated': 'अद्यतनित {date}',
+  'seo.breadcrumb': 'नेव्हिगेशन मार्ग',
+  'seo.guides': 'मार्गदर्शक',
+  'seo.openApp': 'एडिटर उघडा',
+  'seo.sources': 'स्रोत (सार्वजनिक किंमत पृष्ठे, USD), {date} रोजी तपासले:',
+  'seo.related': 'संबंधित मार्गदर्शक',
+  'seo.readIn': 'हे पृष्ठ वाचा',
+  'seo.steps': 'पायऱ्या',
+  'seo.languageNav': 'भाषा',
 }

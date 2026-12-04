@@ -723,4 +723,13 @@ export const ja: Messages = {
   'style.tagline.cinema': '映画のワンシーンのための字間の広いセリフ体',
   'style.tagline.flip': '行が回転して開き、青い単語が際立つ',
   'style.tagline.drop': 'ページが落ちてきて、話している単語は赤',
+  'seo.updated': '更新日 {date}',
+  'seo.breadcrumb': 'パンくずリスト',
+  'seo.guides': 'ガイド',
+  'seo.openApp': 'エディターを開く',
+  'seo.sources': '出典（公開料金ページ、USD）、{date} 確認：',
+  'seo.related': '関連ガイド',
+  'seo.readIn': 'このページを読む言語',
+  'seo.steps': '手順',
+  'seo.languageNav': '言語',
 }

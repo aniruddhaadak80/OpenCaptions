@@ -723,4 +723,13 @@ export const gu: Messages = {
   'style.tagline.cinema': 'ફિલ્મી પળો માટે છૂટા-છૂટા સેરિફ',
   'style.tagline.flip': 'લીટીઓ ફરીને ખૂલે છે, વાદળી શબ્દ ઊપસે છે',
   'style.tagline.drop': 'પાનાં નીચે આવે છે, બોલાયેલો શબ્દ લાલ',
+  'seo.updated': 'અપડેટ {date}',
+  'seo.breadcrumb': 'નેવિગેશન માર્ગ',
+  'seo.guides': 'માર્ગદર્શિકાઓ',
+  'seo.openApp': 'એડિટર ખોલો',
+  'seo.sources': 'સ્ત્રોતો (જાહેર ભાવ પૃષ્ઠો, USD), {date} ના રોજ ચકાસ્યા:',
+  'seo.related': 'સંબંધિત માર્ગદર્શિકાઓ',
+  'seo.readIn': 'આ પૃષ્ઠ વાંચો',
+  'seo.steps': 'પગલાં',
+  'seo.languageNav': 'ભાષાઓ',
 }

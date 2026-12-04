@@ -723,4 +723,13 @@ export const ur: Messages = {
   'style.tagline.cinema': 'فلمی لمحوں کے لیے کشادہ سیرف',
   'style.tagline.flip': 'سطریں پلٹ کر کھلتی ہیں، نیلا لفظ نمایاں',
   'style.tagline.drop': 'صفحے گرتے ہیں، بولا گیا لفظ سرخ',
+  'seo.updated': 'اپ ڈیٹ {date}',
+  'seo.breadcrumb': 'نیویگیشن راستہ',
+  'seo.guides': 'رہنما',
+  'seo.openApp': 'ایڈیٹر کھولیں',
+  'seo.sources': 'ذرائع (عوامی قیمتوں کے صفحات، USD)، جانچ کی تاریخ {date}:',
+  'seo.related': 'متعلقہ رہنما',
+  'seo.readIn': 'یہ صفحہ پڑھیں',
+  'seo.steps': 'مراحل',
+  'seo.languageNav': 'زبانیں',
 }

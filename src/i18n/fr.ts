@@ -723,4 +723,13 @@ export const fr: Messages = {
   'style.tagline.cinema': 'Serif espacé pour les moments cinéma',
   'style.tagline.flip': 'Les lignes s’ouvrent en pivotant, le mot bleu ressort',
   'style.tagline.drop': 'Les pages tombent avec le mot prononcé en rouge',
+  'seo.updated': 'Mis à jour {date}',
+  'seo.breadcrumb': 'Fil d’Ariane',
+  'seo.guides': 'Guides',
+  'seo.openApp': 'Ouvrir l’éditeur',
+  'seo.sources': 'Sources (pages de tarifs publiques, USD), consultées le {date} :',
+  'seo.related': 'Guides associés',
+  'seo.readIn': 'Lire cette page en',
+  'seo.steps': 'Étapes',
+  'seo.languageNav': 'Langues',
 }
