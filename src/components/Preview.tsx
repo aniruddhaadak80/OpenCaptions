@@ -29,6 +29,9 @@ import { ensureCaptionScripts } from '../captions/script-fonts'
 import { audioEffect, censorRanges } from '../censor'
 import { facesAt } from '../app/auto-place'
 import { SafeZoneControls } from './SafeZoneControls'
+import { drawAiLabel } from '../dub/label'
+import { AI_DUB_LABEL, dubActive, dubOf } from '../dub/settings'
+import { SystemVoicePreview } from '../dub/system-voice'
 
 /**
  * Live preview: the <video> plays hidden, and every animation frame is composed onto a
@@ -53,6 +56,7 @@ export function Preview({ skipCuts }: { skipCuts: boolean }) {
   const brollFrames = useRef<PreviewBroll | null>(null)
   const censor = useRef<CensorPreview | null>(null)
   const brollState = useProject((p) => p.broll)
+  const dubOn = useProject((p) => !!p.dub && dubActive(dubOf(p)))
   useEffect(() => {
     brollFrames.current?.prune(new Set(resolveBroll(brollState).assets.map((a) => a.id)))
   }, [brollState])
@@ -139,6 +143,7 @@ export function Preview({ skipCuts }: { skipCuts: boolean }) {
   // Pro audio (noise removal, loudness, music bed) through WebAudio, synced to the video.
   const mix = usePreviewMix()
   const pro = useRef<AudioProPreview | null>(null)
+  const systemVoice = useRef<SystemVoicePreview | null>(null)
   useEffect(() => {
     if (mix) pro.current ??= new AudioProPreview()
     pro.current?.set(mix)
@@ -148,6 +153,7 @@ export function Preview({ skipCuts }: { skipCuts: boolean }) {
       // The <video> unmounts with the preview, so its volume needs no restoring.
       pro.current?.dispose(null)
       pro.current = null
+      systemVoice.current?.stop()
     },
     [],
   )
@@ -174,6 +180,15 @@ export function Preview({ skipCuts }: { skipCuts: boolean }) {
           // Censored spans also silence the processed voice that WebAudio plays.
           pro.current.gate = !!censor.current?.effect && censor.current.ranges.some((r) => time >= r.start && time < r.end)
           pro.current.tick(time, v)
+        }
+        const dub = p.dub ? dubOf(p) : null
+        const dubbing = !!dub && dubActive(dub) && !getAudioStatus().bypass
+        if (dub && dubbing && dub.engine === 'system') {
+          systemVoice.current ??= new SystemVoicePreview()
+          systemVoice.current.tick(time, !!v && !v.paused, dub.segments, dub.target, dub.voice)
+        } else if (systemVoice.current) {
+          systemVoice.current.stop()
+          systemVoice.current = null
         }
         const e = editRef.current
         const broll = resolveBroll(p.broll)
@@ -208,6 +223,8 @@ export function Preview({ skipCuts }: { skipCuts: boolean }) {
             settled: !v || v.paused,
           })
         }
+        // Always-on disclosure while an AI dub plays (also burned into dubbed exports).
+        if (dubbing) drawAiLabel(ctx, AI_DUB_LABEL, W, H)
         if (p.brand.showSafeZone && H > W) drawSafeGuides(ctx, p.brand.safeZone, W, H, { faces: facesAt(p, fxRef.current.plan, time, W, H) })
         // Editor-only: B-roll placeholders and the selected picture-in-picture handles (never exported).
         if (broll.clips.length) drawBrollGuides(ctx, { broll, time, width: W, height: H, selectedId: uiStore.get().brollId, label: brollLabel.current })
@@ -378,6 +395,11 @@ export function Preview({ skipCuts }: { skipCuts: boolean }) {
           className="block size-full touch-none"
           style={{ cursor: dragging === 'broll-resize' ? 'nwse-resize' : dragging === 'caption' || dragging === 'sticker' || dragging === 'broll-move' ? 'move' : dragging ? 'grabbing' : 'grab' }}
         />
+        {dubOn && (
+          <span className="sr-only" data-testid="preview-dub-label">
+            {t('dub.label')}
+          </span>
+        )}
         {dropping && (
           <div className="pointer-events-none absolute inset-2 grid place-items-center rounded-2xl border-2 border-dashed border-sun bg-black/40 text-sm font-medium text-white" data-testid="broll-drop">
             {t('broll.dropHere')}

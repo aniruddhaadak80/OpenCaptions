@@ -31,6 +31,7 @@ import {
   Upload,
   Wand2,
   WandSparkles,
+  Mic2,
 } from 'lucide-react'
 import { closeProject, openSample, openStored } from '../app/actions'
 import { MOD, score, setPaletteOpen, usePaletteOpen } from '../app/palette'
@@ -316,6 +317,14 @@ export function CommandPalette() {
           icon: ScanFace,
           keywords: 'auto place position captions safe zone face hook title move',
           run: () => autoPlaceWithToast(t),
+        },
+        {
+          id: 'dub',
+          label: t('palette.dub'),
+          group: g.actions,
+          icon: Mic2,
+          keywords: 'dub dubbing voice over voiceover translate speech tts hindi bengali ai voice',
+          run: () => openPanel('dub'),
         },
         { id: 'shortcuts', label: t('nav.shortcuts'), group: g.nav, icon: Keyboard, keys: ['?'], run: () => setUi({ dialog: 'shortcuts' }) },
         { id: 'home', label: t('palette.home'), group: g.nav, icon: ArrowLeft, keywords: 'projects dashboard close', run: closeProject },

@@ -1,4 +1,4 @@
-import { AudioLines, Crop, Film, Palette, Scissors, Sparkles, Type } from 'lucide-react'
+import { AudioLines, Crop, Film, Mic2, Palette, Scissors, Sparkles, Type } from 'lucide-react'
 import type { UiState } from '../../state/store'
 
 /** One icon per design panel, shared by the desktop tab strip and the phone tab bar. */
@@ -10,4 +10,5 @@ export const PANEL_ICONS: Record<UiState['panel'], typeof Type> = {
   ai: Sparkles,
   audio: AudioLines,
   broll: Film,
+  dub: Mic2,
 }

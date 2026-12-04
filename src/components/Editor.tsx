@@ -34,6 +34,7 @@ import { AudioPanel } from '../audio/ui/AudioPanel'
 import { FormatPanel } from './panels/FormatPanel'
 import { StylePanel } from './panels/StylePanel'
 import { BrollPanel } from './panels/BrollPanel'
+import { DubPanel } from '../dub/ui/DubPanel'
 import { Preview } from './Preview'
 import { ShortcutsDialog } from './ShortcutsDialog'
 import { Timeline } from './Timeline'
@@ -50,7 +51,7 @@ import { Button, IconButton } from './ui'
 import { cx } from '../lib/cx'
 
 type Panel = UiState['panel']
-const PANELS: Panel[] = ['style', 'brand', 'format', 'cuts', 'ai', 'audio', 'broll']
+const PANELS: Panel[] = ['style', 'brand', 'format', 'cuts', 'ai', 'audio', 'broll', 'dub']
 
 export function Editor() {
   const t = useT()
@@ -77,6 +78,8 @@ export function Editor() {
       <AudioPanel />
     ) : p === 'broll' ? (
       <BrollPanel />
+    ) : p === 'dub' ? (
+      <DubPanel />
     ) : (
       <AiPanel />
     )

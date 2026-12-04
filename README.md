@@ -283,6 +283,16 @@ Toggle **TikTok, Reels, Shorts** or an all-platforms box over the preview (never
 
 </td>
 </tr>
+<tr>
+<td valign="top">
+
+### 🗣️ AI dubbing
+**Free, on-device voice dubbing**: your transcript is translated (Chrome's built-in translator or an on-device model), spoken by an AI voice (Kokoro, Apache-2.0, English and Hindi; opt-in MMS-TTS for Bengali and more), fitted to where each line was said, with your original voice ducked underneath and the captions following the dub. Always labelled **"AI dubbed"**.
+
+</td>
+<td></td>
+<td></td>
+</tr>
 </table>
 
 <p align="center"><img src="docs/assets/divider.svg" width="100%" alt=""/></p>
@@ -307,7 +317,7 @@ Toggle **TikTok, Reels, Shorts** or an all-platforms box over the preview (never
 | 15 UI languages incl. Bengali, Hindi, Tamil, Arabic (RTL) | 🟢 Yes | – | – | – | – |
 | Open source, self-hostable | 🟢 MIT | No | No | No | No |
 
-<sub>US list prices read on the vendors' own pricing pages on 2026-12-04: <a href="https://www.submagic.co/pricing">submagic.co/pricing</a>, <a href="https://www.opus.pro/pricing">opus.pro/pricing</a>, <a href="https://www.descript.com/pricing">descript.com/pricing</a>, <a href="https://www.captions.ai/pricing">captions.ai/pricing</a> (Captions' page lists its Max plan as iOS-only). Vendors change plans and A/B-test prices, and prices in your country may differ; check their sites before you decide. Paid tools also do things OpenCaptions doesn't yet (voice dubbing, eye-contact fix, stock B-roll libraries, team workspaces). If you need those, they're worth the money. If you need great captions on your own clips, you don't need a subscription.</sub>
+<sub>US list prices read on the vendors' own pricing pages on 2026-12-04: <a href="https://www.submagic.co/pricing">submagic.co/pricing</a>, <a href="https://www.opus.pro/pricing">opus.pro/pricing</a>, <a href="https://www.descript.com/pricing">descript.com/pricing</a>, <a href="https://www.captions.ai/pricing">captions.ai/pricing</a> (Captions' page lists its Max plan as iOS-only). Vendors change plans and A/B-test prices, and prices in your country may differ; check their sites before you decide. Paid tools also do things OpenCaptions doesn't yet (lip-synced dubbing and voice cloning, eye-contact fix, stock B-roll libraries, team workspaces). If you need those, they're worth the money. If you need great captions on your own clips, you don't need a subscription.</sub>
 
 <p align="center"><img src="docs/assets/divider.svg" width="100%" alt=""/></p>
 
@@ -384,6 +394,16 @@ Whisper covers **90+ languages** (English, Hindi, Bengali, Spanish, Portuguese, 
 Models are the `onnx-community/whisper-*_timestamped` checkpoints, which include the cross-attention outputs needed for accurate word-level timing. The optional Hinglish model is [Oriserve/Whisper-Hindi2Hinglish-Swift](https://huggingface.co/Oriserve/Whisper-Hindi2Hinglish-Swift) (Apache-2.0), converted to ONNX with word timestamps as [di12355/whisper-hinglish-swift-onnx](https://huggingface.co/di12355/whisper-hinglish-swift-onnx).
 
 **Roman script (Hinglish / Banglish):** any Bengali or Hindi transcript can be shown in Roman letters from the Style panel. The built-in transliterator runs instantly; *Smarter spelling (AI)* downloads [IndicXlit](https://github.com/AI4Bharat/IndicXlit) (AI4Bharat, MIT, int8 ONNX by [wasi-master](https://huggingface.co/wasi-master/indicxlit-onnx), ~13 MB) once. Your own spellings ("kyaa", "valo") are kept on your device and win everywhere.
+
+**AI dubbing voices** download only when you press *Generate dub*, and are cached:
+
+| Voice model | Languages | Download (approx.) | Licence |
+|---|---|:-:|---|
+| [Kokoro-82M](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX) (q8) | English, Hindi | ~92 MB | Apache-2.0: fine for commercial videos |
+| [MMS-TTS](https://huggingface.co/facebook/mms-tts) (Meta, VITS) | Bengali, Hindi, Tamil, Telugu, Marathi, Spanish, French, German, Portuguese, English | ~38 to 115 MB | **CC-BY-NC 4.0: non-commercial only**, opt-in behind a licence notice |
+| Your browser's system voices | Whatever your device has | none | Preview only (can't be saved into the video) |
+
+Phonemes for Kokoro come from [phonemize](https://github.com/hans00/phonemize) (MIT, English) and our own Devanagari rules (Hindi); no espeak-ng (GPL) is used.
 
 ## 🖥️ Browser support
 
@@ -645,7 +665,7 @@ Yes, on-device. Open the <b>AI</b> panel and run <b>AI Clips</b>: it scores 15�
 
 ## 🙏 Credits
 
-[OpenAI Whisper](https://github.com/openai/whisper) · [Transformers.js](https://huggingface.co/docs/transformers.js) · [ONNX Runtime Web](https://onnxruntime.ai) · [ffmpeg.wasm](https://ffmpegwasm.netlify.app) · [Mediabunny](https://mediabunny.dev) · [MediaPipe](https://ai.google.dev/edge/mediapipe) · [Vite](https://vite.dev) · [React](https://react.dev) · [Tailwind CSS](https://tailwindcss.com).
+[OpenAI Whisper](https://github.com/openai/whisper) · [Transformers.js](https://huggingface.co/docs/transformers.js) · [ONNX Runtime Web](https://onnxruntime.ai) · [ffmpeg.wasm](https://ffmpegwasm.netlify.app) · [Mediabunny](https://mediabunny.dev) · [MediaPipe](https://ai.google.dev/edge/mediapipe) · [Vite](https://vite.dev) · [React](https://react.dev) · [Tailwind CSS](https://tailwindcss.com) · [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) · [MMS-TTS](https://huggingface.co/facebook/mms-tts) · [phonemize](https://github.com/hans00/phonemize).
 
 ## 📚 Citing
 
