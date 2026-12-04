@@ -73,11 +73,11 @@ All tools return JSON text (and `structuredContent`). Failures come back as tool
 
 | Tool | Arguments | Result |
 | --- | --- | --- |
-| `transcribe` | `input`, `model?` (tiny/base/small), `language?`, `output?` | Saves an OpenCaptions JSON transcript (default `<input>.transcript.json`); returns its path, language, duration, word and filler counts, and the text |
+| `transcribe` | `input`, `model?` (tiny/base/small/hinglish), `language?`, `roman?`, `output?` | Saves an OpenCaptions JSON transcript (default `<input>.transcript.json`); returns its path, language, duration, word and filler counts, and the text |
 | `list_styles` | `query?`, `category?` | Style ids, names, taglines, fonts, animations, tags |
-| `caption_video` | `input`, `output?`, `transcript?`, `style?`, `aspect?` (original/9:16/1:1/4:5/16:9), `fit?` (fill/blur), `resolution?`, `position_y?`, `cut_silences?`, `cut_fillers?`, `cut_bad_takes?`, `model?`, `language?` | Renders an MP4 with animated captions burned in (default `<input>.captioned.mp4`) |
+| `caption_video` | `input`, `output?`, `transcript?`, `style?`, `aspect?` (original/9:16/1:1/4:5/16:9), `fit?` (fill/blur), `resolution?`, `position_y?`, `cut_silences?`, `cut_fillers?`, `cut_bad_takes?`, `model?`, `language?`, `roman?` | Renders an MP4 with animated captions burned in (default `<input>.captioned.mp4`) |
 | `cut_silences` | `input`, `output?`, `transcript?`, `silences?`, `fillers?`, `bad_takes?` (all default true), `min_gap_sec?`, `pad_sec?`, `dry_run?` | The cut plan (stats, kept ranges, bad takes with text) and, unless `dry_run`, the trimmed media plus a re-timed transcript |
-| `export_subtitles` | `format` (srt/vtt/ass/json), `transcript?` or `input?`, `output?`, `style?`, `word_timestamps?`, `cut_*?` | The subtitle file content, also written to `output` when given |
+| `export_subtitles` | `format` (srt/vtt/ass/json), `transcript?` or `input?`, `output?`, `style?`, `word_timestamps?`, `cut_*?`, `roman?` | The subtitle file content, also written to `output` when given |
 | `find_clips` | `transcript?` or `input?`, `min_sec?`, `max_sec?`, `max_clips?` | Ranked clips with start/end, score, hook line and reason |
 
 Whisper is loaded once per model and kept for the life of the server, so repeated calls are fast.

@@ -15,6 +15,10 @@ export function TranscribeDialog() {
   const [model, setModel] = useState<ModelSize>('base')
   const [language, setLanguage] = useState('')
   const [autoCut, setAutoCut] = useState(true)
+  // Hinglish: a Hindi fine-tune that writes Roman letters (only for Hindi / auto-detect).
+  const [hinglish, setHinglish] = useState(false)
+  const hinglishOn = hinglish && (language === '' || language === 'hi')
+  const effective: ModelSize = hinglishOn ? 'hinglish' : model
   const [progress, setProgress] = useState<EngineProgress | null>(null)
   const [error, setError] = useState<string | null>(null)
   const abort = useRef<AbortController | null>(null)
@@ -32,7 +36,7 @@ export function TranscribeDialog() {
     abort.current = new AbortController()
     setProgress({ stage: 'download', progress: 0 })
     try {
-      await runTranscription({ model, language, autoCut }, setProgress, abort.current.signal)
+      await runTranscription({ model: effective, language: hinglishOn ? 'hi' : language, autoCut }, setProgress, abort.current.signal)
       setProgress(null)
       setUi({ dialog: null })
     } catch (e) {
@@ -44,7 +48,7 @@ export function TranscribeDialog() {
     }
   }
 
-  const size = MODEL_SIZE_MB[model][hasWebGpu ? 'webgpu' : 'wasm']
+  const size = MODEL_SIZE_MB[effective][hasWebGpu ? 'webgpu' : 'wasm']
   const stageKey = `transcribe.stage.${progress?.stage ?? 'load'}` as MessageKey
 
   return (
@@ -82,7 +86,9 @@ export function TranscribeDialog() {
                 title: t(`transcribe.model.${m}` as MessageKey),
               }))}
             />
-            <p className="mt-2 text-xs text-muted">{t(`transcribe.model.${model}` as MessageKey)} · {t('transcribe.firstRun', { size })}</p>
+            <p className="mt-2 text-xs text-muted">
+              {hinglishOn ? t('transcribe.model.hinglish') : t(`transcribe.model.${model}` as MessageKey)} · {t('transcribe.firstRun', { size })}
+            </p>
           </section>
           <section>
             <SectionLabel>{t('transcribe.language')}</SectionLabel>
@@ -100,6 +106,11 @@ export function TranscribeDialog() {
               ))}
             </select>
           </section>
+          {(language === '' || language === 'hi') && (
+            <div data-testid="transcribe-hinglish">
+              <Toggle label={t('transcribe.hinglish')} hint={t('transcribe.hinglish.hint')} checked={hinglish} onChange={setHinglish} />
+            </div>
+          )}
           <Toggle label={t('transcribe.autocut')} checked={autoCut} onChange={setAutoCut} />
           <p className="flex items-center gap-2 text-xs text-muted">
             <Cpu className="size-3.5" aria-hidden /> {t('transcribe.device')} {hasWebGpu ? '· WebGPU ✓' : '· WASM'}

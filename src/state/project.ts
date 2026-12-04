@@ -7,6 +7,7 @@ import { DEFAULT_BRAND, type BrandKit, type WordMeta } from '../captions/types'
 import type { Overlays } from '../captions/overlays'
 import type { Broll } from '../broll/types'
 import type { CensorSettings } from '../censor'
+import type { ScriptSettings } from '../translit'
 import { DEFAULT_REFRAME, type Reframe } from '../render/frame'
 import type { EditorWord } from '../timeline/edit'
 
@@ -53,6 +54,8 @@ export interface Project {
   broll?: Broll
   /** Auto profanity censor (Cuts panel), with per-word overrides. */
   censor?: CensorSettings
+  /** Caption script: native (Bengali / Devanagari) or Roman (Banglish / Hinglish), Style panel. */
+  captionScript?: ScriptSettings
 }
 
 export const DEFAULT_CUTS: CutSettings = { silences: true, fillers: true, minGapSec: 0.5, padSec: 0.1 }

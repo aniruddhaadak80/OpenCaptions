@@ -20,6 +20,8 @@ import { withSfx } from '../sfx/apply'
 import { denoisedSource, finishMix, mediaKey } from '../audio/apply'
 import { audioOf } from '../audio/settings'
 import { keptDuration } from '../engine/cutlist'
+import { applyScript, applyScriptToCues, scriptSettingsOf } from '../translit'
+import { getDict } from '../translit/dictionary'
 import { applyCensorAudio, audioEffect, censoredIds, censorOf, censorRanges, maskCaptionWords } from '../censor'
 import { resolveBroll, type Broll } from '../broll/types'
 import { assetBlobsFor } from '../broll/assets'
@@ -27,10 +29,19 @@ import { assetBlobsFor } from '../broll/assets'
 export type { ExportProgress, ExportProgressFn, ExportFormat, EncoderId } from './types'
 export { DEFAULT_EXPORT, DEFAULT_QUALITY, EXPORT_PRESETS, applyPreset, type ExportOptions, type ExportPreset, type ExportPresetId } from './presets'
 
-/** Caption words of the edit, with censored words masked when the censor asks for asterisks. */
-export function censoredCaptionWords(p: Pick<Project, 'words' | 'censor'>, removed: Parameters<typeof captionWords>[1]) {
+/**
+ * Caption words of the edit in the chosen script (native or Roman), with censored words
+ * masked when the censor asks for asterisks.
+ */
+export function censoredCaptionWords(p: Pick<Project, 'words' | 'censor'> & Partial<Pick<Project, 'captionScript' | 'language'>>, removed: Parameters<typeof captionWords>[1]) {
   const cs = censorOf(p)
-  return maskCaptionWords(captionWords(p.words, removed), censoredIds(p.words, cs), cs.mode)
+  const shown = applyScript(captionWords(p.words, removed), { settings: scriptSettingsOf(p), userDict: getDict(), language: p.language })
+  return maskCaptionWords(shown, censoredIds(p.words, cs), cs.mode)
+}
+
+/** Bilingual second line in the chosen script. */
+export function scriptedSubtitles(p: Pick<Project, 'subtitles'> & Partial<Pick<Project, 'captionScript' | 'language'>>) {
+  return applyScriptToCues(p.subtitles, { settings: scriptSettingsOf(p), userDict: getDict(), language: p.language })
 }
 
 /** B-roll clips that have media (placeholders are editor-only and never exported). */
@@ -74,7 +85,7 @@ export function buildPlan(p: Project, opts: ExportOptions): RenderPlan {
     language: p.language ?? undefined,
     captions: format === 'webm-overlay' ? true : opts.captions,
     transparent: format === 'webm-overlay',
-    subtitles: p.subtitles,
+    subtitles: scriptedSubtitles(p),
     overlays: hasOverlays(p.overlays) ? resolveOverlays(p.overlays) : undefined,
     fx: format === 'webm-overlay' ? undefined : fx,
     broll: format === 'webm-overlay' ? undefined : planBroll(p),

@@ -10,6 +10,7 @@ import { Segmented } from '../ui'
 import { OverlaysPanel } from './OverlaysPanel'
 import { useStyleTab } from './style-tab'
 import { cx } from '../../lib/cx'
+import { RomanSection } from '../../translit/RomanSection'
 
 const THUMB_BRAND = { positionY: 0.4, scale: 1.35 }
 const HUES = [260, 20, 200, 300, 160, 330, 280, 30, 120, 350, 50, 0, 90, 140]
@@ -30,7 +31,14 @@ export function StylePanel() {
           { value: 'overlays', label: t('styles.tab.overlays') },
         ]}
       />
-      {tab === 'styles' ? <StyleGallery /> : <OverlaysPanel />}
+      {tab === 'styles' ? (
+        <>
+          <RomanSection />
+          <StyleGallery />
+        </>
+      ) : (
+        <OverlaysPanel />
+      )}
     </div>
   )
 }

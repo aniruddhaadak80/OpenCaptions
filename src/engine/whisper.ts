@@ -3,7 +3,7 @@
  * by Node integration tests. Never import this from main-thread code: it pulls in onnxruntime.
  */
 import { env, pipeline, Tensor } from '@huggingface/transformers'
-import { dtypeFor, MODEL_IDS } from './models'
+import { dtypeFor, isHinglishModel, MODEL_IDS, MODEL_REVISIONS, WASM_ONLY } from './models'
 import type { Device, ModelSize, ProgressCallback, Word } from './types'
 
 /** Structural type of the bits of the ASR pipeline we use (keeps us off library-internal types). */
@@ -51,9 +51,11 @@ function progressAdapter(onProgress?: ProgressCallback) {
 }
 
 async function build(model: ModelSize, device: Device | 'cpu', onProgress?: ProgressCallback): Promise<AsrPipeline> {
+  const revision = MODEL_REVISIONS[model]
   const asr = await pipeline('automatic-speech-recognition', MODEL_IDS[model], {
     device,
-    dtype: dtypeFor(device === 'webgpu' ? 'webgpu' : 'wasm') as never,
+    ...(revision ? { revision } : {}),
+    dtype: dtypeFor(device === 'webgpu' ? 'webgpu' : 'wasm', model) as never,
     progress_callback: progressAdapter(onProgress) as never,
   })
   return asr as unknown as AsrPipeline
@@ -69,7 +71,7 @@ export async function createWhisper(
   onProgress?: ProgressCallback,
 ): Promise<WhisperHandle> {
   let target: Device | 'cpu' = device
-  if (target === 'webgpu' && !(await hasWebGPU())) target = 'wasm'
+  if (target === 'webgpu' && (WASM_ONLY.has(model) || !(await hasWebGPU()))) target = 'wasm'
   try {
     return { asr: await build(model, target, onProgress), model, device: target }
   } catch (err) {
@@ -81,6 +83,8 @@ export async function createWhisper(
 
 /** Detect the spoken language from (up to) the first 30 s of 16 kHz audio. */
 export async function detectLanguage(h: WhisperHandle, audio: Float32Array): Promise<{ language: string; probability: number }> {
+  // The Hinglish fine-tune always writes Roman Hindi; its language head isn't meaningful.
+  if (isHinglishModel(h.model)) return { language: 'hi', probability: 1 }
   const cfg = h.asr.model.generation_config
   const langIds = cfg.lang_to_id
   if (!langIds) return { language: 'en', probability: 1 } // English-only checkpoint
@@ -119,7 +123,8 @@ export async function transcribeWindow(
   const winDur = audio.length / 16000
   const result = await h.asr(audio, {
     return_timestamps: 'word',
-    language: opts.language,
+    // The Hinglish model is prompted with the English token (it writes Roman script).
+    language: isHinglishModel(h.model) ? 'en' : opts.language,
     task: 'transcribe',
   })
   const words: Word[] = []
@@ -135,7 +140,9 @@ export async function transcribeWindow(
       continue
     }
     const s = Math.min(winDur, Math.max(prevEnd, c.timestamp[0] ?? prevEnd))
-    const e = Math.min(winDur, Math.max(s, c.timestamp[1] ?? winDur))
+    // A final chunk can come back with end 0 (before its start): give it a short span instead.
+    const rawEnd = c.timestamp[1]
+    const e = Math.min(winDur, Math.max(s, rawEnd == null ? winDur : rawEnd >= s ? rawEnd : s + 0.4))
     prevEnd = s
     words.push({
       id: `${opts.idPrefix ?? 'w'}${words.length}`,
