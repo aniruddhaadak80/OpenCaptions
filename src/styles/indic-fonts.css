@@ -1,0 +1,85 @@
+/*
+ * Bengali and Devanagari faces for the interface, the timeline and the caption renderer.
+ *
+ * Self-hosted from @fontsource (Noto Sans Bengali / Noto Sans Devanagari, SIL OFL 1.1), script
+ * subset only. Each face carries the subset's unicode-range, so the browser downloads it only
+ * when Bengali or Devanagari text is actually on screen: English pages never fetch it, and it
+ * never competes with the LCP text. font-display: swap keeps text visible while it loads.
+ * Canvas text (timeline chips, captions) does not trigger downloads on its own; see
+ * src/lib/script-fonts.ts, which loads these faces when the text needs them.
+ *
+ * Every font stack in the app (sans, display, mono, canvas) lists these families after its
+ * Latin face, so a missing system font never shows tofu boxes.
+ */
+
+@font-face {
+  font-family: 'Noto Sans Bengali';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url('@fontsource/noto-sans-bengali/files/noto-sans-bengali-bengali-400-normal.woff2') format('woff2'), url('@fontsource/noto-sans-bengali/files/noto-sans-bengali-bengali-400-normal.woff') format('woff');
+  unicode-range: U+0951-0952,U+0964-0965,U+0980-09FE,U+1CD0,U+1CD2,U+1CD5-1CD6,U+1CD8,U+1CE1,U+1CEA,U+1CED,U+1CF2,U+1CF5-1CF7,U+200C-200D,U+20B9,U+25CC,U+A8F1;
+}
+
+@font-face {
+  font-family: 'Noto Sans Bengali';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 500;
+  src: url('@fontsource/noto-sans-bengali/files/noto-sans-bengali-bengali-500-normal.woff2') format('woff2'), url('@fontsource/noto-sans-bengali/files/noto-sans-bengali-bengali-500-normal.woff') format('woff');
+  unicode-range: U+0951-0952,U+0964-0965,U+0980-09FE,U+1CD0,U+1CD2,U+1CD5-1CD6,U+1CD8,U+1CE1,U+1CEA,U+1CED,U+1CF2,U+1CF5-1CF7,U+200C-200D,U+20B9,U+25CC,U+A8F1;
+}
+
+@font-face {
+  font-family: 'Noto Sans Bengali';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url('@fontsource/noto-sans-bengali/files/noto-sans-bengali-bengali-600-normal.woff2') format('woff2'), url('@fontsource/noto-sans-bengali/files/noto-sans-bengali-bengali-600-normal.woff') format('woff');
+  unicode-range: U+0951-0952,U+0964-0965,U+0980-09FE,U+1CD0,U+1CD2,U+1CD5-1CD6,U+1CD8,U+1CE1,U+1CEA,U+1CED,U+1CF2,U+1CF5-1CF7,U+200C-200D,U+20B9,U+25CC,U+A8F1;
+}
+
+@font-face {
+  font-family: 'Noto Sans Bengali';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700;
+  src: url('@fontsource/noto-sans-bengali/files/noto-sans-bengali-bengali-700-normal.woff2') format('woff2'), url('@fontsource/noto-sans-bengali/files/noto-sans-bengali-bengali-700-normal.woff') format('woff');
+  unicode-range: U+0951-0952,U+0964-0965,U+0980-09FE,U+1CD0,U+1CD2,U+1CD5-1CD6,U+1CD8,U+1CE1,U+1CEA,U+1CED,U+1CF2,U+1CF5-1CF7,U+200C-200D,U+20B9,U+25CC,U+A8F1;
+}
+
+@font-face {
+  font-family: 'Noto Sans Devanagari';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url('@fontsource/noto-sans-devanagari/files/noto-sans-devanagari-devanagari-400-normal.woff2') format('woff2'), url('@fontsource/noto-sans-devanagari/files/noto-sans-devanagari-devanagari-400-normal.woff') format('woff');
+  unicode-range: U+0900-097F,U+1CD0-1CF9,U+200C-200D,U+20A8,U+20B9,U+20F0,U+25CC,U+A830-A839,U+A8E0-A8FF,U+11B00-11B09;
+}
+
+@font-face {
+  font-family: 'Noto Sans Devanagari';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 500;
+  src: url('@fontsource/noto-sans-devanagari/files/noto-sans-devanagari-devanagari-500-normal.woff2') format('woff2'), url('@fontsource/noto-sans-devanagari/files/noto-sans-devanagari-devanagari-500-normal.woff') format('woff');
+  unicode-range: U+0900-097F,U+1CD0-1CF9,U+200C-200D,U+20A8,U+20B9,U+20F0,U+25CC,U+A830-A839,U+A8E0-A8FF,U+11B00-11B09;
+}
+
+@font-face {
+  font-family: 'Noto Sans Devanagari';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url('@fontsource/noto-sans-devanagari/files/noto-sans-devanagari-devanagari-600-normal.woff2') format('woff2'), url('@fontsource/noto-sans-devanagari/files/noto-sans-devanagari-devanagari-600-normal.woff') format('woff');
+  unicode-range: U+0900-097F,U+1CD0-1CF9,U+200C-200D,U+20A8,U+20B9,U+20F0,U+25CC,U+A830-A839,U+A8E0-A8FF,U+11B00-11B09;
+}
+
+@font-face {
+  font-family: 'Noto Sans Devanagari';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700;
+  src: url('@fontsource/noto-sans-devanagari/files/noto-sans-devanagari-devanagari-700-normal.woff2') format('woff2'), url('@fontsource/noto-sans-devanagari/files/noto-sans-devanagari-devanagari-700-normal.woff') format('woff');
+  unicode-range: U+0900-097F,U+1CD0-1CF9,U+200C-200D,U+20A8,U+20B9,U+20F0,U+25CC,U+A830-A839,U+A8E0-A8FF,U+11B00-11B09;
+}
