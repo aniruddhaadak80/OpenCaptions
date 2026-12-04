@@ -1,4 +1,4 @@
-import { createStore as createIdb, del, get, set } from 'idb-keyval'
+import { createStore as createIdb, del, get, keys, set } from 'idb-keyval'
 import type { Project } from './project'
 import { projectStore } from './store'
 
@@ -80,6 +80,7 @@ export async function deleteProject(id: string): Promise<void> {
   await del(`media:${id}`, db)
   await del(`thumb:${id}`, db)
   await del(`music:${id}`, db)
+  await deleteAssets(id)
   const index = (await get<ProjectSummary[]>(INDEX_KEY, db)) ?? []
   await set(INDEX_KEY, index.filter((s) => s.id !== id), db)
 }
@@ -158,6 +159,10 @@ export async function duplicateStoredProject(id: string, newId: string, name: st
   if (thumb) await set(`thumb:${newId}`, thumb, db)
   const music = await get<Blob>(`music:${id}`, db)
   if (music) await saveMusic(newId, music)
+  for (const a of p.broll?.assets ?? []) {
+    const b = await get<Blob>(`asset:${id}:${a.id}`, db)
+    if (b) await saveAsset(newId, a.id, b)
+  }
   await saveProject({ ...structuredClone(p), id: newId, name, createdAt: now, updatedAt: now })
   return newId
 }
@@ -179,4 +184,31 @@ export async function saveThumb(id: string, blob: Blob): Promise<void> {
   } catch {
     /* quota: thumbnails are a nicety */
   }
+}
+
+// ── B-roll media ────────────────────────────────────────────────────
+
+export async function saveAsset(projectId: string, assetId: string, blob: Blob): Promise<void> {
+  if (!db) return
+  try {
+    await set(`asset:${projectId}:${assetId}`, blob, db)
+  } catch (err) {
+    console.warn('[opencaptions] could not store B-roll media', err)
+  }
+}
+
+export async function loadAssets(projectId: string, ids: readonly string[]): Promise<Record<string, Blob>> {
+  const out: Record<string, Blob> = {}
+  if (!db) return out
+  for (const id of ids) {
+    const b = await get<Blob>(`asset:${projectId}:${id}`, db)
+    if (b) out[id] = b
+  }
+  return out
+}
+
+async function deleteAssets(projectId: string): Promise<void> {
+  if (!db) return
+  const prefix = `asset:${projectId}:`
+  for (const k of await keys(db)) if (typeof k === 'string' && k.startsWith(prefix)) await del(k, db)
 }

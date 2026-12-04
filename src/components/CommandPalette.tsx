@@ -11,6 +11,7 @@ import {
   Eraser,
   FileText,
   Film,
+  ImagePlus,
   Keyboard,
   Languages,
   Layers,
@@ -22,12 +23,14 @@ import {
   Redo2,
   Replace,
   Search,
+  ShieldAlert,
   Sparkles,
   Star,
   Sun,
   TextCursorInput,
   Undo2,
   Upload,
+  Wand2,
   WandSparkles,
 } from 'lucide-react'
 import { closeProject, openSample, openStored } from '../app/actions'
@@ -38,7 +41,7 @@ import { toast } from '../app/toast'
 import { LOCALES, setLocale, useT, type MessageKey } from '../i18n'
 import { cx } from '../lib/cx'
 import { listProjects, type ProjectSummary } from '../state/persist'
-import { redo, setUi, undo, useHasProject, useUi, type UiState } from '../state/store'
+import { getProject, redo, setUi, undo, useHasProject, useUi, type UiState } from '../state/store'
 import { REPO_URL } from './TopControls'
 import { Kbd } from './ui'
 import { setStyleTab } from './panels/style-tab'
@@ -46,6 +49,9 @@ import { setTranscriptMode } from '../textedit/mode'
 import { cleanUpAll } from '../textedit/actions'
 import { enhanceVoice, setAudio } from '../audio/actions'
 import { setAudioStatus, getAudioStatus } from '../audio/status'
+import { runSuggestBroll } from '../broll/actions'
+import { setCensor } from '../censor/actions'
+import { censorOf } from '../censor'
 
 interface Command {
   id: string
@@ -57,7 +63,7 @@ interface Command {
   run: () => void | Promise<void>
 }
 
-const PANELS: UiState['panel'][] = ['style', 'brand', 'format', 'cuts', 'ai', 'audio']
+const PANELS: UiState['panel'][] = ['style', 'brand', 'format', 'cuts', 'ai', 'audio', 'broll']
 
 /** Open the text-edit transcript view (on phones: close any sheet so the transcript shows). */
 function openTextEdit() {
@@ -128,7 +134,7 @@ export function CommandPalette() {
           id: `panel-${p}`,
           label: t('palette.panel', { name: t(`editor.panel.${p}` as MessageKey) }),
           group: g.nav,
-          icon: p === 'ai' ? Sparkles : p === 'format' ? Film : p === 'audio' ? AudioLines : Captions,
+          icon: p === 'ai' ? Sparkles : p === 'format' || p === 'broll' ? Film : p === 'audio' ? AudioLines : Captions,
           keys: [String(i + 1)],
           run: () => openPanel(p),
         })),
@@ -234,6 +240,40 @@ export function CommandPalette() {
           run: () => {
             openPanel('brand')
             setTimeout(() => document.querySelector('[data-testid="brand-kits"]')?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 50)
+          },
+        },
+        {
+          id: 'broll-add',
+          label: t('palette.brollAdd'),
+          group: g.actions,
+          icon: ImagePlus,
+          keywords: 'b-roll broll image gif video clip overlay media insert stock',
+          run: () => {
+            openPanel('broll')
+            setTimeout(() => clickTestId('broll-add'), 50)
+          },
+        },
+        {
+          id: 'broll-suggest',
+          label: t('palette.brollSuggest'),
+          group: g.actions,
+          icon: Wand2,
+          keywords: 'b-roll broll suggest keywords placeholders auto',
+          run: () => {
+            openPanel('broll')
+            runSuggestBroll()
+          },
+        },
+        {
+          id: 'censor',
+          label: t('palette.censor'),
+          group: g.actions,
+          icon: ShieldAlert,
+          keywords: 'profanity censor bleep swear curse mute asterisk clean',
+          run: () => {
+            const on = !censorOf(getProject() ?? {}).enabled
+            setCensor({ enabled: on })
+            toast(on ? t('censor.on') : t('censor.off'), { kind: 'success', action: { label: t('common.undo'), run: undo } })
           },
         },
         { id: 'shortcuts', label: t('nav.shortcuts'), group: g.nav, icon: Keyboard, keys: ['?'], run: () => setUi({ dialog: 'shortcuts' }) },

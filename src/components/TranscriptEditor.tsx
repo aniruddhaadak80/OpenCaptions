@@ -1,5 +1,7 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
-import { Scissors, Sparkles, Smile, Undo2, Pencil, Captions, Upload, WandSparkles, Palette } from 'lucide-react'
+import { Scissors, Sparkles, Smile, Undo2, Pencil, Captions, Upload, WandSparkles, Palette, ShieldAlert } from 'lucide-react'
+import { toggleWordCensor } from '../censor/actions'
+import { maskWord } from '../censor'
 import { emojiFor, EMOJI_PALETTE } from '../captions/emoji'
 import { isKeyword } from '../captions/keywords'
 import type { WordMeta } from '../captions/types'
@@ -81,6 +83,7 @@ export function TranscriptEditor({ onImport, onTranscribe }: { onImport: () => v
         <WordToolbar
           word={selWord}
           meta={meta[selWord.id]}
+          censored={edit.censored.has(selWord.id)}
           onEdit={() => setUi({ editingWordId: selWord.id })}
         />
       )}
@@ -105,6 +108,7 @@ export function TranscriptEditor({ onImport, onTranscribe }: { onImport: () => v
                   editing={w.id === editing}
                   removed={!w.cut && isRemoved(w, edit.removed)}
                   emphasis={meta[w.id]?.emphasis ?? (edit.style.emphasis && isKeyword(w.text))}
+                  censored={edit.censored.has(w.id)}
                   color={meta[w.id]?.color}
                   emoji={meta[w.id]?.emoji === '' ? null : (meta[w.id]?.emoji ?? (edit.style.emoji ? emojiFor(w.text) : null))}
                 />
@@ -127,8 +131,10 @@ const WordChip = memo(function WordChip({
   emphasis,
   emoji,
   color,
+  censored,
 }: {
   word: EditorWord
+  censored?: boolean
   active: boolean
   selected: boolean
   editing: boolean
@@ -176,7 +182,8 @@ const WordChip = memo(function WordChip({
         setDraft(word.text)
         setUi({ selectedWordId: word.id, editingWordId: word.id })
       }}
-      title={`${formatTime(word.start, true)} – ${formatTime(word.end, true)}${word.isFiller ? ` · ${t('editor.filler')}` : ''}`}
+      title={`${formatTime(word.start, true)} – ${formatTime(word.end, true)}${word.isFiller ? ` · ${t('editor.filler')}` : ''}${censored ? ` · ${t('censor.censored')}` : ''}`}
+      data-censored={censored ? 'true' : undefined}
       aria-pressed={selected}
       className={cx(
         'relative rounded-md px-[3px] transition-colors',
@@ -191,24 +198,28 @@ const WordChip = memo(function WordChip({
     >
       {emoji && <span className="mr-0.5 text-[12px]">{emoji}</span>}
       {color && <span aria-hidden className="mr-0.5 inline-block size-2 rounded-full align-middle ring-1 ring-line" style={{ background: color }} />}
+      {censored && <ShieldAlert aria-label={t('censor.censored')} className="mr-0.5 inline size-3 align-[-1px] text-cut" />}
       {word.text}
     </button>
   )
 })
 
-function WordToolbar({ word, meta, onEdit }: { word: EditorWord; meta?: WordMeta; onEdit: () => void }) {
+function WordToolbar({ word, meta, censored, onEdit }: { word: EditorWord; meta?: WordMeta; censored: boolean; onEdit: () => void }) {
   const t = useT()
   const [showEmoji, setShowEmoji] = useState(false)
   const [showColor, setShowColor] = useState(false)
   return (
     <div className="relative mx-3 mt-3 flex items-center gap-1 rounded-2xl border border-line bg-raised p-1 animate-rise" role="toolbar" aria-label={t('editor.wordTools')}>
-      <span className="mx-2 max-w-24 truncate font-semibold text-sm">{word.text}</span>
+      <span className="mx-2 max-w-24 truncate font-semibold text-sm">{censored ? maskWord(word.text) : word.text}</span>
       <div className="ml-auto flex items-center gap-1">
         <ToolBtn label={t('editor.edit')} onClick={onEdit}>
           <Pencil className="size-3.5" />
         </ToolBtn>
         <ToolBtn label={word.cut ? t('editor.restore') : t('editor.cut')} onClick={() => toggleCut(word.id)} danger={!word.cut}>
           {word.cut ? <Undo2 className="size-3.5" /> : <Scissors className="size-3.5" />}
+        </ToolBtn>
+        <ToolBtn label={censored ? t('censor.uncensorWord') : t('censor.censorWord')} active={censored} onClick={() => toggleWordCensor(word.id)}>
+          <ShieldAlert className="size-3.5" />
         </ToolBtn>
         <ToolBtn label={t('editor.emphasis')} active={meta?.emphasis === true} onClick={() => setEmphasis(word.id, meta?.emphasis ? false : true)}>
           <Sparkles className="size-3.5" />

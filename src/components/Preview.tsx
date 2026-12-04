@@ -9,7 +9,7 @@ import { keptDuration, sourceToEditedTime } from '../engine/cutlist'
 import { drawSubline } from '../ai/subline'
 import { drawVideoFrame, outputSize, safeArea } from '../render/frame'
 import { useMediaUrl } from './useMedia'
-import { getProject, uiStore, updateProject, useProject } from '../state/store'
+import { getProject, setUi, uiStore, updateProject, useProject } from '../state/store'
 import { useT } from '../i18n'
 import { reframeAt } from '../ai/fx'
 import { useFxPlan } from '../ai/useFx'
@@ -17,6 +17,15 @@ import { SfxPreview } from '../sfx/preview'
 import { AudioProPreview } from '../audio/preview'
 import { usePreviewMix } from '../audio/usePreviewMix'
 import { getAudioStatus } from '../audio/status'
+import { drawBroll } from '../broll/render'
+import { PreviewBroll } from '../broll/preview-frames'
+import { getAssetBlob } from '../broll/assets'
+import { clipActive, pipRect } from '../broll/timing'
+import { resolveBroll, type BrollClip } from '../broll/types'
+import { addBrollFiles, clipAt, updateClip } from '../broll/actions'
+import { drawBrollGuides } from '../broll/guides'
+import { CensorPreview } from '../censor/preview'
+import { audioEffect, censorRanges } from '../censor'
 
 /**
  * Live preview: the <video> plays hidden, and every animation frame is composed onto a
@@ -32,10 +41,27 @@ export function Preview({ skipCuts }: { skipCuts: boolean }) {
   const reframe = useProject((p) => p.reframe)
   const edit = useEdit()
   const [box, setBox] = useState({ w: 360, h: 640 })
-  const [dragging, setDragging] = useState<null | 'crop' | 'caption' | 'sticker'>(null)
+  const [dragging, setDragging] = useState<null | DragMode>(null)
+  const [dropping, setDropping] = useState(false)
   // Where the captions were last drawn (canvas px), for hit-testing drags.
   const boundsRef = useRef<CaptionBounds | null>(null)
-  const dragRef = useRef<{ mode: 'crop' | 'caption' | 'sticker'; stickerId?: string; x: number; y: number; snapX: boolean; snapY: boolean } | null>(null)
+  const dragRef = useRef<{ mode: DragMode; stickerId?: string; clipId?: string; x: number; y: number; snapX: boolean; snapY: boolean } | null>(null)
+  // B-roll media for the preview, and the live bleep/mute.
+  const brollFrames = useRef<PreviewBroll | null>(null)
+  const censor = useRef<CensorPreview | null>(null)
+  const brollState = useProject((p) => p.broll)
+  useEffect(() => {
+    brollFrames.current?.prune(new Set(resolveBroll(brollState).assets.map((a) => a.id)))
+  }, [brollState])
+  useEffect(
+    () => () => {
+      brollFrames.current?.dispose()
+      brollFrames.current = null
+      censor.current?.dispose()
+      censor.current = null
+    },
+    [],
+  )
 
   const out = media ? outputSize(reframe.aspect, media.width, media.height, 1080) : { width: 1080, height: 1920 }
   const ratio = out.width / out.height
@@ -72,8 +98,18 @@ export function Preview({ skipCuts }: { skipCuts: boolean }) {
 
   // Render loop: always on, so edits show up while paused too.
   const editRef = useRef(edit)
+  const brollLabel = useRef((k: string) => k)
+  useEffect(() => {
+    brollLabel.current = (k: string) => (k ? t('broll.placeholderFor', { word: k }) : t('broll.placeholder'))
+  }, [t])
   useEffect(() => {
     editRef.current = edit
+    const ranges = censorRanges(getProject()?.words ?? [], edit.censored, edit.censorMode)
+    if (ranges.length) censor.current ??= new CensorPreview()
+    if (censor.current) {
+      censor.current.ranges = ranges
+      censor.current.effect = audioEffect(edit.censorMode)
+    }
   }, [edit])
   // AI motion (auto-zoom, face tracking) and auto SFX, shared with the exporter.
   const fx = useFxPlan()
@@ -119,13 +155,23 @@ export function Preview({ skipCuts }: { skipCuts: boolean }) {
         const H = canvas.height
         const ready = v && v.readyState >= 2
         const time = v && ready ? v.currentTime : uiStore.get().time
-        drawVideoFrame(ctx, ready ? v : null, p.media.width, p.media.height, W, H, reframeAt(p.reframe, fxRef.current.plan, time, p.media.width, p.media.height, W, H))
+        const reframe = reframeAt(p.reframe, fxRef.current.plan, time, p.media.width, p.media.height, W, H)
+        drawVideoFrame(ctx, ready ? v : null, p.media.width, p.media.height, W, H, reframe)
         sfx.current?.tick(time, !!v && !v.paused)
+        censor.current?.tick(time, v, !!v && !v.paused)
         if (pro.current) {
           pro.current.bypass = getAudioStatus().bypass
+          // Censored spans also silence the processed voice that WebAudio plays.
+          pro.current.gate = !!censor.current?.effect && censor.current.ranges.some((r) => time >= r.start && time < r.end)
           pro.current.tick(time, v)
         }
         const e = editRef.current
+        const broll = resolveBroll(p.broll)
+        if (broll.clips.length) {
+          brollFrames.current ??= new PreviewBroll(getAssetBlob)
+          brollFrames.current.sync(broll, time, e.kept, !!v && !v.paused)
+          drawBroll(ctx, { broll, frames: brollFrames.current, time, kept: e.kept, width: W, height: H, video: ready ? v : null, srcW: p.media.width, srcH: p.media.height, reframe })
+        }
         boundsRef.current = drawCaptions(ctx, {
           pages: e.pages,
           time,
@@ -153,6 +199,8 @@ export function Preview({ skipCuts }: { skipCuts: boolean }) {
           })
         }
         if (p.brand.showSafeZone && H > W) drawSafeGuides(ctx, p.brand.safeZone, W, H)
+        // Editor-only: B-roll placeholders and the selected picture-in-picture handles (never exported).
+        if (broll.clips.length) drawBrollGuides(ctx, { broll, time, width: W, height: H, selectedId: uiStore.get().brollId, label: brollLabel.current })
         const drag = dragRef.current
         if (drag?.mode === 'caption' && boundsRef.current) {
           const a = safeArea(p.brand.safeZone, W, H)
@@ -182,8 +230,9 @@ export function Preview({ skipCuts }: { skipCuts: boolean }) {
     const px = fx * cw
     const py = fy * chh
     const time = uiStore.get().time
-    let mode: 'crop' | 'caption' | 'sticker' = 'crop'
+    let mode: DragMode = 'crop'
     let stickerId: string | undefined
+    let clipId: string | undefined
     // Topmost visible sticker under the pointer.
     const stickers = resolveOverlays(p.overlays).stickers
     for (let i = stickers.length - 1; i >= 0; i--) {
@@ -198,6 +247,15 @@ export function Preview({ skipCuts }: { skipCuts: boolean }) {
       }
     }
     if (mode === 'crop') {
+      // Picture-in-picture B-roll: the corner handle resizes, the body moves.
+      const hit = hitPip(p.broll, time, px, py, cw, chh)
+      if (hit) {
+        mode = hit.corner ? 'broll-resize' : 'broll-move'
+        clipId = hit.clip.id
+        setUi({ brollId: hit.clip.id })
+      }
+    }
+    if (mode === 'crop') {
       const b = boundsRef.current
       const pad = Math.min(cw, chh) * 0.03
       if (b && px >= b.x - pad && px <= b.x + b.w + pad && py >= b.y - pad && py <= b.y + b.h + pad) mode = 'caption'
@@ -205,7 +263,7 @@ export function Preview({ skipCuts }: { skipCuts: boolean }) {
     }
     const area0 = safeArea(p.brand.safeZone, cw, chh)
     // Unsnapped caption position, accumulated over the drag so snapping never gets sticky.
-    dragRef.current = { mode, stickerId, x: p.brand.positionX ?? (area0.x + area0.w / 2) / cw, y: p.brand.positionY, snapX: false, snapY: false }
+    dragRef.current = { mode, stickerId, clipId, x: p.brand.positionX ?? (area0.x + area0.w / 2) / cw, y: p.brand.positionY, snapX: false, snapY: false }
     setDragging(mode)
     last.current = { x: e.clientX, y: e.clientY }
     e.currentTarget.setPointerCapture(e.pointerId)
@@ -217,7 +275,13 @@ export function Preview({ skipCuts }: { skipCuts: boolean }) {
     const dx = (e.clientX - last.current.x) / r.width
     const dy = (e.clientY - last.current.y) / r.height
     last.current = { x: e.clientX, y: e.clientY }
-    if (drag.mode === 'sticker') {
+    if ((drag.mode === 'broll-move' || drag.mode === 'broll-resize') && drag.clipId) {
+      const c = resolveBroll(getProject()?.broll).clips.find((x) => x.id === drag.clipId)
+      if (c) {
+        if (drag.mode === 'broll-move') updateClip(c.id, { x: clamp(c.x + dx, 0.05, 0.95), y: clamp(c.y + dy, 0.05, 0.95) }, 'drag-broll')
+        else updateClip(c.id, { w: clamp(c.w + dx * 2, 0.15, 1) }, 'drag-broll')
+      }
+    } else if (drag.mode === 'sticker') {
       updateProject(
         (p) => {
           const o = resolveOverlays(p.overlays)
@@ -266,7 +330,24 @@ export function Preview({ skipCuts }: { skipCuts: boolean }) {
   }
 
   return (
-    <div ref={wrapRef} className="relative flex-1 min-h-0 w-full flex items-center justify-center">
+    <div
+      ref={wrapRef}
+      className="relative flex-1 min-h-0 w-full flex items-center justify-center"
+      onDragOver={(e) => {
+        if (!e.dataTransfer.types.includes('Files')) return
+        e.preventDefault()
+        setDropping(true)
+      }}
+      onDragLeave={() => setDropping(false)}
+      onDrop={(e) => {
+        const files = [...e.dataTransfer.files]
+        if (!files.length) return
+        e.preventDefault()
+        setDropping(false)
+        const clip = clipAt(uiStore.get().time)
+        void addBrollFiles(files, { clipId: clip?.id })
+      }}
+    >
       {url && <video ref={videoRef} src={url} playsInline preload="auto" className="hidden" />}
       <div
         className="relative rounded-[20px] overflow-hidden ring-1 ring-line shadow-[0_30px_80px_-20px_rgba(0,0,0,0.6)] bg-black"
@@ -285,14 +366,36 @@ export function Preview({ skipCuts }: { skipCuts: boolean }) {
           onPointerCancel={onPointerUp}
           onDoubleClick={() => togglePlay()}
           className="block size-full touch-none"
-          style={{ cursor: dragging === 'caption' || dragging === 'sticker' ? 'move' : dragging ? 'grabbing' : 'grab' }}
+          style={{ cursor: dragging === 'broll-resize' ? 'nwse-resize' : dragging === 'caption' || dragging === 'sticker' || dragging === 'broll-move' ? 'move' : dragging ? 'grabbing' : 'grab' }}
         />
+        {dropping && (
+          <div className="pointer-events-none absolute inset-2 grid place-items-center rounded-2xl border-2 border-dashed border-sun bg-black/40 text-sm font-medium text-white" data-testid="broll-drop">
+            {t('broll.dropHere')}
+          </div>
+        )}
         <div className="pointer-events-none absolute top-2.5 left-2.5 rounded-full bg-black/55 backdrop-blur px-2 py-0.5 font-mono text-[10px] text-white/80">
           {out.width}×{out.height}
         </div>
       </div>
     </div>
   )
+}
+
+type DragMode = 'crop' | 'caption' | 'sticker' | 'broll-move' | 'broll-resize'
+
+/** Topmost picture-in-picture clip under a canvas point, and whether the point is on its resize corner. */
+function hitPip(b: Parameters<typeof resolveBroll>[0], time: number, px: number, py: number, W: number, H: number): { clip: BrollClip; corner: boolean } | null {
+  const broll = resolveBroll(b)
+  for (let i = broll.clips.length - 1; i >= 0; i--) {
+    const c = broll.clips[i]
+    if (c.mode !== 'pip' || !clipActive(c, time)) continue
+    const a = broll.assets.find((x) => x.id === c.assetId)
+    const r = pipRect(c, W, H, a ? a.width / Math.max(1, a.height) : 16 / 9)
+    const handle = Math.max(14, Math.min(W, H) * 0.05)
+    if (Math.abs(px - (r.x + r.w)) <= handle && Math.abs(py - (r.y + r.h)) <= handle) return { clip: c, corner: true }
+    if (px >= r.x && px <= r.x + r.w && py >= r.y && py <= r.y + r.h) return { clip: c, corner: false }
+  }
+  return null
 }
 
 function clamp(x: number, a: number, b: number) {

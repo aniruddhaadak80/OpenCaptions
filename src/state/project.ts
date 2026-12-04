@@ -5,6 +5,8 @@ import type { AudioPro } from '../audio/settings'
 import { DEFAULT_STYLE_ID } from '../captions/presets'
 import { DEFAULT_BRAND, type BrandKit, type WordMeta } from '../captions/types'
 import type { Overlays } from '../captions/overlays'
+import type { Broll } from '../broll/types'
+import type { CensorSettings } from '../censor'
 import { DEFAULT_REFRAME, type Reframe } from '../render/frame'
 import type { EditorWord } from '../timeline/edit'
 
@@ -47,6 +49,10 @@ export interface Project {
   fx?: AiFx
   /** Pro audio: noise removal, loudness normalisation, music bed with auto-ducking (Audio panel). */
   audio?: AudioPro
+  /** B-roll lane: local images, GIFs and clips over the main video (B-roll panel). */
+  broll?: Broll
+  /** Auto profanity censor (Cuts panel), with per-word overrides. */
+  censor?: CensorSettings
 }
 
 export const DEFAULT_CUTS: CutSettings = { silences: true, fillers: true, minGapSec: 0.5, padSec: 0.1 }

@@ -47,6 +47,7 @@ export class AudioProPreview {
   private dryGain!: GainNode
   private wetGain!: GainNode
   private musicGain!: GainNode
+  private voiceGate!: GainNode
   private dryBuf: AudioBuffer | null = null
   private wetBuf: AudioBuffer | null = null
   private musicBuf: AudioBuffer | null = null
@@ -55,6 +56,8 @@ export class AudioProPreview {
   private mix: PreviewMix | null = null
   private ownsVideoVolume = false
   bypass = false
+  /** True inside a censored span: the WebAudio voice is silenced (the censor plays its own bleep). */
+  gate = false
 
   private audio(): AudioContext | null {
     if (this.ctx) return this.ctx
@@ -65,8 +68,10 @@ export class AudioProPreview {
     this.dryGain = ctx.createGain()
     this.wetGain = ctx.createGain()
     this.musicGain = ctx.createGain()
-    this.dryGain.connect(this.master)
-    this.wetGain.connect(this.master)
+    this.voiceGate = ctx.createGain()
+    this.dryGain.connect(this.voiceGate)
+    this.wetGain.connect(this.voiceGate)
+    this.voiceGate.connect(this.master)
     this.musicGain.connect(this.master)
     this.master.connect(ctx.destination)
     this.ctx = ctx
@@ -118,8 +123,9 @@ export class AudioProPreview {
     const bedOn = !this.bypass && !!mix?.music && !!this.musicBuf
     // Hand the voice to WebAudio (or back to the video).
     if (video) {
-      if (voiceOn && !this.ownsVideoVolume) {
-        video.volume = 0
+      if (voiceOn) {
+        // Every frame: the censor preview may have restored the element's volume.
+        if (video.volume !== 0) video.volume = 0
         this.ownsVideoVolume = true
       } else if (!voiceOn && this.ownsVideoVolume) {
         video.volume = 1
@@ -133,6 +139,7 @@ export class AudioProPreview {
     if (ctx.state === 'suspended') void ctx.resume()
     const rate = video?.playbackRate ?? 1
     this.master.gain.value = (video?.muted ? 0 : 1) * (this.bypass ? 1 : mix.gain)
+    this.voiceGate.gain.setTargetAtTime(this.gate ? 0 : 1, ctx.currentTime, 0.004)
     if (voiceOn) {
       if (!this.voice || Math.abs(expected(this.voice, ctx, rate) - time) > DRIFT) {
         this.stopVoice()
