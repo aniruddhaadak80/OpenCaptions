@@ -1,3 +1,4 @@
+# OpenCaptions runs entirely in the browser; every page is public.
 User-agent: *
 Allow: /
 

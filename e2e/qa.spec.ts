@@ -210,7 +210,7 @@ test.describe('landing conversion and SEO', () => {
     await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', /og\.jpg$/)
     const ld = await page.locator('script[type="application/ld+json"]').textContent()
     const json = JSON.parse(ld ?? '{}')
-    expect(json['@type']).toBe('WebApplication')
+    expect([json['@type']].flat()).toContain('SoftwareApplication')
     expect(json.offers.price).toBe('0')
     const robots = await request.get('robots.txt')
     expect(robots.ok()).toBe(true)

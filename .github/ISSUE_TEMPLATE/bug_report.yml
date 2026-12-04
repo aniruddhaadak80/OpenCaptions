@@ -32,12 +32,17 @@ body:
       label: Area
       options:
         - Transcription / languages
-        - Caption styles
+        - Caption styles / overlays / brand kits
         - Silence & filler cutting
-        - Reframing
-        - Inline editing
-        - MP4 export
-        - SRT / VTT / ASS export
+        - Edit by text / inline editing
+        - Reframing / face tracking / auto-zoom
+        - AI (clips, translation, hook titles, emphasis)
+        - Sound effects / audio
+        - MP4 / GIF / overlay export
+        - SRT / VTT / ASS / JSON export
+        - Projects dashboard / saving
+        - Mobile layout
+        - Interface language (English / বাংলা / हिन्दी)
         - PWA / offline / install
         - Other
     validations:
