@@ -186,7 +186,8 @@ describe('music', () => {
       expect(integratedLoudness([x], SR)).toBeLessThan(-18.5)
       expect(renderBed(b.id, SR)[12345]).toBe(x[12345])
     }
-  })
+    // Renders six 48 kHz loops in JS: ~1 s locally, over 5 s on a busy CI runner.
+  }, 30_000)
 
   it('loops, fades and ducks the bed under speech', () => {
     const loop = new Float32Array(SR).fill(0.5)
@@ -218,7 +219,7 @@ describe('music', () => {
     expect(out?.channels).toHaveLength(2)
     expect(integratedLoudness(out!.channels, SR)).toBeCloseTo(-14, 0)
     expect(gainToDb(truePeak(out!.channels))).toBeLessThanOrEqual(-0.9)
-  })
+  }, 30_000)
 
   it('finishMix makes a music-only track for silent videos', async () => {
     const out = await finishMix(null, { id: 't2', words: [], autoCuts: [], audio: { ...DEFAULT_AUDIO, music: { ...DEFAULT_AUDIO.music, enabled: true } } }, [{ start: 0, end: 2 }], 2)
