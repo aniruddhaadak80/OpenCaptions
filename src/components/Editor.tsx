@@ -192,10 +192,10 @@ function TranscriptHeader({ onImport, onTranscribe }: { onImport: () => void; on
     // 380px column: the title and word-count chip shrink and truncate, the controls never do.
     <div className="flex min-w-0 items-center gap-2 border-b border-line ps-4 pe-2 py-2.5">
       <Captions className="size-4 shrink-0 text-sun" aria-hidden />
-      <span className="min-w-0 shrink truncate whitespace-nowrap text-sm font-semibold">{t('editor.transcript')}</span>
+      <span className="min-w-0 shrink-[0.25] truncate whitespace-nowrap text-sm font-semibold">{t('editor.transcript')}</span>
       {count > 0 && (
         <span
-          className="min-w-0 shrink-[2] truncate whitespace-nowrap rounded-full bg-raised px-2 py-0.5 font-mono text-[10px] text-muted"
+          className="min-w-0 shrink-[4] truncate whitespace-nowrap rounded-full bg-raised px-2 py-0.5 font-mono text-[10px] text-muted"
           title={`${t('editor.words', { count })}${lang ? ` · ${languageName(lang)}` : ''}`}
         >
           {t('editor.words', { count })}
