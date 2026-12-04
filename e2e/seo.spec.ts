@@ -27,7 +27,10 @@ async function ready(page: Page, kind: 'home' | 'guide') {
   await page.waitForLoadState('networkidle')
 }
 
-test('static HTML of every page already has its own title, description, h1 and JSON-LD', async ({ request }) => {
+test('static HTML of every page already has its own title, description, h1 and JSON-LD', async ({ request, browser, baseURL }) => {
+  // A browser with JavaScript off sees exactly what a crawler that does not run scripts sees.
+  const noJs = await browser.newContext({ javaScriptEnabled: false, baseURL })
+  const noJsPage = await noJs.newPage()
   for (const r of ROUTES) {
     const res = await request.get(`./${r.path}`)
     expect(res.status(), r.id).toBe(200)
@@ -40,9 +43,11 @@ test('static HTML of every page already has its own title, description, h1 and J
     expect(html.match(/<h1[\s>]/g), r.id).toHaveLength(1)
     expect(html, r.id).toContain(`data-route="${r.id}"`)
     // Real text a crawler can read without running JavaScript.
-    const text = html.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<[^>]+>/g, ' ')
+    await noJsPage.goto(`./${r.path}`)
+    const text = await noJsPage.locator('body').innerText()
     expect(text.split(/\s+/).filter(Boolean).length, r.id).toBeGreaterThan(250)
   }
+  await noJs.close()
 })
 
 test('every page renders with a unique title, description and h1 and no console errors', async ({ page }) => {
