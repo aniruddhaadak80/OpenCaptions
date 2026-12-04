@@ -82,9 +82,9 @@ export function RomanSection() {
     <section className="space-y-3 rounded-2xl border border-line p-3" data-testid="roman-section" aria-labelledby="roman-title">
       <div className="flex items-center gap-2">
         <BookA className="size-4 text-sun" aria-hidden />
-        <h3 id="roman-title" className="text-sm font-semibold">
+        <h2 id="roman-title" className="text-sm font-semibold">
           {t('roman.title')}
-        </h3>
+        </h2>
       </div>
       <Segmented<ScriptMode>
         label={t('roman.title')}
