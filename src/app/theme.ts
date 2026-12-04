@@ -39,7 +39,8 @@ function apply(t: Theme, animate: boolean): void {
     window.setTimeout(() => root.classList.remove('oc-theme-switching'), 300)
   }
   root.classList.toggle('dark', t === 'dark')
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'dark' ? '#0b0b12' : '#fafaf7')
+  // index.html has one theme-color per colour scheme; once the app knows the theme, both follow it.
+  for (const meta of document.querySelectorAll('meta[name="theme-color"]')) meta.setAttribute('content', t === 'dark' ? '#0b0b12' : '#fafaf7')
 }
 
 // Follow the OS while the preference is "system".

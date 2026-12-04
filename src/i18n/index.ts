@@ -42,6 +42,18 @@ export function setLocale(l: Locale): void {
   listeners.forEach((f) => f())
 }
 
+/**
+ * Use `l` for this page view without saving it as the user's choice: a page that exists in one
+ * language (/bn/, a Hindi guide) shows its interface in that language, and the build renders
+ * static HTML in it. Safe without a DOM.
+ */
+export function initLocale(l: Locale): void {
+  if (locale === l) return
+  locale = l
+  if (typeof document !== 'undefined') document.documentElement.lang = l
+  listeners.forEach((f) => f())
+}
+
 export function getLocale(): Locale {
   return locale
 }
