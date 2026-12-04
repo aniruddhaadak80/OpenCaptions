@@ -132,7 +132,7 @@ export function AudioPanel() {
                   aria-checked={musicValue === b.id}
                   data-testid={`audio-bed-${b.id}`}
                   onClick={() => setAudio({ music: { source: { kind: 'bed', id: b.id as BedId } } })}
-                  className={`rounded-lg border px-2.5 py-2 text-left text-xs transition-colors ${musicValue === b.id ? 'border-sun bg-sun/10 text-fg' : 'border-line text-muted hover:text-fg'}`}
+                  className={`rounded-lg border px-2.5 py-2 text-start text-xs transition-colors ${musicValue === b.id ? 'border-sun bg-sun/10 text-fg' : 'border-line text-muted hover:text-fg'}`}
                 >
                   <span className="block font-semibold">{t(`audio.bed.${b.id}` as MessageKey)}</span>
                   <span className="text-[10px]">{b.bpm} BPM · CC0</span>
@@ -144,7 +144,7 @@ export function AudioPanel() {
                 aria-checked={musicValue === 'file'}
                 data-testid="audio-music-upload"
                 onClick={() => fileRef.current?.click()}
-                className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-2 text-left text-xs transition-colors ${musicValue === 'file' ? 'border-sun bg-sun/10 text-fg' : 'border-dashed border-line text-muted hover:text-fg'}`}
+                className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-2 text-start text-xs transition-colors ${musicValue === 'file' ? 'border-sun bg-sun/10 text-fg' : 'border-dashed border-line text-muted hover:text-fg'}`}
               >
                 <Upload className="size-3.5 shrink-0" />
                 <span className="min-w-0 truncate">{a.music.source.kind === 'file' ? a.music.source.name : t('audio.music.upload')}</span>

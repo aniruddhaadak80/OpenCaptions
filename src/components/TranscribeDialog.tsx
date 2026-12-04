@@ -3,7 +3,7 @@ import { Cpu, WandSparkles } from 'lucide-react'
 import { MODEL_SIZE_MB, supportedLanguages, type EngineProgress, type ModelSize } from '../engine'
 import { runTranscription } from '../app/actions'
 import { friendlyErrorKey } from '../app/errors'
-import { useT, type MessageKey } from '../i18n'
+import { localizedLanguages, useT, type MessageKey } from '../i18n'
 import { setUi, useUi } from '../state/store'
 import { Button, Dialog, SectionLabel, Segmented, Toggle } from './ui'
 
@@ -93,7 +93,7 @@ export function TranscribeDialog() {
               className="h-10 w-full rounded-xl border border-line bg-raised px-3 text-sm"
             >
               <option value="">{t('transcribe.auto')}</option>
-              {supportedLanguages.map((l) => (
+              {localizedLanguages(supportedLanguages).map((l) => (
                 <option key={l.code} value={l.code}>
                   {l.name}
                 </option>

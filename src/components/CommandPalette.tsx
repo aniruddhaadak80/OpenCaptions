@@ -317,8 +317,8 @@ export function CommandPalette() {
         label: `${t('nav.language')}: ${l.label}`,
         group: g.prefs,
         icon: Languages,
-        keywords: 'language bangla bengali hindi english',
-        run: () => setLocale(l.id),
+        keywords: `language ${l.english} ${l.id}`,
+        run: () => void setLocale(l.id),
       })),
       { id: 'github', label: t('nav.github'), group: g.prefs, icon: Star, keywords: 'source code repo', run: () => void window.open(REPO_URL, '_blank', 'noopener') },
     )
@@ -455,7 +455,7 @@ export function CommandPalette() {
             <span className="inline-flex items-center gap-1">
               <Kbd>↵</Kbd> {t('palette.hint.run')}
             </span>
-            <span className="ml-auto inline-flex items-center gap-1">
+            <span className="ms-auto inline-flex items-center gap-1">
               <Kbd>{MOD}</Kbd>
               <Kbd>K</Kbd>
             </span>

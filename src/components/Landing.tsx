@@ -3,7 +3,7 @@ import { ArrowRight, Check, Loader2, Play, Upload } from 'lucide-react'
 import { openFile, openSample } from '../app/actions'
 import { friendlyErrorKey, isLikelyVideo, LARGE_FILE_BYTES } from '../app/errors'
 import { PRESETS } from '../captions/presets'
-import { useT } from '../i18n'
+import { styleTagline, useT } from '../i18n'
 import { formatBytes } from '../lib/media'
 import { DemoCanvas } from './DemoCanvas'
 import { Logo, Wordmark } from './Logo'
@@ -122,7 +122,7 @@ export function Landing() {
     <div className="relative min-h-dvh overflow-x-clip">
       <a
         href="#main"
-        className="sr-only z-[90] rounded-full bg-sun px-4 py-2 font-medium text-ink focus:not-sr-only focus:fixed focus:left-3 focus:top-3"
+        className="sr-only z-[90] rounded-full bg-sun px-4 py-2 font-medium text-ink focus:not-sr-only focus:fixed focus:start-3 focus:top-3"
       >
         {t('nav.skip')}
       </a>
@@ -145,15 +145,15 @@ export function Landing() {
             <Logo size={32} />
             <Wordmark className="text-xl" />
           </a>
-          <span className="ml-1 hidden rounded-full border border-line px-2 py-0.5 font-mono text-[10px] text-muted sm:inline">v0.3 · MIT</span>
-          <nav aria-label={t('nav.sections')} className="ml-6 hidden items-center gap-1 text-sm lg:flex">
+          <span className="ms-1 hidden rounded-full border border-line px-2 py-0.5 font-mono text-[10px] text-muted sm:inline">v0.3 · MIT</span>
+          <nav aria-label={t('nav.sections')} className="ms-6 hidden items-center gap-1 text-sm lg:flex">
             {(['features', 'styles', 'compare', 'faq'] as const).map((id) => (
               <a key={id} href={`#${id}`} className="rounded-full px-3 py-1.5 text-muted transition-colors hover:bg-raised hover:text-fg">
                 {t(`footer.${id}`)}
               </a>
             ))}
           </nav>
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ms-auto flex items-center gap-2">
             <TopControls showShortcuts={false} githubClassName="sm:hidden" />
             <a
               href={REPO_URL}
@@ -209,13 +209,13 @@ export function Landing() {
                 >
                   {busy ? <Loader2 className="size-6 animate-spin" /> : <Upload className="size-6 transition-transform duration-300 group-hover:-translate-y-0.5" />}
                 </div>
-                <div className="text-center sm:text-left">
+                <div className="text-center sm:text-start">
                   <div className="font-display text-xl font-semibold">{busy ? t('hero.opening') : drag ? t('hero.dropActive') : t('hero.drop')}</div>
                   <div className="text-sm text-muted">
                     <span className="underline decoration-sun decoration-2 underline-offset-4">{t('hero.browse')}</span> · {t('hero.formats')}
                   </div>
                 </div>
-                <ArrowRight className="ml-auto hidden size-5 text-muted transition-transform group-hover:translate-x-1 sm:block" />
+                <ArrowRight className="ms-auto hidden size-5 text-muted transition-transform group-hover:translate-x-1 rtl:group-hover:-translate-x-1 sm:block" />
               </div>
               <input
                 ref={inputRef}
@@ -273,7 +273,7 @@ export function Landing() {
                 <div className="oc-lift overflow-hidden rounded-3xl ring-1 ring-line">
                   <DemoCanvas
                     style={s}
-                    text="Make every word count"
+                    text={t('styles.sample')}
                     width={180}
                     height={320}
                     hue={(i * 37 + 200) % 360}
@@ -282,7 +282,7 @@ export function Landing() {
                   />
                 </div>
                 <figcaption className="mt-2 px-1 text-sm font-semibold">
-                  {s.name} <span className="block truncate text-xs font-normal text-muted">{s.tagline}</span>
+                  {s.name} <span className="block truncate text-xs font-normal text-muted">{styleTagline(s)}</span>
                 </figcaption>
               </figure>
             ))}

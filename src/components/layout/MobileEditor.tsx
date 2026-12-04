@@ -121,7 +121,7 @@ export function MobileEditor({ transcript, panelBody }: { transcript: ReactNode;
                 type="button"
                 onPointerDown={(e) => e.stopPropagation()}
                 onClick={() => setSnap((s) => (s === 'peek' ? 'full' : 'peek'))}
-                className="ml-auto rounded-full px-3 py-1 text-xs font-medium text-muted hover:bg-raised hover:text-fg"
+                className="ms-auto rounded-full px-3 py-1 text-xs font-medium text-muted hover:bg-raised hover:text-fg"
                 aria-expanded={snap === 'full'}
               >
                 {snap === 'full' ? t('sheet.collapse') : t('sheet.expand')}

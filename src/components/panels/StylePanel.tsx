@@ -1,6 +1,6 @@
 import { useMemo, useState, useSyncExternalStore } from 'react'
 import { Check, Search, Star } from 'lucide-react'
-import { useT, type MessageKey } from '../../i18n'
+import { styleTagline, useLocale, useT, type MessageKey } from '../../i18n'
 import { PRESETS, STYLE_CATEGORIES, searchStyles } from '../../captions/presets'
 import { getFavorites, subscribeFavorites, toggleFavorite } from '../../captions/favorites'
 import type { StyleCategory } from '../../captions/types'
@@ -44,7 +44,13 @@ function StyleGallery() {
   // Thumbnails sit still until hovered or focused: 30+ animated canvases next to the live
   // preview cost a lot of main-thread time on phones and low-end laptops.
   const [live, setLive] = useState<string | null>(null)
-  const shown = useMemo(() => searchStyles(PRESETS, query, { category: filter, favorites }), [query, filter, favorites])
+  const locale = useLocale()
+  // Search the description in the UI language too, so "neón" or "ネオン" finds the neon styles.
+  const shown = useMemo(
+    () => searchStyles(PRESETS, query, { category: filter, favorites, describe: styleTagline }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- locale changes what styleTagline returns
+    [query, filter, favorites, locale],
+  )
   const chips: { id: Filter; label: string }[] = [
     { id: 'all', label: t('styles.all') },
     { id: 'favorites', label: `★ ${t('styles.favorites')}` },
@@ -55,14 +61,14 @@ function StyleGallery() {
     <div className="space-y-3">
       <label className="relative block">
         <span className="sr-only">{t('styles.search')}</span>
-        <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
+        <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
         <input
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder={t('styles.searchPlaceholder', { count: PRESETS.length })}
           data-testid="style-search"
-          className="h-10 w-full rounded-xl border border-line bg-raised pl-9 pr-3 text-sm outline-none focus:ring-2 focus:ring-sun/60"
+          className="h-10 w-full rounded-xl border border-line bg-raised ps-9 pe-3 text-sm outline-none focus:ring-2 focus:ring-sun/60"
         />
       </label>
       <div className="oc-scroll -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1" role="group" aria-label={t('styles.search')}>
@@ -108,13 +114,13 @@ function StyleGallery() {
                   onFocus={() => setLive(s.id)}
                   onBlur={() => setLive((v) => (v === s.id ? null : v))}
                   className={cx(
-                    'group relative block w-full overflow-hidden rounded-2xl text-left transition-all',
+                    'group relative block w-full overflow-hidden rounded-2xl text-start transition-all',
                     active ? 'ring-2 ring-sun shadow-[0_10px_30px_-10px_rgba(250,204,21,0.6)]' : 'ring-1 ring-line hover:ring-fg/30',
                   )}
                 >
                   <DemoCanvas
                     style={s}
-                    text="This changes everything"
+                    text={t('styles.sample')}
                     width={150}
                     height={168}
                     hue={HUES[i % HUES.length]}
@@ -128,7 +134,7 @@ function StyleGallery() {
                       {s.name}
                       {active && <Check className="size-3.5 text-sun" />}
                     </div>
-                    <div className="truncate text-[10px] text-white/60">{s.tagline}</div>
+                    <div className="truncate text-[10px] text-white/60">{styleTagline(s)}</div>
                   </div>
                 </button>
                 <button
@@ -139,7 +145,7 @@ function StyleGallery() {
                   data-testid={`fav-${s.id}`}
                   onClick={() => toggleFavorite(s.id)}
                   className={cx(
-                    'absolute right-1.5 top-1.5 grid size-7 place-items-center rounded-full bg-black/45 backdrop-blur transition-colors hover:bg-black/70',
+                    'absolute end-1.5 top-1.5 grid size-7 place-items-center rounded-full bg-black/45 backdrop-blur transition-colors hover:bg-black/70',
                     fav ? 'text-sun' : 'text-white/70',
                   )}
                 >

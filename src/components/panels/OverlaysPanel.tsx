@@ -86,7 +86,7 @@ export function OverlaysPanel() {
                   <span className="font-mono text-[11px] text-muted">
                     {formatTime(s.start)} – {formatTime(s.end ?? duration)}
                   </span>
-                  <div className="ml-auto flex items-center gap-1">
+                  <div className="ms-auto flex items-center gap-1">
                     <button
                       type="button"
                       title={t('overlay.toPlayhead')}

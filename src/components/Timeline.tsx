@@ -192,7 +192,8 @@ export function Timeline() {
   }
 
   return (
-    <div className="flex border-t border-line bg-surface/60">
+    // Time runs left to right in every UI language, like the video's own clock.
+    <div dir="ltr" className="flex border-t border-line bg-surface/60">
       <div ref={scrollRef} className="oc-scroll min-w-0 flex-1 overflow-x-auto overflow-y-hidden px-0">
         <div
           className="relative cursor-text"

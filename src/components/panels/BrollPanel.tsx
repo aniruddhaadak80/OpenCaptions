@@ -158,7 +158,7 @@ function ClipRow({ clip: c, asset, selected }: { clip: BrollClip; asset?: BrollA
             max={12}
             step={0.1}
             onChange={(v) => updateClip(c.id, { end: Math.min(duration || c.start + v, c.start + v) }, 'broll-len')}
-            format={(v) => `${v.toFixed(1)}s`}
+            format={(v) => t('overlay.seconds', { n: v.toFixed(1) })}
           />
         </div>
       )}

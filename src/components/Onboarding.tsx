@@ -135,7 +135,7 @@ export function Onboarding() {
               {t(s.title)}
             </h2>
           </div>
-          <IconButton label={t('common.skip')} onClick={finish} className="-mr-2 -mt-2">
+          <IconButton label={t('common.skip')} onClick={finish} className="-me-2 -mt-2">
             <X className="size-4" />
           </IconButton>
         </div>

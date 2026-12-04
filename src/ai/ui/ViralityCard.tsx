@@ -35,7 +35,7 @@ export function ViralityCard({ clip }: { clip: Clip }) {
             >
               <span className={cx('block h-full rounded-full', BAR[r.tone])} style={{ width: `${r.value == null ? 0 : Math.round(r.value * 100)}%` }} />
             </span>
-            <span className="text-right font-mono tabular-nums text-muted">{r.value == null ? t('ai.score.na') : `+${r.points.toFixed(1)}`}</span>
+            <span className="text-end font-mono tabular-nums text-muted">{r.value == null ? t('ai.score.na') : `+${r.points.toFixed(1)}`}</span>
           </li>
         ))}
       </ul>

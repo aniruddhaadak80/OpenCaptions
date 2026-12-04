@@ -10,6 +10,7 @@ import { seek } from '../app/player'
 import { useEdit } from '../app/useEdit'
 import { formatTime } from '../lib/media'
 import { setUi, useProject, useUi } from '../state/store'
+import { isRtlText } from '../render/captions'
 import { isRemoved, type EditorWord } from '../timeline/edit'
 import { useT } from '../i18n'
 import { Button } from './ui'
@@ -39,6 +40,9 @@ function toBlocks(words: readonly EditorWord[]): Block[] {
 export function TranscriptEditor({ onImport, onTranscribe }: { onImport: () => void; onTranscribe: () => void }) {
   const t = useT()
   const words = useProject((p) => p.words)
+  // The transcript reads in its own direction, whatever the UI language is.
+  const language = useProject((p) => p.language)
+  const textDir = useMemo(() => (isRtlText(words.slice(0, 60).map((w) => w.text).join(' '), language ?? undefined) ? 'rtl' : 'ltr'), [words, language])
   const meta = useProject((p) => p.meta)
   const edit = useEdit()
   const selected = useUi((s) => s.selectedWordId)
@@ -87,14 +91,14 @@ export function TranscriptEditor({ onImport, onTranscribe }: { onImport: () => v
           onEdit={() => setUi({ editingWordId: selWord.id })}
         />
       )}
-      <div ref={listRef} className="oc-scroll flex-1 min-h-0 overflow-y-auto px-4 pb-6 pt-2" data-testid="transcript">
+      <div ref={listRef} dir={textDir} className="oc-scroll flex-1 min-h-0 overflow-y-auto px-4 pb-6 pt-2" data-testid="transcript">
         {blocks.map((b, bi) => (
           <div key={bi} className="group flex gap-3 py-2">
             <button
               type="button"
               onClick={() => seek(b.start)}
               aria-label={t('editor.jumpTo', { time: formatTime(b.start) })}
-              className="mt-1.5 w-10 shrink-0 self-start text-right font-mono text-[11px] text-muted hover:text-sun"
+              className="mt-1.5 w-10 shrink-0 self-start text-end font-mono text-[11px] text-muted hover:text-sun"
             >
               {formatTime(b.start)}
             </button>
@@ -196,9 +200,9 @@ const WordChip = memo(function WordChip({
         emphasis && !active && !word.cut && 'font-semibold text-emerald-700 dark:text-emerald-400',
       )}
     >
-      {emoji && <span className="mr-0.5 text-[12px]">{emoji}</span>}
-      {color && <span aria-hidden className="mr-0.5 inline-block size-2 rounded-full align-middle ring-1 ring-line" style={{ background: color }} />}
-      {censored && <ShieldAlert aria-label={t('censor.censored')} className="mr-0.5 inline size-3 align-[-1px] text-cut" />}
+      {emoji && <span className="me-0.5 text-[12px]">{emoji}</span>}
+      {color && <span aria-hidden className="me-0.5 inline-block size-2 rounded-full align-middle ring-1 ring-line" style={{ background: color }} />}
+      {censored && <ShieldAlert aria-label={t('censor.censored')} className="me-0.5 inline size-3 align-[-1px] text-cut" />}
       {word.text}
     </button>
   )
@@ -211,7 +215,7 @@ function WordToolbar({ word, meta, censored, onEdit }: { word: EditorWord; meta?
   return (
     <div className="relative mx-3 mt-3 flex items-center gap-1 rounded-2xl border border-line bg-raised p-1 animate-rise" role="toolbar" aria-label={t('editor.wordTools')}>
       <span className="mx-2 max-w-24 truncate font-semibold text-sm">{censored ? maskWord(word.text) : word.text}</span>
-      <div className="ml-auto flex items-center gap-1">
+      <div className="ms-auto flex items-center gap-1">
         <ToolBtn label={t('editor.edit')} onClick={onEdit}>
           <Pencil className="size-3.5" />
         </ToolBtn>
@@ -247,7 +251,7 @@ function WordToolbar({ word, meta, censored, onEdit }: { word: EditorWord; meta?
       </div>
       {showColor && <WordStylePopover id={word.id} meta={meta} />}
       {showEmoji && (
-        <div className="absolute right-0 top-full z-20 mt-2 grid w-64 grid-cols-7 gap-1 rounded-2xl border border-line bg-surface p-2 shadow-xl">
+        <div className="absolute end-0 top-full z-20 mt-2 grid w-64 grid-cols-7 gap-1 rounded-2xl border border-line bg-surface p-2 shadow-xl">
           <button type="button" className="col-span-7 rounded-lg py-1 text-xs text-muted hover:bg-raised" onClick={() => setEmoji(word.id, undefined)}>
             {t('editor.emojiAuto')}
           </button>
@@ -299,7 +303,7 @@ function WordStylePopover({ id, meta }: { id: string; meta?: WordMeta }) {
   const current = meta?.color
   const scale = meta?.scale ?? 1
   return (
-    <div className="absolute right-0 top-full z-20 mt-2 w-64 space-y-3 rounded-2xl border border-line bg-surface p-3 shadow-xl" data-testid="word-style">
+    <div className="absolute end-0 top-full z-20 mt-2 w-64 space-y-3 rounded-2xl border border-line bg-surface p-3 shadow-xl" data-testid="word-style">
       <div>
         <div className="mb-1.5 text-[11px] font-medium text-muted">{t('editor.wordColor')}</div>
         <div className="grid grid-cols-5 gap-1.5">

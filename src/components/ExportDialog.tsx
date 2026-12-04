@@ -142,7 +142,7 @@ export function ExportDialog() {
               <div className="font-display text-4xl font-semibold tabular-nums">{Math.round(overall * 100)}%</div>
               <div className="text-sm text-muted">{progress.detail ?? t(`export.phase.${progress.phase}` as MessageKey)}</div>
             </div>
-            <div className="text-right font-mono text-xs text-muted tabular-nums" data-testid="export-eta">
+            <div className="text-end font-mono text-xs text-muted tabular-nums" data-testid="export-eta">
               {eta != null ? <div className="text-sm text-fg">{t('export.left', { s: Math.max(1, Math.ceil(eta)) })}</div> : <div>{t('export.estimating')}</div>}
               <div>{t('export.elapsed', { s: Math.floor(elapsed) })}</div>
               {progress.fps != null && <div>{progress.fps.toFixed(0)} fps</div>}
@@ -216,7 +216,7 @@ export function ExportDialog() {
                     data-testid={`export-preset-${id}`}
                     onClick={() => pickPreset(id)}
                     className={cx(
-                      'rounded-xl border px-3 py-2 text-left transition-colors focus-visible:outline-2 focus-visible:outline-sun',
+                      'rounded-xl border px-3 py-2 text-start transition-colors focus-visible:outline-2 focus-visible:outline-sun',
                       preset === id ? 'border-sun bg-sun/10' : 'border-line hover:bg-raised',
                     )}
                   >
@@ -228,7 +228,7 @@ export function ExportDialog() {
             </section>
             <section className="space-y-3">
               <SectionLabel>
-                <Film className="mr-1 inline size-3.5" /> {t('export.format')}
+                <Film className="me-1 inline size-3.5" /> {t('export.format')}
               </SectionLabel>
               <Segmented
                 label={t('export.format')}
@@ -311,9 +311,9 @@ export function ExportDialog() {
             </Button>
             <p className="text-center text-xs text-muted">{t('export.noWatermark')}</p>
           </div>
-          <section className="sm:w-44 sm:border-l sm:border-line sm:pl-6">
+          <section className="sm:w-44 sm:border-s sm:border-line sm:ps-6">
             <SectionLabel>
-              <FileText className="mr-1 inline size-3.5" /> {t('export.subtitles')}
+              <FileText className="me-1 inline size-3.5" /> {t('export.subtitles')}
             </SectionLabel>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-1">
               {(['srt', 'vtt', 'ass', 'json'] as const).map((f) => (
