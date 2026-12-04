@@ -45,6 +45,12 @@ export default defineConfig({
             options: { cacheName: 'oc-runtime', expiration: { maxEntries: 6 } },
           },
           {
+            // RNNoise noise-removal wasm (~110 kB): fetched the first time noise removal runs.
+            urlPattern: ({ url }) => /\/assets\/rnnoise[^/]*\.wasm$/.test(url.pathname),
+            handler: 'CacheFirst',
+            options: { cacheName: 'oc-rnnoise', expiration: { maxEntries: 2 } },
+          },
+          {
             // Self-hosted ffmpeg.wasm core (~32 MB, single-threaded): only fetched when the export
             // falls back to ffmpeg, then cached for offline use.
             urlPattern: ({ url }) => /\/assets\/ffmpeg-core[^/]*\.(wasm|js)$/.test(url.pathname),

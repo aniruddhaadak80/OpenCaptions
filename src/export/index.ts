@@ -17,6 +17,9 @@ import { pickVideoCodec } from './webcodecs'
 import { buildFxPlan, fxOf } from '../ai/fx'
 import { isSpaced } from '../ai/translate'
 import { withSfx } from '../sfx/apply'
+import { denoisedSource, finishMix, mediaKey } from '../audio/apply'
+import { audioOf } from '../audio/settings'
+import { keptDuration } from '../engine/cutlist'
 
 export type { ExportProgress, ExportProgressFn, ExportFormat, EncoderId } from './types'
 export { DEFAULT_EXPORT, DEFAULT_QUALITY, EXPORT_PRESETS, applyPreset, type ExportOptions, type ExportPreset, type ExportPresetId } from './presets'
@@ -145,8 +148,13 @@ export async function exportVideo(p: Project, media: Blob, opts: ExportOptions, 
   if (format === 'mp4') {
     onProgress({ phase: 'audio', progress: 0 })
     const full = await decodeAudioFull(media)
-    if (full && full.channels.length) audio = { channels: spliceAudio(full.channels, full.sampleRate, plan.kept), sampleRate: full.sampleRate }
+    if (full && full.channels.length) {
+      // Noise removal runs on the whole source (shared with the preview's cached pass), then splices.
+      const src = await denoisedSource(full, audioOf(p), mediaKey(media), (x) => onProgress({ phase: 'audio', progress: x * 0.9 }), signal)
+      audio = { channels: spliceAudio(src.channels, src.sampleRate, plan.kept), sampleRate: src.sampleRate }
+    }
     audio = await withSfx(audio, p, plan)
+    audio = await finishMix(audio, p, plan.kept, keptDuration(plan.kept))
     onProgress({ phase: 'audio', progress: 1 })
   }
   if (signal?.aborted) throw abortError()

@@ -14,6 +14,9 @@ import { useT } from '../i18n'
 import { reframeAt } from '../ai/fx'
 import { useFxPlan } from '../ai/useFx'
 import { SfxPreview } from '../sfx/preview'
+import { AudioProPreview } from '../audio/preview'
+import { usePreviewMix } from '../audio/usePreviewMix'
+import { getAudioStatus } from '../audio/status'
 
 /**
  * Live preview: the <video> plays hidden, and every animation frame is composed onto a
@@ -87,6 +90,21 @@ export function Preview({ skipCuts }: { skipCuts: boolean }) {
       sfx.current.volume = fx.volume
     }
   }, [fx])
+  // Pro audio (noise removal, loudness, music bed) through WebAudio, synced to the video.
+  const mix = usePreviewMix()
+  const pro = useRef<AudioProPreview | null>(null)
+  useEffect(() => {
+    if (mix) pro.current ??= new AudioProPreview()
+    pro.current?.set(mix)
+  }, [mix])
+  useEffect(
+    () => () => {
+      // The <video> unmounts with the preview, so its volume needs no restoring.
+      pro.current?.dispose(null)
+      pro.current = null
+    },
+    [],
+  )
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
@@ -103,6 +121,10 @@ export function Preview({ skipCuts }: { skipCuts: boolean }) {
         const time = v && ready ? v.currentTime : uiStore.get().time
         drawVideoFrame(ctx, ready ? v : null, p.media.width, p.media.height, W, H, reframeAt(p.reframe, fxRef.current.plan, time, p.media.width, p.media.height, W, H))
         sfx.current?.tick(time, !!v && !v.paused)
+        if (pro.current) {
+          pro.current.bypass = getAudioStatus().bypass
+          pro.current.tick(time, v)
+        }
         const e = editRef.current
         boundsRef.current = drawCaptions(ctx, {
           pages: e.pages,

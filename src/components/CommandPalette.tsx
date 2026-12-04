@@ -1,6 +1,10 @@
 import { useEffect, useId, useMemo, useRef, useState, type ComponentType } from 'react'
 import {
   ArrowLeft,
+  AudioLines,
+  Music2,
+  Gauge,
+  Mic,
   Captions,
   CornerDownLeft,
   Download,
@@ -40,6 +44,8 @@ import { Kbd } from './ui'
 import { setStyleTab } from './panels/style-tab'
 import { setTranscriptMode } from '../textedit/mode'
 import { cleanUpAll } from '../textedit/actions'
+import { enhanceVoice, setAudio } from '../audio/actions'
+import { setAudioStatus, getAudioStatus } from '../audio/status'
 
 interface Command {
   id: string
@@ -51,7 +57,7 @@ interface Command {
   run: () => void | Promise<void>
 }
 
-const PANELS: UiState['panel'][] = ['style', 'brand', 'format', 'cuts', 'ai']
+const PANELS: UiState['panel'][] = ['style', 'brand', 'format', 'cuts', 'ai', 'audio']
 
 /** Open the text-edit transcript view (on phones: close any sheet so the transcript shows). */
 function openTextEdit() {
@@ -122,10 +128,63 @@ export function CommandPalette() {
           id: `panel-${p}`,
           label: t('palette.panel', { name: t(`editor.panel.${p}` as MessageKey) }),
           group: g.nav,
-          icon: p === 'ai' ? Sparkles : p === 'format' ? Film : Captions,
+          icon: p === 'ai' ? Sparkles : p === 'format' ? Film : p === 'audio' ? AudioLines : Captions,
           keys: [String(i + 1)],
           run: () => openPanel(p),
         })),
+        {
+          id: 'audio-enhance',
+          label: t('palette.audio.enhance'),
+          group: g.actions,
+          icon: Mic,
+          keywords: 'studio sound noise removal denoise rnnoise clean voice loudness',
+          run: () => {
+            enhanceVoice()
+            openPanel('audio')
+            toast(t('audio.enhanced'), { kind: 'success', action: { label: t('common.undo'), run: undo } })
+          },
+        },
+        {
+          id: 'audio-denoise',
+          label: t('palette.audio.denoise'),
+          group: g.actions,
+          icon: AudioLines,
+          keywords: 'noise removal background hiss hum rnnoise',
+          run: () => {
+            setAudio((a) => ({ denoise: { enabled: !a.denoise.enabled } }))
+            openPanel('audio')
+          },
+        },
+        {
+          id: 'audio-loudness',
+          label: t('palette.audio.loudness'),
+          group: g.actions,
+          icon: Gauge,
+          keywords: 'lufs normalize normalise loudness tiktok youtube volume',
+          run: () => {
+            setAudio({ loudness: { target: '-14' } })
+            openPanel('audio')
+          },
+        },
+        {
+          id: 'audio-music',
+          label: t('palette.audio.music'),
+          group: g.actions,
+          icon: Music2,
+          keywords: 'background music bed song duck ducking soundtrack',
+          run: () => {
+            setAudio({ music: { enabled: true } })
+            openPanel('audio')
+          },
+        },
+        {
+          id: 'audio-ab',
+          label: t('palette.audio.ab'),
+          group: g.actions,
+          icon: AudioLines,
+          keywords: 'a/b compare original processed bypass',
+          run: () => setAudioStatus({ bypass: !getAudioStatus().bypass }),
+        },
         { id: 'text-edit', label: t('palette.textEdit'), group: g.nav, icon: TextCursorInput, keywords: 'transcript descript edit by text delete words', run: openTextEdit },
         {
           id: 'find-replace',

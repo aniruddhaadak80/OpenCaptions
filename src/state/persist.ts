@@ -53,11 +53,33 @@ export async function saveMedia(id: string, blob: Blob): Promise<void> {
   }
 }
 
+/** Uploaded background-music file for a project (Audio panel). */
+const musicMem = new Map<string, Blob>()
+export async function saveMusic(id: string, blob: Blob): Promise<void> {
+  musicMem.set(id, blob)
+  if (!db) return
+  try {
+    await set(`music:${id}`, blob, db)
+  } catch (err) {
+    console.warn('[opencaptions] could not store music', err)
+  }
+}
+
+export async function loadMusic(id: string): Promise<Blob | null> {
+  const m = musicMem.get(id)
+  if (m) return m
+  if (!db) return null
+  const b = (await get<Blob>(`music:${id}`, db)) ?? null
+  if (b) musicMem.set(id, b)
+  return b
+}
+
 export async function deleteProject(id: string): Promise<void> {
   if (!db) return
   await del(`project:${id}`, db)
   await del(`media:${id}`, db)
   await del(`thumb:${id}`, db)
+  await del(`music:${id}`, db)
   const index = (await get<ProjectSummary[]>(INDEX_KEY, db)) ?? []
   await set(INDEX_KEY, index.filter((s) => s.id !== id), db)
 }
@@ -134,6 +156,8 @@ export async function duplicateStoredProject(id: string, newId: string, name: st
   const [media, thumb] = await Promise.all([get<Blob>(`media:${id}`, db), get<Blob>(`thumb:${id}`, db)])
   if (media) await saveMedia(newId, media)
   if (thumb) await set(`thumb:${newId}`, thumb, db)
+  const music = await get<Blob>(`music:${id}`, db)
+  if (music) await saveMusic(newId, music)
   await saveProject({ ...structuredClone(p), id: newId, name, createdAt: now, updatedAt: now })
   return newId
 }
