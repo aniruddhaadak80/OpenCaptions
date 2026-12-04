@@ -16,6 +16,10 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
+    "test:cli": "vitest run -c packages/cli/vitest.config.ts",
+    "build:cli": "node packages/cli/build.mjs",
+    "cli": "node packages/cli/dist/cli.mjs",
+    "mcp": "node packages/cli/dist/mcp.mjs",
     "sample": "node scripts/make-sample.mjs",
     "screenshots": "node scripts/screenshots.mjs",
     "icons": "node scripts/render-icons.mjs"
@@ -52,6 +56,8 @@
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^10.0.1",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@napi-rs/canvas": "^1.2.1",
     "@playwright/test": "^1.65.2",
     "@tailwindcss/vite": "^4.3.5",
     "@testing-library/jest-dom": "^8.0.0",
@@ -72,6 +78,7 @@
     "vite": "^8.4.1",
     "vite-plugin-pwa": "^2.0.0",
     "vitest": "^5.1.2",
-    "workbox-window": "^7.4.1"
+    "workbox-window": "^7.4.1",
+    "zod": "^4.6.7"
   }
 }

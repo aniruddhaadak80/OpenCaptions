@@ -33,6 +33,7 @@ import {
   removeFillers,
   removePauses,
   removeRepeats,
+  removeBadTakes,
   renameSpeakerAll,
   replaceEvery,
   replaceOne,
@@ -405,10 +406,13 @@ export function TextEditPanel() {
         <Pill onClick={removeRepeats} disabled={!counts.repeats} title={t('textedit.removeRepeats')} testId="te-repeats">
           {t('textedit.repeats')} <Count n={counts.repeats} />
         </Pill>
+        <Pill onClick={removeBadTakes} disabled={!counts.badTakes} title={t('textedit.removeBadTakes')} testId="te-badtakes">
+          {t('textedit.badTakes')} <Count n={counts.badTakes} />
+        </Pill>
         <Pill onClick={removePauses} disabled={!counts.pauses} title={t('textedit.removePauses')} testId="te-pauses">
           {t('textedit.pauses')} <Count n={counts.pauses} />
         </Pill>
-        <Pill onClick={cleanUpAll} disabled={!counts.fillers && !counts.repeats && !counts.pauses} title={t('textedit.cleanAll.d')} accent testId="te-clean-all">
+        <Pill onClick={cleanUpAll} disabled={!counts.fillers && !counts.repeats && !counts.badTakes && !counts.pauses} title={t('textedit.cleanAll.d')} accent testId="te-clean-all">
           <Sparkles className="size-3" /> {t('textedit.cleanAll')}
         </Pill>
         <button
