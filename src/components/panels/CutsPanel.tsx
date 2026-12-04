@@ -40,7 +40,7 @@ export function CutsPanel() {
         <Toggle label={t('cuts.fillers')} checked={s.fillers} onChange={(v) => set({ fillers: v })} />
       </section>
       <section className="space-y-4">
-        <Slider label={t('cuts.minGap')} value={s.minGapSec} min={0.2} max={2} step={0.05} onChange={(v) => set({ minGapSec: v }, 'gap')} format={(v) => `${v.toFixed(2)}s`} />
+        <Slider label={t('cuts.minGap')} value={s.minGapSec} min={0.2} max={2} step={0.05} onChange={(v) => set({ minGapSec: v }, 'gap')} format={(v) => t('overlay.seconds', { n: v.toFixed(2) })} />
         <Slider label={t('cuts.pad')} value={s.padSec} min={0} max={0.4} step={0.01} onChange={(v) => set({ padSec: v }, 'pad')} format={(v) => `${Math.round(v * 1000)}ms`} />
       </section>
       <div className="flex flex-wrap gap-2">

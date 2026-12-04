@@ -23,6 +23,7 @@ import { useT } from '../i18n'
 import { cx } from '../lib/cx'
 import { formatTime } from '../lib/media'
 import { setUi, useProject, useUi } from '../state/store'
+import { isRtlText } from '../render/captions'
 import type { EditorWord } from '../timeline/edit'
 import {
   cleanUpAll,
@@ -56,6 +57,8 @@ const NUDGE = 0.01
 export function TextEditPanel() {
   const t = useT()
   const words = useProject((p) => p.words)
+  const language = useProject((p) => p.language)
+  const textDir = useMemo(() => (isRtlText(words.slice(0, 60).map((w) => w.text).join(' '), language ?? undefined) ? 'rtl' : 'ltr'), [words, language])
   const autoCuts = useProject((p) => p.autoCuts)
   const cutSettings = useProject((p) => p.cutSettings)
   const duration = useProject((p) => p.media?.duration ?? 0)
@@ -422,7 +425,7 @@ export function TextEditPanel() {
           title={showCuts ? t('textedit.hideCuts') : t('textedit.showCuts')}
           aria-label={showCuts ? t('textedit.hideCuts') : t('textedit.showCuts')}
           data-testid="te-show-cuts"
-          className="ml-auto grid size-7 place-items-center rounded-lg text-muted hover:bg-raised hover:text-fg"
+          className="ms-auto grid size-7 place-items-center rounded-lg text-muted hover:bg-raised hover:text-fg"
         >
           {showCuts ? <Eye className="size-3.5" /> : <EyeOff className="size-3.5" />}
         </button>
@@ -432,7 +435,7 @@ export function TextEditPanel() {
       {!span && <div className="flex min-h-10 items-center border-b border-line px-3 text-[11px] text-muted">{t('textedit.selectHint')}</div>}
       {span && (
         <div className="flex min-h-10 flex-wrap items-center gap-1 border-b border-line bg-raised/60 px-3 py-1.5" role="toolbar" aria-label={t('editor.wordTools')} data-testid="te-selection">
-          <span className="mr-1 font-mono text-[11px] text-muted">
+          <span className="me-1 font-mono text-[11px] text-muted">
             {t('textedit.selection', { count: span.to - span.from + 1, dur: formatTime(spanDuration(words, span), true) })}
           </span>
           <SmallBtn label={spanGone ? t('textedit.restore') : t('textedit.cut')} onClick={() => toggleSpan(span)} danger={!spanGone} testId="te-cut">
@@ -448,7 +451,7 @@ export function TextEditPanel() {
             <Merge className="size-3.5" />
           </SmallBtn>
           {single && (
-            <div className="ml-auto flex items-center gap-2 font-mono text-[10px] text-muted">
+            <div className="ms-auto flex items-center gap-2 font-mono text-[10px] text-muted">
               <Nudge
                 label={t('textedit.start')}
                 value={single.start}
@@ -465,6 +468,7 @@ export function TextEditPanel() {
       {/* The transcript */}
       <div
         ref={bodyRef}
+        dir={textDir}
         tabIndex={0}
         role="group"
         aria-label={t('textedit.label')}
@@ -629,7 +633,7 @@ const ParagraphView = memo(function ParagraphView({
           type="button"
           onClick={() => seek(words[para.from].start)}
           aria-label={t('editor.jumpTo', { time: formatTime(words[para.from].start) })}
-          className="mt-1 w-10 shrink-0 self-start text-right font-mono text-[11px] text-muted hover:text-sun"
+          className="mt-1 w-10 shrink-0 self-start text-end font-mono text-[11px] text-muted hover:text-sun"
         >
           {formatTime(words[para.from].start)}
         </button>
@@ -667,7 +671,7 @@ const WordSpan = memo(function WordSpan(props: {
         data-selected={selected || undefined}
         className={cx(
           'cursor-text rounded-[4px] px-[2px] py-[1px] [box-decoration-break:clone]',
-          pageStart && 'border-l-2 border-sun/40 pl-1',
+          pageStart && 'border-s-2 border-sun/40 ps-1',
           selected ? 'bg-sun/35' : 'hover:bg-raised',
           active && !selected && 'bg-sun text-ink',
           match && !selected && !active && 'bg-sky-400/25',
@@ -736,7 +740,7 @@ function InlineEdit({ initial, onCommit, onCancel }: { initial: string; onCommit
           onCancel()
         }
       }}
-      className="mr-1 max-w-full rounded-md bg-sun/20 px-1 text-fg outline-none ring-2 ring-sun"
+      className="me-1 max-w-full rounded-md bg-sun/20 px-1 text-fg outline-none ring-2 ring-sun"
     />
   )
 }
@@ -764,7 +768,7 @@ function SpeakerLabel({ name }: { name: string }) {
             setEdit(false)
           }
         }}
-        className="mb-1 ml-[52px] rounded-md bg-raised px-2 py-0.5 text-xs font-semibold outline-none ring-2 ring-sun"
+        className="mb-1 ms-[52px] rounded-md bg-raised px-2 py-0.5 text-xs font-semibold outline-none ring-2 ring-sun"
       />
     )
   return (
@@ -776,7 +780,7 @@ function SpeakerLabel({ name }: { name: string }) {
       }}
       title={t('textedit.speaker', { name })}
       data-testid="te-speaker"
-      className="mb-1 ml-[52px] flex items-center gap-1 rounded-full bg-raised px-2 py-0.5 text-xs font-semibold text-fg hover:ring-2 hover:ring-sun/50"
+      className="mb-1 ms-[52px] flex items-center gap-1 rounded-full bg-raised px-2 py-0.5 text-xs font-semibold text-fg hover:ring-2 hover:ring-sun/50"
     >
       <UserRound className="size-3 text-sun" />
       {name}

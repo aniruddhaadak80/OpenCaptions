@@ -20,7 +20,7 @@ import { getVideo, seekBy, togglePlay } from '../app/player'
 import { useEditorShortcuts } from '../app/shortcuts'
 import { useMediaQuery } from '../app/useMediaQuery'
 import { useEdit } from '../app/useEdit'
-import { useT, type MessageKey } from '../i18n'
+import { languageName, useT, type MessageKey } from '../i18n'
 import { formatTime } from '../lib/media'
 import { onSaveStatus, type SaveStatus } from '../state/persist'
 import { redo, setUi, undo, updateProject, useHistoryState, useProject, useUi, type UiState } from '../state/store'
@@ -102,7 +102,7 @@ export function Editor() {
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
         {/* Left: style/brand/format/cuts (desktop) */}
         {desktop && (
-          <aside className="flex w-[340px] shrink-0 flex-col border-r border-line bg-surface/40" aria-label={t('editor.designPanels')} data-tour="panels">
+          <aside className="flex w-[340px] shrink-0 flex-col border-e border-line bg-surface/40" aria-label={t('editor.designPanels')} data-tour="panels">
             <PanelTabs value={panel} onChange={(p) => setUi({ panel: p })} />
             <div className="oc-scroll min-h-0 flex-1 overflow-y-auto p-4">{panelBody(panel)}</div>
           </aside>
@@ -122,7 +122,7 @@ export function Editor() {
 
         {/* Right: transcript (desktop) */}
         {desktop ? (
-          <aside className="flex w-[380px] shrink-0 flex-col border-l border-line bg-surface/40" aria-label={t('editor.transcript')} data-tour="transcript">
+          <aside className="flex w-[380px] shrink-0 flex-col border-s border-line bg-surface/40" aria-label={t('editor.transcript')} data-tour="transcript">
             <TranscriptHeader onImport={onImport} onTranscribe={onTranscribe} />
             {importError && <p className="mx-4 rounded-lg bg-cut/10 px-3 py-2 text-xs text-cut">{importError}</p>}
             <div className="min-h-0 flex-1">
@@ -194,10 +194,10 @@ function TranscriptHeader({ onImport, onTranscribe }: { onImport: () => void; on
       {count > 0 && (
         <span className="rounded-full bg-raised px-2 py-0.5 font-mono text-[10px] text-muted">
           {t('editor.words', { count })}
-          {lang ? ` · ${lang}` : ''}
+          {lang ? ` · ${languageName(lang)}` : ''}
         </span>
       )}
-      <div className="ml-auto flex items-center">
+      <div className="ms-auto flex items-center">
         {count > 0 && <TranscriptModeSwitch />}
         <IconButton label={t('editor.import')} onClick={onImport}>
           <Upload className="size-4" />
@@ -216,7 +216,7 @@ function TranscriptModeSwitch() {
   const t = useT()
   const [mode, setMode] = useTranscriptMode()
   return (
-    <div className="mr-1 flex rounded-full bg-raised p-0.5 text-[11px] font-medium" role="group" aria-label={t('editor.transcript')}>
+    <div className="me-1 flex rounded-full bg-raised p-0.5 text-[11px] font-medium" role="group" aria-label={t('editor.transcript')}>
       {(['words', 'text'] as const).map((m) => (
         <button
           key={m}
@@ -255,7 +255,7 @@ function TopBar() {
       <span className="hidden font-mono text-[10px] text-muted md:inline" aria-live="polite">
         {status === 'saving' ? t('common.saving') : status === 'saved' ? `● ${t('common.saved')}` : ''}
       </span>
-      <div className="ml-auto flex items-center gap-0.5">
+      <div className="ms-auto flex items-center gap-0.5">
         <IconButton label={t('common.undo')} onClick={undo} disabled={!canUndo}>
           <Undo2 className="size-4" />
         </IconButton>
@@ -269,7 +269,7 @@ function TopBar() {
         <Button
           variant="primary"
           size="md"
-          className="ml-1"
+          className="ms-1"
           onClick={() => setUi({ dialog: 'export' })}
           aria-label={t('editor.export')}
           data-testid="open-export"
@@ -304,15 +304,15 @@ function PlayerBar({ skipCuts, setSkipCuts }: { skipCuts: boolean; setSkipCuts: 
         aria-keyshortcuts="Space K"
         className="grid size-11 place-items-center rounded-full bg-fg text-bg shadow-lg transition-transform hover:scale-105 active:scale-95"
       >
-        {playing ? <Pause className="size-5 fill-current" /> : <Play className="ml-0.5 size-5 fill-current" />}
+        {playing ? <Pause className="size-5 fill-current" /> : <Play className="ms-0.5 size-5 fill-current" />}
       </button>
       <IconButton label={t('player.forward')} onClick={() => seekBy(1)}>
         <SkipForward className="size-4" />
       </IconButton>
-      <div className="ml-2 font-mono text-xs tabular-nums text-muted">
+      <div className="ms-2 font-mono text-xs tabular-nums text-muted">
         <span className="text-fg">{formatTime(time, true)}</span> / {formatTime(duration)}
       </div>
-      <div className="ml-auto flex items-center gap-1">
+      <div className="ms-auto flex items-center gap-1">
         {edit.removed.length > 0 && (
           <button
             type="button"

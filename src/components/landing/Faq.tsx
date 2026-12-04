@@ -13,7 +13,7 @@ export function Faq() {
       <div className="divide-y divide-line overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface" data-testid="faq">
         {QUESTIONS.map((n) => (
           <details key={n} className="oc-faq group" name="oc-faq">
-            <summary className="flex cursor-pointer items-center gap-4 px-5 py-4 text-left font-medium transition-colors hover:bg-raised/50">
+            <summary className="flex cursor-pointer items-center gap-4 px-5 py-4 text-start font-medium transition-colors hover:bg-raised/50">
               <span className="flex-1">{t(`faq.${n}.q` as MessageKey)}</span>
               <span className="oc-faq-chevron grid size-7 shrink-0 place-items-center rounded-full bg-raised text-muted transition-transform duration-300">
                 <Plus className="size-4" aria-hidden />

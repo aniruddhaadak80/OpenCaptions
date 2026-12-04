@@ -13,8 +13,8 @@
  * Brand colours (sun / ember / rose) are for fills and accents, never small text on light.
  */
 @theme {
-  --font-sans: 'Geist Variable', 'Noto Sans Bengali', 'Noto Sans Devanagari', ui-sans-serif, system-ui, sans-serif;
-  --font-display: 'Bricolage Grotesque Variable', 'Geist Variable', 'Noto Sans Bengali', 'Noto Sans Devanagari', ui-sans-serif, sans-serif;
+  --font-sans: 'Geist Variable', 'Noto Sans Bengali', 'Noto Sans Devanagari', 'Noto Sans Tamil', 'Noto Sans Telugu', 'Noto Sans Gujarati', 'Noto Sans Arabic', 'Noto Sans JP', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Bricolage Grotesque Variable', 'Geist Variable', 'Noto Sans Bengali', 'Noto Sans Devanagari', 'Noto Sans Tamil', 'Noto Sans Telugu', 'Noto Sans Gujarati', 'Noto Sans Arabic', 'Noto Sans JP', ui-sans-serif, sans-serif;
   --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
 
   --color-sun: #facc15;
@@ -278,4 +278,42 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/*
+ * Right-to-left UI (Arabic, Urdu). Layout uses logical utilities (ps/pe, ms/me, start/end,
+ * text-start), so only icons that point somewhere need mirroring. Media transport icons
+ * (play, skip) keep their direction, as video players do in RTL locales.
+ */
+[dir='rtl']
+  :is(
+    .lucide-arrow-left,
+    .lucide-arrow-right,
+    .lucide-chevron-left,
+    .lucide-chevron-right,
+    .lucide-chevrons-left,
+    .lucide-chevrons-right,
+    .lucide-undo-2,
+    .lucide-redo-2,
+    .lucide-corner-down-left,
+    .lucide-arrow-up-right,
+    .lucide-external-link
+  ) {
+  transform: scaleX(-1);
+}
+
+/* Urdu reads best in Nastaliq: headings and running text use it, controls stay in Naskh-style
+   Noto Sans Arabic so buttons keep their height. Nastaliq needs a taller line box. */
+:lang(ur) :is(h1, h2, h3, p, li, summary, figcaption) {
+  font-family: 'Noto Nastaliq Urdu', 'Noto Sans Arabic', var(--font-sans);
+}
+:lang(ur) :is(p, li, summary, figcaption) {
+  line-height: 2;
+}
+:lang(ur) :is(h1, h2, h3) {
+  line-height: 1.6;
+}
+/* Letter-spacing breaks the joins of Arabic script, so tracking utilities are neutralised there. */
+:is(:lang(ar), :lang(ur)) * {
+  letter-spacing: 0 !important;
 }

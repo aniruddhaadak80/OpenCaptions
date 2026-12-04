@@ -25,6 +25,7 @@ import { resolveBroll, type BrollClip } from '../broll/types'
 import { addBrollFiles, clipAt, updateClip } from '../broll/actions'
 import { drawBrollGuides } from '../broll/guides'
 import { CensorPreview } from '../censor/preview'
+import { ensureCaptionScripts } from '../captions/script-fonts'
 import { audioEffect, censorRanges } from '../censor'
 
 /**
@@ -111,6 +112,13 @@ export function Preview({ skipCuts }: { skipCuts: boolean }) {
       censor.current.effect = audioEffect(edit.censorMode)
     }
   }, [edit])
+  // Captions in Tamil, Telugu, Gujarati, Arabic/Urdu or Japanese: load that script's Noto face
+  // (a lazy chunk), so the canvas never falls back to tofu or a system font the export lacks.
+  const subtitles = useProject((p) => p.subtitles)
+  useEffect(() => {
+    const text = [...edit.pages.map((pg) => pg.text), ...(subtitles ?? []).map((c) => c.text)].join(' ')
+    void ensureCaptionScripts(text)
+  }, [edit.pages, subtitles])
   // AI motion (auto-zoom, face tracking) and auto SFX, shared with the exporter.
   const fx = useFxPlan()
   const fxRef = useRef(fx)
@@ -373,7 +381,7 @@ export function Preview({ skipCuts }: { skipCuts: boolean }) {
             {t('broll.dropHere')}
           </div>
         )}
-        <div className="pointer-events-none absolute top-2.5 left-2.5 rounded-full bg-black/55 backdrop-blur px-2 py-0.5 font-mono text-[10px] text-white/80">
+        <div className="pointer-events-none absolute top-2.5 start-2.5 rounded-full bg-black/55 backdrop-blur px-2 py-0.5 font-mono text-[10px] text-white/80">
           {out.width}×{out.height}
         </div>
       </div>

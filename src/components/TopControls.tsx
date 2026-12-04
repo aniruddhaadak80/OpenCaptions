@@ -21,7 +21,7 @@ export function PaletteButton({ className = 'inline-flex' }: { className?: strin
       title={`${t('palette.title')} (${MOD}+K)`}
       data-testid="palette-trigger"
       className={cx(
-        'h-9 items-center gap-2 whitespace-nowrap rounded-full border border-line bg-surface/60 pl-3 pr-1.5 text-[13px] text-muted transition-colors hover:border-line-strong hover:text-fg',
+        'h-9 items-center gap-2 whitespace-nowrap rounded-full border border-line bg-surface/60 ps-3 pe-1.5 text-[13px] text-muted transition-colors hover:border-line-strong hover:text-fg',
         className,
       )}
     >
@@ -40,17 +40,17 @@ export function TopControls({ showShortcuts = true, githubClassName }: { showSho
   const themeName = (p: ThemePref) => t(`theme.${p}` as MessageKey)
   return (
     <div className="flex items-center gap-0.5">
-      <PaletteButton className="mr-1 hidden md:inline-flex" />
+      <PaletteButton className="me-1 hidden md:inline-flex" />
       <label className="relative inline-flex size-9 items-center justify-center rounded-full text-muted hover:bg-raised hover:text-fg" title={t('nav.language')}>
         <Languages className="size-4" />
         <select
           aria-label={t('nav.language')}
           value={getLocale()}
-          onChange={(e) => setLocale(e.target.value as Locale)}
+          onChange={(e) => void setLocale(e.target.value as Locale)}
           className="absolute inset-0 cursor-pointer opacity-0"
         >
           {LOCALES.map((l) => (
-            <option key={l.id} value={l.id}>
+            <option key={l.id} value={l.id} lang={l.tag} dir={l.dir}>
               {l.label}
             </option>
           ))}

@@ -42,7 +42,7 @@ function ToastCard({ toast, closeLabel }: { toast: ReturnType<typeof useToasts>[
     <div
       data-testid="toast"
       data-kind={toast.kind}
-      className="pointer-events-auto flex max-w-[min(28rem,100%)] animate-toast items-center gap-3 rounded-2xl border border-line bg-surface py-2.5 pl-3.5 pr-1.5 text-sm text-fg shadow-[var(--shadow-pop)]"
+      className="pointer-events-auto flex max-w-[min(28rem,100%)] animate-toast items-center gap-3 rounded-2xl border border-line bg-surface py-2.5 ps-3.5 pe-1.5 text-sm text-fg shadow-[var(--shadow-pop)]"
     >
       <Icon className={cx('size-4 shrink-0', toast.kind === 'success' ? 'text-ok' : toast.kind === 'error' ? 'text-cut' : 'text-muted')} aria-hidden />
       <span className="min-w-0 flex-1">{toast.message}</span>

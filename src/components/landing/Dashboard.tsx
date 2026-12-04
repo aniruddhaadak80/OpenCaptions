@@ -4,7 +4,7 @@ import { openStored } from '../../app/actions'
 import { copyName, forgetThumbnail, thumbnailUrl } from '../../app/projects'
 import { toast } from '../../app/toast'
 import { getPreset } from '../../captions/presets'
-import { useT } from '../../i18n'
+import { formatDate, useT } from '../../i18n'
 import { cx } from '../../lib/cx'
 import { formatTime } from '../../lib/media'
 import {
@@ -100,14 +100,14 @@ export function Dashboard({ onError }: { onError: (msg: string) => void }) {
           <div className="mb-8 flex w-full items-center gap-2 sm:w-auto">
             <label className="relative flex-1 sm:w-64 sm:flex-none">
               <span className="sr-only">{t('dash.search')}</span>
-              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
+              <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
               <input
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={t('dash.search')}
                 data-testid="dash-search"
-                className="h-10 w-full rounded-full border border-line bg-surface pl-9 pr-3 text-sm outline-none transition-colors placeholder:text-faint focus:border-line-strong"
+                className="h-10 w-full rounded-full border border-line bg-surface ps-9 pe-3 text-sm outline-none transition-colors placeholder:text-faint focus:border-line-strong"
               />
             </label>
             <label className="sr-only" htmlFor="dash-sort">
@@ -213,8 +213,8 @@ function ProjectCard({
             <Film className="size-7 text-fg/70" />
           </div>
         )}
-        <span className="absolute bottom-2 right-2 rounded-full bg-black/65 px-2 py-0.5 font-mono text-[10px] text-white">{formatTime(p.duration)}</span>
-        <span className="absolute left-2 top-2 rounded-full bg-black/65 px-2 py-0.5 text-[10px] font-semibold text-white">{style.name}</span>
+        <span className="absolute bottom-2 end-2 rounded-full bg-black/65 px-2 py-0.5 font-mono text-[10px] text-white">{formatTime(p.duration)}</span>
+        <span className="absolute start-2 top-2 rounded-full bg-black/65 px-2 py-0.5 text-[10px] font-semibold text-white">{style.name}</span>
       </div>
       <div className="flex items-start gap-1 p-3">
         <div className="min-w-0 flex-1">
@@ -232,12 +232,12 @@ function ProjectCard({
               className="w-full rounded-md bg-raised px-1.5 py-0.5 text-sm font-medium outline-none ring-2 ring-sun"
             />
           ) : (
-            <button type="button" onClick={onOpen} className="block w-full truncate text-left text-sm font-medium after:absolute after:inset-x-0 after:top-0 after:aspect-video" data-testid="project-open">
+            <button type="button" onClick={onOpen} className="block w-full truncate text-start text-sm font-medium after:absolute after:inset-x-0 after:top-0 after:aspect-video" data-testid="project-open">
               {p.name}
             </button>
           )}
           <div className="mt-0.5 truncate text-xs text-muted">
-            {t('dash.meta', { words: p.words, date: new Date(p.updatedAt).toLocaleDateString() })}
+            {t('dash.meta', { words: p.words, date: formatDate(p.updatedAt) })}
           </div>
         </div>
         <div className={cx('relative z-10 flex shrink-0 items-center transition-opacity [@media(hover:hover)]:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100')}>

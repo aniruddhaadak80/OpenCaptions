@@ -33,7 +33,7 @@ export function CensorSection() {
           {list.length > 0 && (
             <div className="flex flex-wrap gap-1.5" data-testid="censor-list">
               {list.map((w) => (
-                <span key={w.id} className="inline-flex items-center gap-1 rounded-full bg-cut/10 py-0.5 pl-2 pr-0.5 text-xs text-cut">
+                <span key={w.id} className="inline-flex items-center gap-1 rounded-full bg-cut/10 py-0.5 ps-2 pe-0.5 text-xs text-cut">
                   <button
                     type="button"
                     onClick={() => {

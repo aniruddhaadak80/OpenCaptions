@@ -7,6 +7,7 @@ import type { Project } from '../state/project'
 import { captionWords, keptRanges, removedRanges } from '../timeline/edit'
 import { buildEditedPages } from '../textedit/pages'
 import { collectFontSpecs } from './fonts'
+import { ensureCaptionScripts } from '../captions/script-fonts'
 import { runPipeline, type PipelineJob, type PipelineResult } from './pipeline'
 import { clampQuality, GIF_FPS, gifShortSide, videoBitrate, type ExportOptions } from './presets'
 import type { ExportWorkerRequest, ExportWorkerResponse } from './protocol'
@@ -153,6 +154,15 @@ function runInWorker(req: ExportWorkerRequest, onProgress: ExportProgressFn, sig
   })
 }
 
+/** Every caption character an export renders: captions, the translated line and the title card. */
+function captionText(plan: RenderPlan): string {
+  const parts = plan.pages.map((pg) => pg.text)
+  for (const s of plan.subtitles ?? []) parts.push(s.text)
+  const title = plan.overlays?.title
+  if (title?.text) parts.push(title.text)
+  return parts.join(' ')
+}
+
 export async function exportVideo(p: Project, media: Blob, opts: ExportOptions, onProgress: ExportProgressFn, signal?: AbortSignal): Promise<ExportResult> {
   onProgress({ phase: 'prepare', progress: 0 })
   const format = opts.format ?? 'mp4'
@@ -189,7 +199,14 @@ export async function exportVideo(p: Project, media: Blob, opts: ExportOptions, 
 
   // ffmpeg.wasm spawns its own worker, so its frame loop stays on the main thread.
   if (encoder === 'webcodecs' && opts.worker !== false && workerSupported()) {
-    const fonts = plan.captions ? collectFontSpecs([plan.brand.fontFamily ?? plan.style.font.family, ...FALLBACK_FAMILIES]) : []
+    let fonts: ReturnType<typeof collectFontSpecs> = []
+    if (plan.captions) {
+      // Tamil, Arabic, Japanese… captions: register their Noto face first so the worker gets it.
+      const text = captionText(plan)
+      await ensureCaptionScripts(text)
+      // Always include Latin so numbers and punctuation in any script still have a face.
+      fonts = collectFontSpecs([plan.brand.fontFamily ?? plan.style.font.family, ...FALLBACK_FAMILIES], `${text}0123456789 .,!?'"-`)
+    }
     try {
       result = await runInWorker({ job, media, fonts }, onProgress, signal)
       inWorker = true
@@ -202,6 +219,7 @@ export async function exportVideo(p: Project, media: Blob, opts: ExportOptions, 
   }
   if (!result) {
     if (plan.captions && typeof document !== 'undefined' && document.fonts) {
+      await ensureCaptionScripts(captionText(plan))
       const family = plan.brand.fontFamily ?? plan.style.font.family
       await document.fonts.load(fontString(family, plan.style.font.weight, 48, plan.style.font.italic)).catch(() => undefined)
     }

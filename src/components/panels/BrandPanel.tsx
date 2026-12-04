@@ -174,7 +174,7 @@ export function BrandPanel() {
                 </span>
                 <button
                   type="button"
-                  className="ml-auto grid size-6 place-items-center rounded-md text-muted hover:bg-cut/10 hover:text-cut"
+                  className="ms-auto grid size-6 place-items-center rounded-md text-muted hover:bg-cut/10 hover:text-cut"
                   aria-label={t('brand.removeFont', { name: f.family })}
                   title={t('brand.removeFont', { name: f.family })}
                   onClick={() => {
@@ -281,7 +281,7 @@ export function BrandPanel() {
                     <span key={i} className="size-3.5 rounded-full border border-line" style={{ background: c ?? 'transparent' }} />
                   ))}
                 </span>
-                <button type="button" className="min-w-0 flex-1 truncate text-left text-sm font-medium hover:text-sun" onClick={() => applyKit(k)} title={t('brand.applyKit', { name: k.name })}>
+                <button type="button" className="min-w-0 flex-1 truncate text-start text-sm font-medium hover:text-sun" onClick={() => applyKit(k)} title={t('brand.applyKit', { name: k.name })}>
                   {k.name}
                 </button>
                 <button

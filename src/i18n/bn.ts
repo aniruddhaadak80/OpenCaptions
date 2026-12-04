@@ -377,7 +377,7 @@ export const bn: Partial<Messages> = {
   'features.offline': 'অফলাইনে চলে',
   'features.offline.d': 'অ্যাপ হিসেবে ইনস্টল করুন। প্রথমবার মডেল নামানোর পর ইন্টারনেট ছাড়াই চলে।',
   'features.languages': 'ইন্টারফেসের ভাষা',
-  'features.languages.d': 'English, বাংলা ও हिन्दी, আর ক্যাপশন আরও অনেক ভাষায়।',
+  'features.languages.d': 'বাংলা, हिन्दी থেকে Español, العربية ও 日本語 পর্যন্ত ১৫টি ইন্টারফেস ভাষা, আর ৯৯টি ভাষায় ক্যাপশন।',
   'compare.kicker': 'তুলনা',
   'compare.lede': 'একই ক্যাপশন, কাট আর রিফ্রেম। আপলোড নেই, অ্যাকাউন্ট নেই, ওয়াটারমার্ক নেই, বিল নেই।',
   'compare.from': '{price}/মাস থেকে',
@@ -513,7 +513,7 @@ export const bn: Partial<Messages> = {
   'styles.tab.styles': 'স্টাইল',
   'styles.tab.overlays': 'ওভারলে',
   'styles.search': 'স্টাইল খুঁজুন',
-  'styles.searchPlaceholder': '{count}টি স্টাইল খুঁজুন: karaoke, neon, box…',
+  'styles.searchPlaceholder': '{count}টি স্টাইল খুঁজুন: কারাওকে, নিয়ন, বক্স…',
   'styles.all': 'সব',
   'styles.favorites': 'প্রিয়',
   'styles.cat.bold': 'বোল্ড',
@@ -685,4 +685,5 @@ export const bn: Partial<Messages> = {
   'palette.brollAdd': 'বি-রোল মিডিয়া যোগ করুন (ছবি, GIF, ভিডিও)…',
   'palette.brollSuggest': 'গুরুত্বপূর্ণ শব্দে বি-রোল সাজেস্ট করুন',
   'palette.censor': 'অশ্লীল শব্দ ফিল্টার চালু/বন্ধ (গালাগালি বিপ)',
+  'styles.sample': 'প্রতিটি শব্দ হোক দামি',
 }

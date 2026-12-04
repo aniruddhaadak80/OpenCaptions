@@ -23,7 +23,8 @@ import '@fontsource-variable/geist-mono'
 import { restoreCustomFonts } from './custom-fonts'
 
 /** Scripts the latin display fonts lack fall back to these. */
-export const FALLBACK_STACK = '"Noto Sans Bengali", "Noto Sans Devanagari", "Geist Variable", system-ui, sans-serif'
+export const FALLBACK_STACK =
+  '"Noto Sans Bengali", "Noto Sans Devanagari", "Noto Sans Tamil", "Noto Sans Telugu", "Noto Sans Gujarati", "Noto Sans Arabic", "Geist Variable", "Noto Sans JP", system-ui, sans-serif'
 export const EMOJI_STACK = '"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif'
 
 export function fontString(family: string, weight: number, sizePx: number, italic = false): string {

@@ -145,7 +145,7 @@ export function Toggle({ label, checked, onChange, hint }: { label: string; chec
       <span className="relative mt-0.5 shrink-0">
         <input id={id} type="checkbox" role="switch" className="peer sr-only" checked={checked} onChange={(e) => onChange(e.target.checked)} />
         <span className="block h-6 w-10 rounded-full bg-raised border border-line transition-colors peer-checked:bg-sun peer-checked:border-sun peer-focus-visible:ring-2 peer-focus-visible:ring-sun" />
-        <span className="absolute top-1 left-1 size-4 rounded-full bg-fg/70 transition-all peer-checked:translate-x-4 peer-checked:bg-ink" />
+        <span className="absolute top-1 start-1 size-4 rounded-full bg-fg/70 transition-all peer-checked:translate-x-4 rtl:peer-checked:-translate-x-4 peer-checked:bg-ink" />
       </span>
     </label>
   )

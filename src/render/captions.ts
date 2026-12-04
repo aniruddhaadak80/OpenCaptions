@@ -118,6 +118,17 @@ interface Placed {
  * the live preview and the exporter render identical frames. Returns where the caption block
  * sits (for hit-testing drags in the preview), or null when nothing is on screen.
  */
+const RTL_CHARS = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/g
+const RTL_LANGS = new Set(['ar', 'he', 'fa', 'ur', 'ps', 'sd', 'yi'])
+
+/** Right-to-left when the language says so, or when most letters of `text` are RTL script. */
+export function isRtlText(text: string, language?: string): boolean {
+  if (language && RTL_LANGS.has(language.split('-')[0])) return true
+  const letters = text.replace(/[\s\p{P}\p{N}\p{S}]/gu, '')
+  if (!letters) return false
+  return (letters.match(RTL_CHARS)?.length ?? 0) * 2 > letters.length
+}
+
 export function drawCaptions(ctx: Ctx, input: CaptionRenderInput): CaptionBounds | null {
   const { style, brand, width: W, height: H, time: t } = input
   const found = findPage(input.pages, t)
@@ -129,7 +140,8 @@ export function drawCaptions(ctx: Ctx, input: CaptionRenderInput): CaptionBounds
   let size = style.font.size * Math.min(W, H) * brand.scale
   const area = safeArea(brand.safeZone, W, H)
   const maxWidth = area.w * 0.94
-  const tracking = style.font.tracking ?? 0
+  // Letter-spacing tears Arabic-script joins apart, so RTL captions keep natural spacing.
+  const tracking = isRtlText(page.text, input.language) ? 0 : (style.font.tracking ?? 0)
   const spaced = !NO_SPACE_LANGS.has((input.language ?? '').split('-')[0])
 
   ctx.save()
@@ -177,15 +189,19 @@ export function drawCaptions(ctx: Ctx, input: CaptionRenderInput): CaptionBounds
   // Lay out every word.
   const placed: Placed[] = []
   let k = 0
+  const rtlLang = isRtlText('', input.language)
   lines.forEach((line, li) => {
     const m = metrics[li]
-    let x = cx - m.total / 2
+    // Arabic, Urdu, Hebrew…: words run right to left, so the first spoken word sits on the right.
+    const rtl = rtlLang || isRtlText(line.map((w) => w.text).join(' '))
+    let x = rtl ? cx + m.total / 2 : cx - m.total / 2
     const y = cy - blockH / 2 + lineH * (li + 0.5)
     line.forEach((w, wi) => {
       const sc = wordScale(w)
       const tw = m.ws[wi] / reserve / sc
-      placed.push({ word: w, text: displayText(w, style), x: x + (m.ws[wi] - tw) / 2, y, w: tw, index: k++, line: li, scale: sc })
-      x += m.ws[wi] + m.gap
+      const left = rtl ? x - m.ws[wi] : x
+      placed.push({ word: w, text: displayText(w, style), x: left + (m.ws[wi] - tw) / 2, y, w: tw, index: k++, line: li, scale: sc })
+      x += rtl ? -(m.ws[wi] + m.gap) : m.ws[wi] + m.gap
     })
   })
   if (!placed.length) {

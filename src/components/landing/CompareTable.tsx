@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { ArrowRight, Check, X as XIcon } from 'lucide-react'
-import { useT, type MessageKey } from '../../i18n'
+import { formatDate, useT, type MessageKey } from '../../i18n'
 import { cx } from '../../lib/cx'
 import { COMPETITORS, PRICES_CHECKED } from './pricing'
 
@@ -45,11 +45,11 @@ export function CompareTable({ onStart }: { onStart: () => void }) {
         role="region"
         aria-labelledby="compare-title"
       >
-        <table className="w-full min-w-[760px] text-left text-sm" data-testid="compare-table">
-          <caption className="sr-only">{t('compare.caption', { date: PRICES_CHECKED })}</caption>
+        <table className="w-full min-w-[760px] text-start text-sm" data-testid="compare-table">
+          <caption className="sr-only">{t('compare.caption', { date: formatDate(new Date(`${PRICES_CHECKED}T12:00:00Z`), { dateStyle: 'long' }) })}</caption>
           <thead>
             <tr className="border-b border-line text-xs uppercase tracking-wider text-muted">
-              <th scope="col" className="sticky left-0 z-10 bg-surface px-4 py-3.5 font-semibold">
+              <th scope="col" className="sticky start-0 z-10 bg-surface px-4 py-3.5 font-semibold">
                 {t('compare.feature')}
               </th>
               {COMPETITORS.map((c) => (
@@ -65,7 +65,7 @@ export function CompareTable({ onStart }: { onStart: () => void }) {
           <tbody>
             {rows.map((r) => (
               <tr key={r.label} className="border-b border-line transition-colors last:border-0 hover:bg-raised/40">
-                <th scope="row" className="sticky left-0 z-10 bg-surface px-4 py-3.5 font-medium">
+                <th scope="row" className="sticky start-0 z-10 bg-surface px-4 py-3.5 font-medium">
                   {r.label}
                 </th>
                 {r.them.map((cell, i) => (
@@ -81,7 +81,7 @@ export function CompareTable({ onStart }: { onStart: () => void }) {
       </div>
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
         <p className="max-w-2xl text-xs text-muted">
-          {t('compare.note', { date: PRICES_CHECKED })}{' '}
+          {t('compare.note', { date: formatDate(new Date(`${PRICES_CHECKED}T12:00:00Z`), { dateStyle: 'long' }) })}{' '}
           {COMPETITORS.map((c, i) => (
             <span key={c.name}>
               <a href={c.url} target="_blank" rel="noreferrer" className="underline decoration-line-strong underline-offset-2 hover:text-fg">

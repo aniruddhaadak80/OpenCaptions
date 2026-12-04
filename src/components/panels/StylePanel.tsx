@@ -55,14 +55,14 @@ function StyleGallery() {
     <div className="space-y-3">
       <label className="relative block">
         <span className="sr-only">{t('styles.search')}</span>
-        <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
+        <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
         <input
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder={t('styles.searchPlaceholder', { count: PRESETS.length })}
           data-testid="style-search"
-          className="h-10 w-full rounded-xl border border-line bg-raised pl-9 pr-3 text-sm outline-none focus:ring-2 focus:ring-sun/60"
+          className="h-10 w-full rounded-xl border border-line bg-raised ps-9 pe-3 text-sm outline-none focus:ring-2 focus:ring-sun/60"
         />
       </label>
       <div className="oc-scroll -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1" role="group" aria-label={t('styles.search')}>
@@ -108,13 +108,13 @@ function StyleGallery() {
                   onFocus={() => setLive(s.id)}
                   onBlur={() => setLive((v) => (v === s.id ? null : v))}
                   className={cx(
-                    'group relative block w-full overflow-hidden rounded-2xl text-left transition-all',
+                    'group relative block w-full overflow-hidden rounded-2xl text-start transition-all',
                     active ? 'ring-2 ring-sun shadow-[0_10px_30px_-10px_rgba(250,204,21,0.6)]' : 'ring-1 ring-line hover:ring-fg/30',
                   )}
                 >
                   <DemoCanvas
                     style={s}
-                    text="This changes everything"
+                    text={t('styles.sample')}
                     width={150}
                     height={168}
                     hue={HUES[i % HUES.length]}
@@ -139,7 +139,7 @@ function StyleGallery() {
                   data-testid={`fav-${s.id}`}
                   onClick={() => toggleFavorite(s.id)}
                   className={cx(
-                    'absolute right-1.5 top-1.5 grid size-7 place-items-center rounded-full bg-black/45 backdrop-blur transition-colors hover:bg-black/70',
+                    'absolute end-1.5 top-1.5 grid size-7 place-items-center rounded-full bg-black/45 backdrop-blur transition-colors hover:bg-black/70',
                     fav ? 'text-sun' : 'text-white/70',
                   )}
                 >

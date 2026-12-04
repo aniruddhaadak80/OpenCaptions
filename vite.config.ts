@@ -92,7 +92,9 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,woff2,webmanifest,wav}'],
         maximumFileSizeToCacheInBytes: 30 * 1024 * 1024,
         navigateFallback: 'index.html',
-        globIgnores: ['**/ort-wasm*', '**/ffmpeg-core*', '**/vision_wasm*', '**/sample/**'],
+        // Script fonts for ta/te/gu/ar/ur/ja are loaded only when that script is used (UI language
+        // or caption text), so they are cached at runtime instead of on install.
+        globIgnores: ['**/ort-wasm*', '**/ffmpeg-core*', '**/vision_wasm*', '**/sample/**', '**/noto-sans-{jp,tamil,telugu,gujarati,arabic}-*', '**/noto-nastaliq-urdu-*'],
         runtimeCaching: [
           {
             // onnxruntime-web (~27 MB) is cached the first time captions are generated, not on install.
@@ -118,6 +120,11 @@ export default defineConfig({
             urlPattern: ({ url }) => /\/assets\/vision_wasm[^/]*\.(wasm|js)$/.test(url.pathname) || url.pathname.endsWith('.tflite'),
             handler: 'CacheFirst',
             options: { cacheName: 'oc-vision', expiration: { maxEntries: 6 } },
+          },
+          {
+            urlPattern: ({ url }) => /\/assets\/noto-(sans-(jp|tamil|telugu|gujarati|arabic)|nastaliq-urdu)-[^/]*\.woff2?$/.test(url.pathname),
+            handler: 'CacheFirst',
+            options: { cacheName: 'oc-script-fonts', expiration: { maxEntries: 400, maxAgeSeconds: 60 * 60 * 24 * 365 } },
           },
           {
             urlPattern: ({ url }) => url.pathname.includes('/sample/'),

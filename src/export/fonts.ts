@@ -27,11 +27,27 @@ export function absolutizeSrc(src: string, base: string): string {
   })
 }
 
-function collectRules(rules: CSSRuleList, base: string, wanted: Set<string>, out: FontSpec[]) {
+/**
+ * Whether a CSS unicode-range covers any of the code points. Large CJK families ship ~120 slices
+ * per weight; the worker should only fetch the slices the captions actually use.
+ */
+export function rangeCoversAny(range: string | undefined, codePoints: ReadonlySet<number> | null): boolean {
+  if (!range || !codePoints) return true
+  for (const part of range.split(',')) {
+    const m = /^\s*U\+([0-9a-f?]+)(?:-([0-9a-f]+))?\s*$/i.exec(part)
+    if (!m) return true // unknown syntax: keep the face rather than drop glyphs
+    const lo = parseInt(m[1].replace(/\?/g, '0'), 16)
+    const hi = m[2] ? parseInt(m[2], 16) : m[1].includes('?') ? parseInt(m[1].replace(/\?/g, 'f'), 16) : lo
+    for (const cp of codePoints) if (cp >= lo && cp <= hi) return true
+  }
+  return false
+}
+
+function collectRules(rules: CSSRuleList, base: string, wanted: Set<string>, out: FontSpec[], codePoints: ReadonlySet<number> | null) {
   for (const rule of Array.from(rules)) {
     if (typeof CSSFontFaceRule === 'undefined' || !(rule instanceof CSSFontFaceRule)) {
       // @media / @supports / @layer blocks can hold @font-face rules too.
-      if ('cssRules' in rule) collectRules((rule as CSSGroupingRule).cssRules, base, wanted, out)
+      if ('cssRules' in rule) collectRules((rule as CSSGroupingRule).cssRules, base, wanted, out, codePoints)
       continue
     }
     const style = rule.style
@@ -47,14 +63,19 @@ function collectRules(rules: CSSRuleList, base: string, wanted: Set<string>, out
     if (fstyle) spec.style = fstyle
     if (stretch) spec.stretch = stretch
     if (range) spec.unicodeRange = range
+    if (!rangeCoversAny(range, codePoints)) continue
     out.push(spec)
   }
 }
 
-/** @font-face rules of the document for the given families (case-insensitive). */
-export function collectFontSpecs(families: readonly string[]): FontSpec[] {
+/**
+ * @font-face rules of the document for the given families (case-insensitive). With `text`, faces
+ * whose unicode-range misses every character of it are skipped.
+ */
+export function collectFontSpecs(families: readonly string[], text?: string): FontSpec[] {
   if (typeof document === 'undefined') return []
   const wanted = new Set(families.map((f) => f.toLowerCase()))
+  const codePoints = text == null ? null : new Set(Array.from(text, (c) => c.codePointAt(0) ?? 0))
   const out: FontSpec[] = []
   for (const sheet of Array.from(document.styleSheets)) {
     let rules: CSSRuleList
@@ -63,7 +84,7 @@ export function collectFontSpecs(families: readonly string[]): FontSpec[] {
     } catch {
       continue // cross-origin sheet
     }
-    collectRules(rules, sheet.href ?? document.baseURI, wanted, out)
+    collectRules(rules, sheet.href ?? document.baseURI, wanted, out, codePoints)
   }
   return out
 }

@@ -197,8 +197,8 @@ Translate captions on-device (Opus-MT / NLLB) as a **dual-line** subtitle under 
 </td>
 <td valign="top">
 
-### 🇮🇳 Hindi & Bengali UI
-The whole interface is available in **English**, **हिन्दी** and **বাংলা**, with self-hosted Noto Sans fonts so Indic text renders cleanly, even offline.
+### 🌐 15 interface languages
+The whole interface is available in **English**, **বাংলা**, **हिन्दी**, **Español**, **Português (Brasil)**, **Français**, **Deutsch**, **Bahasa Indonesia**, **العربية**, **اردو**, **தமிழ்**, **తెలుగు**, **मराठी**, **ગુજરાતી** and **日本語**, with a full right-to-left layout for Arabic and Urdu, proper plurals, local number formats, and self-hosted Noto fonts that load only when a script is used, so every script renders cleanly, even offline.
 
 </td>
 </tr>
@@ -283,7 +283,7 @@ Finds swear words in English, Hindi and Bengali and **bleeps**, mutes or stars t
 | Works offline | 🟢 Yes (PWA) | No | No | Partly (desktop app; AI tools need the cloud) | No |
 | Subtitle files | 🟢 SRT · VTT · ASS · JSON | SRT | – | ✔ | Transcript |
 | Transparent caption overlay | 🟢 WebM with alpha | – | XML (Pro) | Timeline export (paid) | – |
-| Bengali & Hindi interface | 🟢 Yes | – | – | – | – |
+| 15 UI languages incl. Bengali, Hindi, Tamil, Arabic (RTL) | 🟢 Yes | – | – | – | – |
 | Open source, self-hostable | 🟢 MIT | No | No | No | No |
 
 <sub>US list prices read on the vendors' own pricing pages on 2026-12-04: <a href="https://www.submagic.co/pricing">submagic.co/pricing</a>, <a href="https://www.opus.pro/pricing">opus.pro/pricing</a>, <a href="https://www.descript.com/pricing">descript.com/pricing</a>, <a href="https://www.captions.ai/pricing">captions.ai/pricing</a> (Captions' page lists its Max plan as iOS-only). Vendors change plans and A/B-test prices, and prices in your country may differ; check their sites before you decide. Paid tools also do things OpenCaptions doesn't yet (voice dubbing, eye-contact fix, stock B-roll libraries, team workspaces). If you need those, they're worth the money. If you need great captions on your own clips, you don't need a subscription.</sub>
@@ -509,6 +509,7 @@ Found a vulnerability? Please report it **privately** through [GitHub's private 
 - [x] Emoji and keyword highlighting
 - [x] Caption translation into a second language (dual-line)
 - [x] Hindi and Bengali interface
+- [x] 15 UI languages incl. Arabic/Urdu right-to-left ([#7](https://github.com/aniruddhaadak80/OpenCaptions/issues/7))
 - [x] Auto-reframe that follows the speaker's face
 - [x] Edit the video by editing the transcript text
 - [x] Overlays (stickers, progress bar, title card), custom fonts and shareable brand kits
@@ -524,7 +525,7 @@ Found a vulnerability? Please report it **privately** through [GitHub's private 
 - [ ] 🧠 Bigger on-device LLM (~1.5B, WebGPU) for clip scoring and hook titles: [#4](https://github.com/aniruddhaadak80/OpenCaptions/issues/4)
 - [ ] 🎨 Templates gallery: one-click looks per niche: [#5](https://github.com/aniruddhaadak80/OpenCaptions/issues/5)
 - [ ] ⚡ Long-video performance and OOM-safe 60 fps export: [#6](https://github.com/aniruddhaadak80/OpenCaptions/issues/6)
-- [ ] 🌍 More UI languages (es, pt, id, ar, ta, te, mr) + Bengali accuracy benchmark: [#7](https://github.com/aniruddhaadak80/OpenCaptions/issues/7) `good first issue`
+- [ ] 🎯 Bengali Whisper accuracy benchmark
 - [ ] 📑 Auto chapters, YouTube description and thumbnail generator: [#8](https://github.com/aniruddhaadak80/OpenCaptions/issues/8)
 - [ ] ✨ Animated stickers + Lottie: [#9](https://github.com/aniruddhaadak80/OpenCaptions/issues/9) `good first issue`
 - [ ] 📦 `.ocproj` project files + import SRT/ASS from Submagic and CapCut: [#10](https://github.com/aniruddhaadak80/OpenCaptions/issues/10) `good first issue`
