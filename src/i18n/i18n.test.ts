@@ -77,6 +77,8 @@ describe('i18n registry', () => {
   })
 })
 
+const PENDING = (key: string) => key.startsWith('safe.') || key.startsWith('script.') || key.startsWith('roman.') || key.startsWith('transcribe.hinglish') || key === 'transcribe.model.hinglish' || key === 'palette.script' || key === 'palette.safeZones' || key === 'palette.autoPlace' || key === 'palette.roman'
+
 describe('dictionaries', () => {
   it('every locale has every key, non-empty, with the same variables and complete plural rules', async () => {
     const problems: string[] = []
@@ -85,7 +87,7 @@ describe('dictionaries', () => {
       const categories = new Intl.PluralRules(info.tag).resolvedOptions().pluralCategories
       for (const key of Object.keys(en) as (keyof Messages)[]) {
         const value = dict[key]
-        if (!value && (key.startsWith('safe.') || key.startsWith('script.'))) continue // pending translation, falls back to English
+        if (!value && PENDING(key)) continue // pending translation, falls back to English
         if (!value || !value.trim()) {
           problems.push(`${id}: missing ${key}`)
           continue
@@ -113,7 +115,7 @@ describe('dictionaries', () => {
       const script = SCRIPT[id]
       for (const key of Object.keys(en) as (keyof Messages)[]) {
         const value = dict[key] ?? ''
-        if (TECHNICAL.has(key) || (!value && (key.startsWith('safe.') || key.startsWith('script.')))) continue
+        if (TECHNICAL.has(key) || (!value && PENDING(key))) continue
         if (script) {
           if (!script.test(value)) leftovers.push(`${id}:${key} "${value}"`)
         } else if (value === en[key] && !COGNATES.has(key)) {
