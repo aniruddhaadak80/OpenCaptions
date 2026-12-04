@@ -1,7 +1,7 @@
 {
   "name": "opencaptions",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.3.0",
   "description": "Free, open-source, browser-only animated captions, silence cutting and reframing. A Submagic / OpusClip alternative.",
   "license": "MIT",
   "author": "Aniruddha Adak (https://github.com/aniruddhaadak80)",
