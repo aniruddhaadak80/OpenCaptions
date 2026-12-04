@@ -15,10 +15,12 @@ import { isRemoved, type EditorWord } from '../timeline/edit'
 import { useT } from '../i18n'
 import { Button } from './ui'
 import { cx } from '../lib/cx'
+import { speakerColor, speakerNames, speakersOf } from '../speakers/types'
 
 interface Block {
   start: number
   words: EditorWord[]
+  speaker?: string
 }
 
 function toBlocks(words: readonly EditorWord[]): Block[] {
@@ -26,9 +28,9 @@ function toBlocks(words: readonly EditorWord[]): Block[] {
   let cur: Block | null = null
   let prev: EditorWord | null = null
   for (const w of words) {
-    const brk = !cur || !prev || w.start - prev.end > 1.0 || /[.!?।]["')]*$/.test(prev.text) || cur.words.length >= 28
+    const brk = !cur || !prev || w.start - prev.end > 1.0 || /[.!?।]["')]*$/.test(prev.text) || cur.words.length >= 28 || w.speaker !== prev.speaker
     if (brk) {
-      cur = { start: w.start, words: [] }
+      cur = { start: w.start, words: [], speaker: w.speaker }
       blocks.push(cur)
     }
     cur!.words.push(w)
@@ -51,6 +53,12 @@ export function TranscriptEditor({ onImport, onTranscribe }: { onImport: () => v
   const blocks = useMemo(() => toBlocks(words), [words])
   const listRef = useRef<HTMLDivElement>(null)
   const playing = useUi((s) => s.playing)
+  const speakersRaw = useProject((p) => p.speakers)
+  const colorOf = useMemo(() => {
+    const names = speakerNames(words)
+    const s = speakersOf({ speakers: speakersRaw })
+    return (n: string) => speakerColor(s, names, n)
+  }, [words, speakersRaw])
 
   // Keep the spoken word in view while playing.
   useEffect(() => {
@@ -94,7 +102,14 @@ export function TranscriptEditor({ onImport, onTranscribe }: { onImport: () => v
       )}
       <div ref={listRef} dir={textDir} className="oc-scroll flex-1 min-h-0 overflow-y-auto px-4 pb-6 pt-2" data-testid="transcript">
         {blocks.map((b, bi) => (
-          <div key={bi} className="group flex gap-3 py-2">
+          <div key={bi}>
+          {b.speaker && b.speaker !== blocks[bi - 1]?.speaker && (
+            <div className="ml-[52px] mt-2 flex items-center gap-1.5 text-xs font-semibold" data-testid="transcript-speaker">
+              <span className="size-2.5 rounded-full" style={{ background: colorOf(b.speaker) }} aria-hidden />
+              {b.speaker}
+            </div>
+          )}
+          <div className="group flex gap-3 py-2">
             <button
               type="button"
               onClick={() => seek(b.start)}
@@ -119,6 +134,7 @@ export function TranscriptEditor({ onImport, onTranscribe }: { onImport: () => v
                 />
               ))}
             </p>
+          </div>
           </div>
         ))}
       </div>

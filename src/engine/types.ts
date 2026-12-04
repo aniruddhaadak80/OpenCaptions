@@ -6,6 +6,8 @@ export interface Word {
   end: number
   confidence?: number
   isFiller?: boolean
+  /** Speaker name (from diarization, a WebVTT voice tag or the user). */
+  speaker?: string
 }
 
 export interface Transcript {

@@ -190,7 +190,7 @@ export async function duplicateStoredProject(id: string, newId: string, name: st
   if (music) await saveMusic(newId, music)
   const dub = await get<StoredDub>(`dub:${id}`, db)
   if (dub) await saveDubAudio(newId, dub)
-  for (const a of p.broll?.assets ?? []) {
+  for (const a of [...(p.broll?.assets ?? []), ...(p.speakers?.multicam?.camB ? [{ id: p.speakers.multicam.camB.assetId }] : [])]) {
     const b = await get<Blob>(`asset:${id}:${a.id}`, db)
     if (b) await saveAsset(newId, a.id, b)
   }

@@ -219,7 +219,7 @@ Add **emoji stickers**, a **progress bar** and a **title card**. Upload your own
 <td valign="top">
 
 ### 🎥 AI motion & sound
-**Auto-zoom** punch-ins on key words and hooks, **face-tracking reframe** to 9:16 (MediaPipe, on-device), **auto sound effects** on cuts and zooms, a **virality breakdown** for every clip and **batch export** of the top clips.
+**Auto-zoom** punch-ins on key words and hooks, **face-tracking reframe** to 9:16 (MediaPipe, on-device), **auto sound effects** on cuts and zooms, a **virality breakdown** for every clip and **batch export** of the top clips. **Speaker detection** (on-device diarization) with speaker-coloured captions and names in SRT / VTT / ASS / JSON, plus **podcast auto-multicam**: cut to whoever is talking in a wide shot or across two cameras synced by audio.
 
 </td>
 </tr>
@@ -372,7 +372,7 @@ flowchart LR
     classDef none fill:#0B0B12,stroke:#EF4444,color:#F5F5F4,stroke-dasharray:6 4
 ```
 
-The only network requests are the app itself and, on first use, the open Whisper model weights from the Hugging Face hub. Both are cached by the service worker so later runs work offline.
+The only network requests are the app itself and, on first use, the open Whisper model weights (and, if you pick the Accurate speaker engine, the pyannote + WeSpeaker weights) from the Hugging Face hub. Both are cached by the service worker so later runs work offline.
 
 ## 📚 Guides
 
@@ -553,6 +553,7 @@ OpenCaptions/
 | UI | React 19, TypeScript, Tailwind CSS 4, Vite 8 |
 | Vision | [MediaPipe Tasks Vision](https://ai.google.dev/edge/mediapipe) BlazeFace face detector, self-hosted |
 | Speech to text | Whisper via [Transformers.js](https://huggingface.co/docs/transformers.js) (ONNX Runtime Web, WebGPU / WASM) |
+| Speakers | Quick DSP diarization (no download), or [pyannote segmentation-3.0](https://huggingface.co/pyannote/segmentation-3.0) (MIT) + [WeSpeaker ResNet34-LM](https://huggingface.co/pyannote/wespeaker-voxceleb-resnet34-LM) (CC-BY-4.0) via Transformers.js, downloaded on first use |
 | Video | Canvas / OffscreenCanvas rendering in a Web Worker, WebCodecs + [Mediabunny](https://mediabunny.dev), self-hosted [ffmpeg.wasm](https://ffmpegwasm.netlify.app) fallback, GIF encoding |
 | Offline | [vite-plugin-pwa](https://vite-pwa-org.netlify.app) (Workbox), IndexedDB via idb-keyval |
 | Quality | ESLint, Vitest, Testing Library, Playwright, CodeQL, Dependabot |

@@ -4,6 +4,16 @@ interface Cue {
   start: number
   end: number
   text: string
+  /** WebVTT voice (`<v Name>`), when the cue has one. */
+  speaker?: string
+}
+
+/** Speaker from a WebVTT voice span at the start of a cue (`<v Name>` or `<v.class Name>`). */
+export function voiceOf(raw: string): string | undefined {
+  const m = raw.match(/^\s*<v(?:\.[^\s>]*)?\s+([^>]{1,80})>/)
+  if (!m) return undefined
+  const name = stripTags(m[1]).replace(/\s+/g, ' ').trim()
+  return name || undefined
 }
 
 /** "00:01:02,345" | "01:02.345" | "1:02:03.4" → seconds */
@@ -94,8 +104,10 @@ export function parseCues(input: string): Cue[] {
     const [a, b] = lines[idx].split('-->')
     const start = parseTimestamp(a)
     const end = parseTimestamp(b.trim().split(/\s+/)[0])
-    const body = stripTags(lines.slice(idx + 1).join(' ')).replace(/\s+/g, ' ').trim()
-    if (body && end > start) cues.push({ start, end, text: body })
+    const raw = lines.slice(idx + 1).join(' ')
+    const body = stripTags(raw).replace(/\s+/g, ' ').trim()
+    const speaker = voiceOf(raw)
+    if (body && end > start) cues.push({ start, end, text: body, ...(speaker ? { speaker } : {}) })
   }
   return cues
 }
@@ -113,7 +125,7 @@ export function cuesToWords(cues: Cue[], idPrefix = 'w'): Word[] {
     let t = cue.start
     tokens.forEach((tok, i) => {
       const dur = ((cue.end - cue.start) * weights[i]) / total
-      words.push({ id: `${idPrefix}${words.length}`, text: tok, start: round3(t), end: round3(t + dur) })
+      words.push({ id: `${idPrefix}${words.length}`, text: tok, start: round3(t), end: round3(t + dur), ...(cue.speaker ? { speaker: cue.speaker } : {}) })
       t += dur
     })
   }

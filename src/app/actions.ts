@@ -49,7 +49,9 @@ export async function openStored(id: string): Promise<boolean> {
   const stored = await loadStoredProject(id)
   if (!stored || !stored.media) return false
   setMedia({ blob: stored.media, url: URL.createObjectURL(stored.media), samples: null, peaks: null })
-  setAssetBlobs(await loadAssets(stored.project.id, (stored.project.broll?.assets ?? []).map((a) => a.id)))
+  // B-roll media and the multicam second camera share the asset store.
+  const camB = stored.project.speakers?.multicam?.camB?.assetId
+  setAssetBlobs(await loadAssets(stored.project.id, [...(stored.project.broll?.assets ?? []).map((a) => a.id), ...(camB ? [camB] : [])]))
   loadProject(stored.project)
   setUi({ time: 0, playing: false, selectedWordId: null, editingWordId: null, dialog: null })
   void analyseAudio(stored.media)

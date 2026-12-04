@@ -4,6 +4,7 @@ import { audioBitrate, videoBitrate } from './presets'
 import { composeFrame, frameTimes, type RenderPlan } from './render-plan'
 import { abortError, type AudioPCM, type EncoderId, type ExportFormat, type ExportProgressFn } from './types'
 import { createExportBroll, type ExportBroll } from '../broll/export-frames'
+import { createExportCam, type ExportCam } from '../speakers/export-cam'
 import { createMediabunnySink, pickAudioCodec, pickVideoCodec, type FrameSink } from './webcodecs'
 
 /** Everything the render loop needs; structured-clonable so it can be posted to a worker. */
@@ -16,7 +17,7 @@ export interface PipelineJob {
   allowHardware: boolean
   /** Audio already spliced to the edit (mp4 only). */
   audio: AudioPCM | null
-  /** B-roll media files by asset id (only the ones the plan uses). */
+  /** B-roll media (and the multicam second camera) by asset id (only the ones the plan uses). */
   assets?: Record<string, Blob>
 }
 
@@ -93,6 +94,7 @@ export async function runPipeline(
   let provider: FrameProvider | null = null
   let sink: FrameSink | null = null
   let broll: ExportBroll | null = null
+  let cam: ExportCam | null = null
   // Cancelling the sink unblocks a pending encode / ffmpeg run immediately.
   const onAbort = () => void sink?.cancel()
   signal?.addEventListener('abort', onAbort)
@@ -101,6 +103,7 @@ export async function runPipeline(
       if (!transparent) provider = await providerFactory(media)
       sink = await createSink(job, ctx, onProgress)
       if (!transparent) broll = await createExportBroll(plan.broll, plan.kept, job.assets)
+      if (!transparent) cam = await createExportCam(plan.multicam, job.assets)
     } catch (e) {
       if (e instanceof PipelineSetupError) throw e
       throw new PipelineSetupError((e as Error).message)
@@ -115,10 +118,11 @@ export async function runPipeline(
     const step = async (image: () => CanvasImageSource | null) => {
       // B-roll video clips decode before the main frame is read (that frame is only valid synchronously).
       if (broll) await broll.prepare(times[i])
+      if (cam) await cam.prepare(times[i])
       if (signal?.aborted) throw abortError()
       const t0 = performance.now()
       stats.decodeWait += t0 - mark
-      composeFrame(ctx, plan, image(), provider?.width ?? 0, provider?.height ?? 0, times[i], broll)
+      composeFrame(ctx, plan, image(), provider?.width ?? 0, provider?.height ?? 0, times[i], broll, cam?.frame())
       const t1 = performance.now()
       stats.compose += t1 - t0
       await sink!.addFrame(canvas, i)
@@ -152,5 +156,6 @@ export async function runPipeline(
     signal?.removeEventListener('abort', onAbort)
     provider?.dispose()
     broll?.dispose()
+    cam?.dispose()
   }
 }

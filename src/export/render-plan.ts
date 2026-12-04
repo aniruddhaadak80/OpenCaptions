@@ -12,6 +12,8 @@ import { drawBroll, type BrollFrameSource } from '../broll/render'
 import type { Broll } from '../broll/types'
 import { drawAiLabel } from '../dub/label'
 import type { CaptionBeats } from '../beat/sync'
+import { captionLook, type SpeakerCaptionPlan } from '../speakers/plan'
+import { multicamAt, type MulticamPlan } from '../speakers/shots'
 
 /** Everything needed to render the final video, independent of the UI. */
 export interface RenderPlan {
@@ -42,6 +44,40 @@ export interface RenderPlan {
   aiLabel?: string
   /** Beat sync: source-time beats the caption words pop and pulse on. */
   beats?: CaptionBeats
+  /** Per-speaker caption colours / styles. */
+  speakers?: SpeakerCaptionPlan
+  /** Podcast multicam: shot list (face crops in a wide shot and/or a second camera). */
+  multicam?: MulticamPlan
+}
+
+/** A decoded frame of the second camera (camera B). */
+export interface CamFrame {
+  image: CanvasImageSource
+  width: number
+  height: number
+}
+
+/**
+ * The video frame and reframe for source time `t`: multicam picks the camera and the speaker's
+ * crop, then auto-zoom (and, without multicam, face tracking) is applied on top. Shared by the
+ * preview and the exporter.
+ */
+export function videoForFrame(
+  plan: Pick<RenderPlan, 'reframe' | 'fx' | 'multicam' | 'width' | 'height'>,
+  t: number,
+  video: CanvasImageSource | null,
+  srcW: number,
+  srcH: number,
+  camB?: CamFrame | null,
+): { image: CanvasImageSource | null; w: number; h: number; reframe: Reframe; cam: 0 | 1 } {
+  if (!plan.multicam) return { image: video, w: srcW, h: srcH, reframe: reframeAt(plan.reframe, plan.fx, t, srcW, srcH, plan.width, plan.height), cam: 0 }
+  const mf = multicamAt(plan.multicam, plan.reframe, t, srcW, srcH, plan.width, plan.height, camB ?? undefined)
+  const useB = mf.cam === 1 && !!camB
+  const w = useB ? camB!.width : srcW
+  const h = useB ? camB!.height : srcH
+  // Multicam owns the framing: keep auto-zoom punch-ins, drop the single-face tracking path.
+  const fx = plan.fx ? { ...plan.fx, track: null } : undefined
+  return { image: useB ? camB!.image : video, w, h, reframe: reframeAt(mf.reframe, fx, t, w, h, plan.width, plan.height), cam: useB ? 1 : 0 }
 }
 
 export function planDuration(plan: RenderPlan): number {
@@ -74,20 +110,22 @@ export function composeFrame(
   srcH: number,
   sourceTime: number,
   broll?: BrollFrameSource | null,
+  camB?: CamFrame | null,
 ): void {
   if (plan.transparent) ctx.clearRect(0, 0, plan.width, plan.height)
   else {
-    const reframe = reframeAt(plan.reframe, plan.fx, sourceTime, srcW, srcH, plan.width, plan.height)
-    drawVideoFrame(ctx, video, srcW, srcH, plan.width, plan.height, reframe)
+    const v = videoForFrame(plan, sourceTime, video, srcW, srcH, camB)
+    drawVideoFrame(ctx, v.image, v.w, v.h, plan.width, plan.height, v.reframe)
     if (plan.broll?.clips.length && broll)
-      drawBroll(ctx, { broll: plan.broll, frames: broll, time: sourceTime, kept: plan.kept, width: plan.width, height: plan.height, video, srcW, srcH, reframe })
+      drawBroll(ctx, { broll: plan.broll, frames: broll, time: sourceTime, kept: plan.kept, width: plan.width, height: plan.height, video: v.image, srcW: v.w, srcH: v.h, reframe: v.reframe })
   }
   if (plan.captions) {
+    const look = captionLook(plan.pages, sourceTime, plan.style, plan.brand, plan.speakers)
     drawCaptions(ctx, {
       pages: plan.pages,
       time: sourceTime,
-      style: plan.style,
-      brand: plan.brand,
+      style: look.style,
+      brand: look.brand,
       meta: plan.meta,
       width: plan.width,
       height: plan.height,

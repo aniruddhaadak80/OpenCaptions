@@ -1048,6 +1048,66 @@ export const en = {
   'live.faq.4.a': 'Any of the 99 languages Whisper knows, including Bengali and Hindi. Smaller models are faster but less accurate for less common languages, so try Base if Tiny struggles.',
   'live.faq.5.q': 'Is my audio sent anywhere?',
   'live.faq.5.a': 'No. Audio is processed in this tab. Only the caption text goes to your overlay, through your browser or the relay running on your own computer.',
+  // Speakers & multicam
+  'palette.speakers': 'Speakers & podcast multicam…',
+  'ai.stage.speakers': 'Finding speakers · {pct}',
+  'ai.stage.sync': 'Syncing the second camera · {pct}',
+  'speakers.title': 'Speakers & multicam',
+  'speakers.intro': "Find who speaks when, colour each speaker's captions and switch cameras automatically for podcasts and interviews. Runs on this device.",
+  'speakers.detect.title': 'Speaker detection',
+  'speakers.engine': 'Detection engine',
+  'speakers.engine.quick': 'Quick',
+  'speakers.engine.neural': 'Accurate',
+  'speakers.engine.quickHint': 'No download. Works best with two or three clearly different voices and clean audio.',
+  'speakers.engine.neuralHint': 'pyannote + WeSpeaker neural models (MIT / CC-BY-4.0). ~{mb} MB one-time download, runs on this device.',
+  'speakers.count': 'Number of speakers',
+  'speakers.count.auto': 'Auto',
+  'speakers.detect': 'Detect speakers',
+  'speakers.detectAgain': 'Detect speakers again',
+  'speakers.done': 'Found {n} speaker(s). Rename them below or in the transcript.',
+  'speakers.none': 'No speech found to label.',
+  'speakers.defaultName': 'Speaker {n}',
+  'speakers.color': 'Caption colour for {name}',
+  'speakers.rename': 'Name of {name}',
+  'speakers.share': '{pct}% of the talking',
+  'speakers.style': 'Caption style for {name}',
+  'speakers.style.same': 'Same style as the project',
+  'speakers.colorCaptions': 'Colour captions by speaker',
+  'speakers.colorCaptions.hint': 'Each speaker gets their own colour in every caption style and in exported ASS / JSON files.',
+  'speakers.colorTarget': 'Colour applies to',
+  'speakers.colorTarget.text': 'Whole line',
+  'speakers.colorTarget.active': 'Highlighted word',
+  'speakers.clear': 'Remove speaker labels',
+  'speakers.multicam.title': 'Podcast auto-multicam',
+  'speakers.multicam.hint': "Cut to whoever is talking: crop to each person's face in a wide shot, or switch to a second camera angle synced by its audio.",
+  'speakers.multicam.findFaces': 'Find faces in the wide shot',
+  'speakers.multicam.facesDone': 'Found {n} person(s) in the shot and matched them to the speakers.',
+  'speakers.multicam.noFaces': 'No faces found. Add a second camera instead, or try a clearer wide shot.',
+  'speakers.multicam.seats': '{n} person(s) found in the wide shot.',
+  'speakers.multicam.enable': 'Switch shots by speaker',
+  'speakers.multicam.shots': '{n} shot(s) in the edit.',
+  'speakers.multicam.needSpeakers': 'Detect speakers first to choose who is on screen.',
+  'speakers.multicam.minShot': 'Shortest shot',
+  'speakers.multicam.transition': 'Shot change',
+  'speakers.multicam.cut': 'Hard cut',
+  'speakers.multicam.smooth': 'Smooth pan',
+  'speakers.multicam.zoom': 'Close-up zoom',
+  'speakers.seconds': '{n} s',
+  'speakers.seatFor': 'Where {name} sits',
+  'speakers.seat.wide': 'Wide shot',
+  'speakers.seat.n': 'Person {n} (from left)',
+  'speakers.camFor': 'Camera for {name}',
+  'speakers.cam.main': 'Main camera',
+  'speakers.cam.second': 'Second camera',
+  'speakers.cam.add': 'Add a second camera',
+  'speakers.cam.replace': 'Replace second camera',
+  'speakers.cam.remove': 'Remove second camera',
+  'speakers.cam.offset': 'Synced at {sec} s',
+  'speakers.cam.earlier': 'Move the second camera 10 ms earlier',
+  'speakers.cam.later': 'Move the second camera 10 ms later',
+  'speakers.cam.synced': 'Second camera synced by audio (offset {sec} s, confidence {pct}%).',
+  'speakers.cam.lowConfidence': 'The audio match is weak. Check the sync and nudge it if lips look off.',
+  'speakers.cam.notVideo': 'That file has no video track.',
 } as const
 
 export type MessageKey = keyof typeof en
@@ -1068,6 +1128,10 @@ export type PendingKey = Extract<
   | `langs.${string}`
   | `privacy.${string}`
   | `agents.${string}`
+  | `speakers.${string}`
+  | 'palette.speakers'
+  | 'ai.stage.speakers'
+  | 'ai.stage.sync'
   | `live.${string}`
   | 'footer.live'
   | `beat.${string}`
