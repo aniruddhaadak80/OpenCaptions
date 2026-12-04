@@ -38,10 +38,9 @@ jobs:
           BASE_PATH: /OpenCaptions/
         run: npm run build
 
-      - name: SPA fallback and no Jekyll
-        run: |
-          cp dist/index.html dist/404.html
-          touch dist/.nojekyll
+      # npm run build prerenders every page and writes dist/404.html (noindex) and dist/sitemap.xml.
+      - name: No Jekyll
+        run: touch dist/.nojekyll
 
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
 

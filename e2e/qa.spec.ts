@@ -207,11 +207,11 @@ test.describe('landing conversion and SEO', () => {
   test('meta tags, JSON-LD, robots.txt and sitemap are served', async ({ page, request }) => {
     await page.goto('./')
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /github\.io\/OpenCaptions\/$/)
-    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', /og\.jpg$/)
+    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', /og\/home\.png$/)
     const ld = await page.locator('script[type="application/ld+json"]').textContent()
-    const json = JSON.parse(ld ?? '{}')
-    expect([json['@type']].flat()).toContain('SoftwareApplication')
-    expect(json.offers.price).toBe('0')
+    const graph = JSON.parse(ld ?? '{}')['@graph'] as { '@type': string | string[]; offers?: { price: string } }[]
+    const app = graph.find((n) => [n['@type']].flat().includes('SoftwareApplication'))
+    expect(app?.offers?.price).toBe('0')
     const robots = await request.get('robots.txt')
     expect(robots.ok()).toBe(true)
     expect(await robots.text()).toContain('Sitemap:')

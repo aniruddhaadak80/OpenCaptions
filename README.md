@@ -67,6 +67,7 @@
 - [🆚 OpenCaptions vs. paid tools](#-opencaptions-vs-paid-tools)
 - [🧭 Your first video in 60 seconds](#-your-first-video-in-60-seconds)
 - [🏗️ How it works](#%EF%B8%8F-how-it-works)
+- [📚 Guides](#-guides)
 - [🌍 Languages and models](#-languages-and-models)
 - [🖥️ Browser support](#%EF%B8%8F-browser-support)
 - [📲 Install as an app](#-install-as-an-app)
@@ -332,6 +333,22 @@ flowchart LR
 ```
 
 The only network requests are the app itself and, on first use, the open Whisper model weights from the Hugging Face hub. Both are cached by the service worker so later runs work offline.
+
+## 📚 Guides
+
+Short, honest guides on the website, each with step-by-step instructions, an FAQ and (for the comparisons) prices checked on a stated date:
+
+- [Free Submagic alternative](https://aniruddhaadak80.github.io/OpenCaptions/free-submagic-alternative/): animated word-by-word captions without credits
+- [Free OpusClip alternative](https://aniruddhaadak80.github.io/OpenCaptions/free-opusclip-alternative/): turn long videos into captioned vertical clips on your device
+- [Free Captions.ai alternative](https://aniruddhaadak80.github.io/OpenCaptions/free-captions-ai-alternative/): 37 caption styles for $0
+- [Auto captions in Bengali](https://aniruddhaadak80.github.io/OpenCaptions/auto-captions-bengali/) ([বাংলায়](https://aniruddhaadak80.github.io/OpenCaptions/bn/auto-captions-bengali/)): বাংলা subtitles with correct conjuncts
+- [Auto captions in Hindi and Hinglish](https://aniruddhaadak80.github.io/OpenCaptions/auto-captions-hindi-hinglish/) ([हिंदी में](https://aniruddhaadak80.github.io/OpenCaptions/hi/auto-captions-hindi-hinglish/))
+- [Free SRT / VTT subtitle generator](https://aniruddhaadak80.github.io/OpenCaptions/srt-vtt-subtitle-generator/): video to SRT, VTT, ASS or JSON
+- [Add captions to a video online, free, no watermark](https://aniruddhaadak80.github.io/OpenCaptions/add-captions-to-video-free-no-watermark/)
+
+The site is also available [in Bengali](https://aniruddhaadak80.github.io/OpenCaptions/bn/) and [in Hindi](https://aniruddhaadak80.github.io/OpenCaptions/hi/). The pages are prerendered at build time from `src/seo/` (see `scripts/prerender.mjs`); Open Graph cards are rendered with `npm run og`.
+
+<p align="center"><img src="docs/assets/divider.svg" width="100%" alt=""/></p>
 
 ## 🌍 Languages and models
 

@@ -4,9 +4,16 @@ import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
+import { ROUTES } from './src/seo/routes'
 
 // BASE_PATH=/OpenCaptions/ for GitHub Pages, "/" (default) for Vercel / local.
 const base = process.env.BASE_PATH ?? '/'
+
+// Prerendered pages other than the home page (guides, /bn/, /hi/). The service worker must not
+// answer them with the cached index.html (wrong title, description and language): they load from
+// the network and are kept for offline use once visited.
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+const PAGE_PATHS = new RegExp(`^${escapeRe(base)}(?:${ROUTES.filter((r) => r.path).map((r) => escapeRe(r.path)).join('|')})(?:index\\.html)?$`)
 
 /**
  * Content-Security-Policy for the built app, as a <meta> tag (GitHub Pages cannot send headers).
@@ -73,11 +80,16 @@ export default defineConfig({
       injectRegister: null,
       includeAssets: ['favicon.svg', 'icon-192.png', 'icon-512.png'],
       manifest: {
+        id: base,
         name: 'OpenCaptions',
         short_name: 'OpenCaptions',
         description: 'Free, open-source animated captions in your browser. No uploads, no sign-up, no watermark.',
-        theme_color: '#0b0b10',
-        background_color: '#0b0b10',
+        lang: 'en',
+        dir: 'ltr',
+        categories: ['photo', 'productivity', 'utilities'],
+        // Same colour as <meta name="theme-color"> and the dark theme background.
+        theme_color: '#0b0b12',
+        background_color: '#0b0b12',
         display: 'standalone',
         start_url: base,
         scope: base,
@@ -92,8 +104,16 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,woff2,webmanifest,wav}'],
         maximumFileSizeToCacheInBytes: 30 * 1024 * 1024,
         navigateFallback: 'index.html',
+        navigateFallbackDenylist: [PAGE_PATHS],
         globIgnores: ['**/ort-wasm*', '**/ffmpeg-core*', '**/vision_wasm*', '**/sample/**'],
         runtimeCaching: [
+          {
+            // Navigations the precache and the index.html fallback leave alone, i.e. the guide and
+            // translated pages in PAGE_PATHS: fresh from the network, cached for offline.
+            urlPattern: ({ request }) => request.mode === 'navigate',
+            handler: 'NetworkFirst',
+            options: { cacheName: 'oc-pages', networkTimeoutSeconds: 4, expiration: { maxEntries: 30 } },
+          },
           {
             // onnxruntime-web (~27 MB) is cached the first time captions are generated, not on install.
             urlPattern: ({ url }) => /\/assets\/ort-wasm[^/]*\.(wasm|mjs)$/.test(url.pathname),

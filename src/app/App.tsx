@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import '../captions/fonts'
 import '@fontsource-variable/geist-mono'
 import { CommandPalette } from '../components/CommandPalette'
@@ -9,7 +9,8 @@ import { Toaster } from '../components/Toaster'
 import { startAutosave } from '../state/persist'
 import { useHasProject } from '../state/store'
 
-export function App() {
+/** `page` replaces the landing on the guide pages; opening a video shows the editor either way. */
+export function App({ page }: { page?: ReactNode } = {}) {
   const hasProject = useHasProject()
   useEffect(() => startAutosave(), [])
   // Each view starts at the top (opening a project from far down the landing page).
@@ -27,7 +28,7 @@ export function App() {
     <>
       {/* Cross-fade between landing and editor, but never delay the first paint. */}
       <div key={hasProject ? 'editor' : 'landing'} className={switched ? 'animate-fade' : undefined}>
-        {hasProject ? <Editor /> : <Landing />}
+        {hasProject ? <Editor /> : (page ?? <Landing />)}
       </div>
       <CommandPalette />
       <Toaster />
