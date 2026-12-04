@@ -5,6 +5,16 @@ import { App } from './App'
 beforeAll(() => {
   // jsdom lacks these browser APIs used by the canvas previews.
   globalThis.IntersectionObserver ??= class {
+    readonly root = null
+    readonly rootMargin = '0px'
+    readonly thresholds: readonly number[] = [0]
+    // Same signature as the real constructor; the stub never fires the callback.
+    readonly callback: IntersectionObserverCallback
+    readonly options?: IntersectionObserverInit
+    constructor(callback: IntersectionObserverCallback, options?: IntersectionObserverInit) {
+      this.callback = callback
+      this.options = options
+    }
     observe() {}
     disconnect() {}
     unobserve() {}

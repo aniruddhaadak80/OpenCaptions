@@ -28,7 +28,7 @@ export async function runFaceTracking(onProgress: (p: number) => void, signal?: 
   const media = getMedia()
   if (!p?.media || !media) throw new Error('No video loaded')
   const { analyzeFaces } = await import('../reframe/analyze')
-  const track = await analyzeFaces(media.url, p.media.duration, { onProgress, signal })
+  const track = await analyzeFaces(media.blob, p.media.duration, { onProgress, signal })
   updateProject((pp) => ({
     ...pp,
     reframe: { ...pp.reframe, aspect: '9:16', fit: 'fill', x: 0.5, y: 0.5 },

@@ -1,9 +1,10 @@
 import type { MediaInfo } from '../state/project'
+import { createObjectUrl, setMediaSource } from './object-url'
 
 /** Read width/height/duration via a detached <video>. */
 export function probeVideo(blob: Blob, name: string): Promise<MediaInfo> {
   return new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(blob)
+    const url = createObjectUrl(blob)
     const v = document.createElement('video')
     v.preload = 'metadata'
     v.muted = true
@@ -33,7 +34,7 @@ export function probeVideo(blob: Blob, name: string): Promise<MediaInfo> {
       done()
       reject(new Error('This file could not be read as video. Try MP4 (H.264) or WebM.'))
     }
-    v.src = url
+    setMediaSource(v, url)
   })
 }
 

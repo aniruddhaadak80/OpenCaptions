@@ -14,13 +14,72 @@ export function parseTimestamp(ts: string): number {
   return Number(h) * 3600 + Number(mi) * 60 + Number(s) + Number(frac.padEnd(3, '0')) / 1000
 }
 
-function stripTags(text: string): string {
-  return text
-    .replace(/<[^>]+>/g, '')
-    .replace(/\{\\[^}]*\}/g, '')
-    .replace(/&amp;/g, '&')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
+const NAMED_ENTITIES: Record<string, string> = {
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  apos: "'",
+  nbsp: '\u00a0',
+  lrm: '\u200e',
+  rlm: '\u200f',
+}
+
+/** Decode one entity body (`amp`, `#38`, `#x26`), or null when it is not a known entity. */
+function decodeEntity(body: string): string | null {
+  if (body.startsWith('#')) {
+    const hex = body[1] === 'x' || body[1] === 'X'
+    const digits = body.slice(hex ? 2 : 1)
+    if (!digits || !(hex ? /^[0-9a-f]+$/i : /^[0-9]+$/).test(digits)) return null
+    const cp = parseInt(digits, hex ? 16 : 10)
+    if (!Number.isFinite(cp) || cp <= 0 || cp > 0x10ffff || (cp >= 0xd800 && cp <= 0xdfff)) return null
+    return String.fromCodePoint(cp)
+  }
+  return Object.prototype.hasOwnProperty.call(NAMED_ENTITIES, body) ? NAMED_ENTITIES[body] : null
+}
+
+/**
+ * Cue text to plain text in one left-to-right pass: drops `<…>` markup (WebVTT/SRT tags) and
+ * `{\…}` ASS override blocks, and decodes entities exactly once, so `&amp;lt;` becomes the
+ * literal text `&lt;` rather than `<`. Decoded characters are never re-scanned as markup.
+ */
+export function stripTags(text: string): string {
+  let out = ''
+  let i = 0
+  while (i < text.length) {
+    const ch = text[i]
+    if (ch === '<') {
+      const close = text.indexOf('>', i + 1)
+      // An unterminated `<` cannot open a tag: drop it so no partial tag survives.
+      if (close < 0) {
+        i++
+        continue
+      }
+      i = close + 1
+      continue
+    }
+    if (ch === '{' && text[i + 1] === '\\') {
+      const close = text.indexOf('}', i + 2)
+      if (close >= 0) {
+        i = close + 1
+        continue
+      }
+    }
+    if (ch === '&') {
+      const semi = text.indexOf(';', i + 1)
+      if (semi > i + 1 && semi - i <= 12) {
+        const decoded = decodeEntity(text.slice(i + 1, semi))
+        if (decoded !== null) {
+          out += decoded
+          i = semi + 1
+          continue
+        }
+      }
+    }
+    out += ch
+    i++
+  }
+  return out
 }
 
 /** Parse SRT or WebVTT cue blocks. */

@@ -3,6 +3,7 @@ import { env } from '@huggingface/transformers'
 // default, so the app keeps working offline and makes no third-party requests besides model weights.
 import ortWasmMjs from 'onnxruntime-web/ort-wasm-simd-threaded.asyncify.mjs?url'
 import ortWasm from 'onnxruntime-web/ort-wasm-simd-threaded.asyncify.wasm?url'
+import { isIdRequest } from '../lib/worker-message'
 import type { WorkerRequest, WorkerResponse } from './protocol'
 import type { ModelSize } from './types'
 import { createWhisper, detectLanguage, transcribeWindow, type WhisperHandle } from './whisper'
@@ -62,6 +63,27 @@ async function handleRequest(req: WorkerRequest): Promise<void> {
   }
 }
 
+const MODELS: readonly string[] = ['tiny', 'base', 'small']
+const DEVICES: readonly string[] = ['webgpu', 'wasm']
+
+/** Accept only the request shapes in ./protocol. */
+function isWorkerRequest(v: unknown): v is WorkerRequest {
+  if (!isIdRequest(v, ['load', 'detect', 'transcribe'] as const)) return false
+  if (v.type === 'load') return typeof v.model === 'string' && MODELS.includes(v.model) && typeof v.device === 'string' && DEVICES.includes(v.device)
+  if (!(v.audio instanceof Float32Array)) return false
+  if (v.type === 'detect') return true
+  return typeof v.language === 'string' && typeof v.offsetSec === 'number' && Number.isFinite(v.offsetSec)
+}
+
 ctx.onmessage = (e) => {
-  queue = queue.then(() => handleRequest(e.data))
+  // Only the page that spawned this worker may drive it.
+  const origin = e.origin
+  if (origin !== '' && origin !== self.location.origin) return
+  const req: unknown = e.data
+  if (!isWorkerRequest(req)) {
+    const id = typeof (req as { id?: unknown } | null)?.id === 'number' ? (req as { id: number }).id : -1
+    ctx.postMessage({ id, type: 'error', message: 'Malformed engine request' })
+    return
+  }
+  queue = queue.then(() => handleRequest(req))
 }

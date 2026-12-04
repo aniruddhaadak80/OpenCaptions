@@ -1,5 +1,6 @@
 /// <reference types="vitest/config" />
-import { defineConfig } from 'vite'
+import { createHash } from 'node:crypto'
+import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
@@ -7,9 +8,64 @@ import { VitePWA } from 'vite-plugin-pwa'
 // BASE_PATH=/OpenCaptions/ for GitHub Pages, "/" (default) for Vercel / local.
 const base = process.env.BASE_PATH ?? '/'
 
+/**
+ * Content-Security-Policy for the built app, as a <meta> tag (GitHub Pages cannot send headers).
+ * Build only: the dev server injects inline scripts for HMR. Inline scripts in index.html are
+ * allowed by hash, so adding or editing one updates the policy automatically.
+ * - Model weights stream from the Hugging Face hub (huggingface.co redirects to *.hf.co CDNs).
+ * - Whisper / ONNX / ffmpeg / MediaPipe compile WebAssembly: 'wasm-unsafe-eval', never 'unsafe-eval'.
+ * - Media, previews and exports are object URLs (blob:); custom fonts load from blob: or data:.
+ * - Workers are same-origin module files; blob: covers runtimes that spawn helper workers.
+ * frame-ancestors cannot be set from a meta tag; vercel.json sends X-Frame-Options: DENY instead.
+ */
+function contentSecurityPolicy(): Plugin {
+  const hfHosts = 'https://huggingface.co https://*.huggingface.co https://*.hf.co'
+  return {
+    name: 'opencaptions-csp',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html) {
+        // index.html is our own file: find its inline classic scripts with a plain scan.
+        const hashes: string[] = []
+        let at = 0
+        for (;;) {
+          const open = html.indexOf('<script', at)
+          if (open < 0) break
+          const tagEnd = html.indexOf('>', open)
+          const close = html.indexOf('</script>', tagEnd)
+          if (tagEnd < 0 || close < 0) break
+          const attrs = html.slice(open + 7, tagEnd)
+          at = close + 9
+          if (attrs.includes('src=') || attrs.includes('application/ld+json')) continue
+          hashes.push(`'sha256-${createHash('sha256').update(html.slice(tagEnd + 1, close)).digest('base64')}'`)
+        }
+        const policy = [
+          "default-src 'self'",
+          `script-src 'self' 'wasm-unsafe-eval' ${hashes.join(' ')}`.trim(),
+          "style-src 'self' 'unsafe-inline'",
+          "img-src 'self' data: blob:",
+          "media-src 'self' data: blob:",
+          "font-src 'self' data: blob:",
+          `connect-src 'self' data: blob: ${hfHosts}`,
+          "worker-src 'self' blob:",
+          "manifest-src 'self'",
+          "object-src 'none'",
+          "base-uri 'self'",
+          "form-action 'self'",
+        ].join('; ')
+        const anchor = '<meta charset="UTF-8" />'
+        if (!html.includes(anchor)) throw new Error('index.html: <meta charset> not found, cannot place the CSP')
+        return html.replace(anchor, `${anchor}\n    <meta http-equiv="Content-Security-Policy" content="${policy}" />`)
+      },
+    },
+  }
+}
+
 export default defineConfig({
   base,
   plugins: [
+    contentSecurityPolicy(),
     react(),
     tailwindcss(),
     VitePWA({

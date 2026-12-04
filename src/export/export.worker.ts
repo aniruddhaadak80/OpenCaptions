@@ -1,5 +1,6 @@
 import { loadFontSpecs } from './fonts'
 import { PipelineSetupError, runPipeline } from './pipeline'
+import { isRecord } from '../lib/worker-message'
 import type { ExportWorkerRequest, ExportWorkerResponse } from './protocol'
 
 const scope = self as unknown as {
@@ -8,8 +9,27 @@ const scope = self as unknown as {
   fonts?: FontFaceSet
 }
 
+/** Accept only the request shape in ./protocol. */
+function isExportWorkerRequest(v: unknown): v is ExportWorkerRequest {
+  return (
+    isRecord(v) &&
+    isRecord(v.job) &&
+    v.media instanceof Blob &&
+    Array.isArray(v.fonts) &&
+    v.fonts.every((f) => isRecord(f) && typeof f.family === 'string' && typeof f.src === 'string')
+  )
+}
+
 scope.onmessage = async (e) => {
-  const { job, media, fonts } = e.data
+  // Only the page that spawned this worker may drive it.
+  const origin = e.origin
+  if (origin !== '' && origin !== self.location.origin) return
+  const data: unknown = e.data
+  if (!isExportWorkerRequest(data)) {
+    scope.postMessage({ type: 'error', name: 'TypeError', message: 'Malformed export request', setup: true })
+    return
+  }
+  const { job, media, fonts } = data
   try {
     if (typeof OffscreenCanvas === 'undefined') throw new PipelineSetupError('OffscreenCanvas is not available in workers')
     if (fonts.length) {

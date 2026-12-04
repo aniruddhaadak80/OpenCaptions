@@ -5,9 +5,6 @@
  * weights on first run, so it is opt-in:  OC_WHISPER_E2E=1 npx vitest run src/engine
  */
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { decodeWav, downmix, resampleLinear } from '../audio'
 import { buildCutList, keptDuration } from '../cutlist'
@@ -17,16 +14,30 @@ import { createWhisper, detectLanguage, transcribeWindow } from '../whisper'
 
 const RUN = process.env.OC_WHISPER_E2E === '1'
 const CLIP_URL = 'https://huggingface.co/datasets/Xenova/transformers.js-docs/resolve/main/jfk.wav'
-
 const FR_URL = 'https://huggingface.co/datasets/Xenova/transformers.js-docs/resolve/main/french-audio.mp3'
-const dir = join(tmpdir(), 'opencaptions-e2e')
+const ALLOWED_HOSTS = new Set(['huggingface.co'])
+const MAX_BYTES = 20 * 1024 * 1024
 
-async function download(url: string, file: string) {
-  if (existsSync(file)) return
-  mkdirSync(dir, { recursive: true })
-  const res = await fetch(url)
+/**
+ * Fetch a fixture clip into memory (nothing is written to disk). Only HTTPS from the expected
+ * host, bounded in size, and it must start with the magic bytes of the expected format.
+ */
+async function download(url: string, kind: 'wav' | 'mp3'): Promise<Uint8Array> {
+  const u = new URL(url)
+  if (u.protocol !== 'https:' || !ALLOWED_HOSTS.has(u.hostname)) throw new Error(`refusing to fetch ${url}`)
+  const res = await fetch(u)
   if (!res.ok) throw new Error(`download failed: ${res.status} ${url}`)
-  writeFileSync(file, Buffer.from(await res.arrayBuffer()))
+  const declared = Number(res.headers.get('content-length') ?? 0)
+  if (declared > MAX_BYTES) throw new Error(`download too large: ${declared} bytes`)
+  const bytes = new Uint8Array(await res.arrayBuffer())
+  if (bytes.byteLength === 0 || bytes.byteLength > MAX_BYTES) throw new Error(`unexpected size ${bytes.byteLength}`)
+  const ascii = (a: number, b: number) => String.fromCharCode(...bytes.subarray(a, b))
+  const ok =
+    kind === 'wav'
+      ? ascii(0, 4) === 'RIFF' && ascii(8, 12) === 'WAVE'
+      : ascii(0, 3) === 'ID3' || (bytes[0] === 0xff && (bytes[1] & 0xe0) === 0xe0)
+  if (!ok) throw new Error(`${url} is not a ${kind} file`)
+  return bytes
 }
 
 function hasFfmpeg(): boolean {
@@ -38,13 +49,21 @@ function hasFfmpeg(): boolean {
   }
 }
 
-async function loadClip(name = 'jfk.wav'): Promise<Float32Array> {
-  const file = join(dir, name)
-  if (name === 'jfk.wav') await download(CLIP_URL, file)
-  const buf = readFileSync(file)
-  const wav = decodeWav(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) as ArrayBuffer)
+async function loadClip(): Promise<Float32Array> {
+  const bytes = await download(CLIP_URL, 'wav')
+  const wav = decodeWav(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer)
   if (!wav) throw new Error('not a wav')
   return resampleLinear(downmix(wav.channels), wav.sampleRate)
+}
+
+/** Decode an mp3 to 16 kHz mono float samples through ffmpeg pipes (no temp files). */
+function decodeWithFfmpeg(input: Uint8Array): Float32Array {
+  const out = execFileSync(
+    'ffmpeg',
+    ['-loglevel', 'error', '-i', 'pipe:0', '-f', 'f32le', '-acodec', 'pcm_f32le', '-ar', '16000', '-ac', '1', 'pipe:1'],
+    { input, maxBuffer: 256 * 1024 * 1024 },
+  )
+  return new Float32Array(out.buffer.slice(out.byteOffset, out.byteOffset + out.byteLength - (out.byteLength % 4)))
 }
 
 describe.skipIf(!RUN)('Whisper word timestamps (Node, real model)', () => {
@@ -105,10 +124,7 @@ describe.skipIf(!RUN)('Whisper word timestamps (Node, real model)', () => {
   it.skipIf(!hasFfmpeg())(
     'auto-detects French',
     async () => {
-      const mp3 = join(dir, 'fr.mp3')
-      await download(FR_URL, mp3)
-      execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-i', mp3, '-ar', '16000', '-ac', '1', join(dir, 'fr.wav')])
-      const audio = await loadClip('fr.wav')
+      const audio = decodeWithFfmpeg(await download(FR_URL, 'mp3'))
       const h = await createWhisper('tiny', 'cpu')
       const lang = await detectLanguage(h, audio)
       const words = await transcribeWindow(h, audio, { language: lang.language })

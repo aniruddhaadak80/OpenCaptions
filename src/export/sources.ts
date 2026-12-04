@@ -1,3 +1,5 @@
+import { createObjectUrl, setMediaSource } from '../lib/object-url'
+
 /** A <video> element that can be seeked frame by frame for export. */
 export interface FrameSource {
   video: HTMLVideoElement
@@ -8,12 +10,12 @@ export interface FrameSource {
 }
 
 export async function createFrameSource(blob: Blob): Promise<FrameSource> {
-  const url = URL.createObjectURL(blob)
+  const url = createObjectUrl(blob)
   const video = document.createElement('video')
   video.muted = true
   video.playsInline = true
   video.preload = 'auto'
-  video.src = url
+  setMediaSource(video, url)
   await new Promise<void>((resolve, reject) => {
     video.onloadeddata = () => resolve()
     video.onerror = () => reject(new Error('Could not load the video for export'))

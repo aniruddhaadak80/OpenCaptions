@@ -8,6 +8,7 @@ import ortWasmMjs from 'onnxruntime-web/ort-wasm-simd-threaded.asyncify.mjs?url'
 import ortWasm from 'onnxruntime-web/ort-wasm-simd-threaded.asyncify.wasm?url'
 import type { Device, EngineProgress } from '../engine/types'
 import { LLM_ID, llmDtype, TRANSLATION_DTYPE } from './models'
+import { isIdRequest, isRecord, isStringArray } from '../lib/worker-message'
 import type { AiRequest, AiResponse, ChatMessage } from './protocol'
 import type { TranslationModel } from './translate'
 
@@ -117,6 +118,40 @@ async function handle(req: AiRequest): Promise<void> {
   }
 }
 
+const ROLES: readonly string[] = ['system', 'user', 'assistant']
+
+function isTranslationModel(v: unknown): v is TranslationModel {
+  if (!isRecord(v) || typeof v.id !== 'string' || typeof v.sizeMB !== 'number') return false
+  if (v.kind === 'opus') return true
+  return v.kind === 'nllb' && typeof v.src === 'string' && typeof v.tgt === 'string'
+}
+
+function isChatMessages(v: unknown): v is ChatMessage[] {
+  return Array.isArray(v) && v.every((m) => isRecord(m) && typeof m.role === 'string' && ROLES.includes(m.role) && typeof m.content === 'string')
+}
+
+/** Accept only the request shapes in ./protocol. */
+function isAiRequest(v: unknown): v is AiRequest {
+  if (!isIdRequest(v, ['translate', 'generate', 'unload'] as const)) return false
+  if (v.type === 'unload') return true
+  if (v.type === 'translate') return isTranslationModel(v.model) && isStringArray(v.texts)
+  return (
+    (v.device === 'webgpu' || v.device === 'wasm') &&
+    isChatMessages(v.messages) &&
+    typeof v.maxNewTokens === 'number' &&
+    Number.isFinite(v.maxNewTokens)
+  )
+}
+
 ctx.onmessage = (e) => {
-  queue = queue.then(() => handle(e.data))
+  // Only the page that spawned this worker may drive it.
+  const origin = e.origin
+  if (origin !== '' && origin !== self.location.origin) return
+  const req: unknown = e.data
+  if (!isAiRequest(req)) {
+    const id = typeof (req as { id?: unknown } | null)?.id === 'number' ? (req as { id: number }).id : -1
+    ctx.postMessage({ id, type: 'error', message: 'Malformed AI request' })
+    return
+  }
+  queue = queue.then(() => handle(req))
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cuesToWords, importTranscript, parseCues, parseTimestamp } from './parse'
+import { cuesToWords, importTranscript, parseCues, parseTimestamp, stripTags } from './parse'
 
 describe('subtitle import', () => {
   it('parses timestamps', () => {
@@ -26,5 +26,24 @@ describe('subtitle import', () => {
     const t = importTranscript('x.srt', '1\n00:00:00,000 --> 00:00:01,000\nHello world\n', 5)
     expect(t.words.map((w) => w.text)).toEqual(['Hello', 'world'])
     expect(t.durationSec).toBe(5)
+  })
+})
+
+describe('stripTags', () => {
+  it('removes markup and ASS override blocks', () => {
+    expect(stripTags('<i>hi</i> {\\an8}there <c.yellow>you</c>')).toBe('hi there you')
+  })
+  it('decodes each entity exactly once', () => {
+    expect(stripTags('Tom &amp; Jerry')).toBe('Tom & Jerry')
+    expect(stripTags('&amp;lt;b&amp;gt;')).toBe('&lt;b&gt;')
+    expect(stripTags('&lt;3 &#38; &#x26; &quot;q&quot; &unknown; & alone')).toBe('<3 & & "q" &unknown; & alone')
+  })
+  it('leaves no tag behind, nested or unterminated', () => {
+    expect(stripTags('<scr<script>ipt>alert(1)')).not.toMatch(/<script/i)
+    expect(stripTags('a <script')).toBe('a script')
+    expect(stripTags('<<b>>x')).toBe('>x')
+  })
+  it('does not re-scan decoded text as markup', () => {
+    expect(stripTags('&lt;i&gt;literal&lt;/i&gt;')).toBe('<i>literal</i>')
   })
 })

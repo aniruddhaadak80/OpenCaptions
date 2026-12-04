@@ -3,6 +3,7 @@
  * per second, detect faces on a small canvas, and smooth the result into a crop path. Runs on the
  * main thread once; the path is saved on the project and replayed by preview and the export worker.
  */
+import { createObjectUrl, setMediaSource } from '../lib/object-url'
 import { detectFaces, loadFaceDetector } from './detector'
 import { pickFace, smoothTrack, type FaceSample, type FaceTrack } from './track'
 
@@ -38,15 +39,33 @@ function abortError(): Error {
   return new DOMException('Face tracking cancelled', 'AbortError')
 }
 
-export async function analyzeFaces(url: string, duration: number, opts: AnalyzeOptions = {}): Promise<FaceTrack> {
+export async function analyzeFaces(media: Blob, duration: number, opts: AnalyzeOptions = {}): Promise<FaceTrack> {
   const fps = opts.fps ?? 3
   const det = await loadFaceDetector()
   if (opts.signal?.aborted) throw abortError()
+  // A private object URL for the hidden analysis video, revoked when the pass ends.
+  const url = createObjectUrl(media)
   const v = document.createElement('video')
   v.muted = true
   v.playsInline = true
   v.preload = 'auto'
-  v.src = url
+  try {
+    setMediaSource(v, url)
+    return await trackFaces(v, det, duration, fps, opts)
+  } finally {
+    v.removeAttribute('src')
+    v.load()
+    URL.revokeObjectURL(url)
+  }
+}
+
+async function trackFaces(
+  v: HTMLVideoElement,
+  det: Awaited<ReturnType<typeof loadFaceDetector>>,
+  duration: number,
+  fps: number,
+  opts: AnalyzeOptions,
+): Promise<FaceTrack> {
   await new Promise<void>((resolve, reject) => {
     if (v.readyState >= 1) return resolve()
     v.addEventListener('loadedmetadata', () => resolve(), { once: true })
@@ -65,20 +84,15 @@ export async function analyzeFaces(url: string, duration: number, opts: AnalyzeO
   const n = Math.max(2, Math.ceil((to - from) * fps) + 1)
   const samples: FaceSample[] = []
   let prev: { x: number; y: number } | null = null
-  try {
-    for (let i = 0; i < n; i++) {
-      if (opts.signal?.aborted) throw abortError()
-      const t = Math.min(to - 0.02, from + i / fps)
-      await seekTo(v, Math.max(0, t))
-      ctx.drawImage(v, 0, 0, canvas.width, canvas.height)
-      const face = pickFace(detectFaces(det, canvas, canvas.width, canvas.height), prev)
-      if (face) prev = face
-      samples.push(face ? { t, ...face } : { t, x: 0.5, y: 0.5, size: 0, score: 0 })
-      opts.onProgress?.((i + 1) / n)
-    }
-  } finally {
-    v.removeAttribute('src')
-    v.load()
+  for (let i = 0; i < n; i++) {
+    if (opts.signal?.aborted) throw abortError()
+    const t = Math.min(to - 0.02, from + i / fps)
+    await seekTo(v, Math.max(0, t))
+    ctx.drawImage(v, 0, 0, canvas.width, canvas.height)
+    const face = pickFace(detectFaces(det, canvas, canvas.width, canvas.height), prev)
+    if (face) prev = face
+    samples.push(face ? { t, ...face } : { t, x: 0.5, y: 0.5, size: 0, score: 0 })
+    opts.onProgress?.((i + 1) / n)
   }
   return smoothTrack(samples)
 }

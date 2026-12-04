@@ -27,6 +27,14 @@ You can expect an acknowledgement within **72 hours** and a status update within
 - Service worker or cache poisoning that could serve tampered app code or model weights.
 - Supply-chain issues in dependencies that affect the shipped bundle.
 
+## Hardening in place
+
+- **Content-Security-Policy** in the built `index.html` (set by `vite.config.ts`): scripts only from the app's origin plus the hashed inline theme script, `'wasm-unsafe-eval'` for WebAssembly (never `'unsafe-eval'`), network access only to the app and the Hugging Face hub (`huggingface.co`, `*.hf.co`), media and fonts from the app or local `blob:` URLs, `object-src 'none'`. `e2e/csp.spec.ts` fails on any violation.
+- Media elements only load object URLs minted from a `Blob`/`File` (`src/lib/object-url.ts`).
+- Workers ignore messages from other origins and validate every request's shape (`src/lib/worker-message.ts`).
+- Subtitle import strips markup and decodes entities in a single pass (`src/captions/parse.ts`).
+- CI: CodeQL (`security-and-quality`), OpenSSF Scorecard, `npm audit --audit-level=high`, Dependabot, and every workflow action pinned to a full commit SHA with least-privilege `permissions:`.
+
 ## Out of scope
 
 - Vulnerabilities in third-party browsers or in the Hugging Face hub itself (please report those upstream).
