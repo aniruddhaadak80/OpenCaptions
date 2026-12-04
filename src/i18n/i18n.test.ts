@@ -13,6 +13,9 @@ async function all(): Promise<[Locale, Partial<Messages>][]> {
 
 // Strings that are identical in every language: formats, units, product names.
 const TECHNICAL = new Set<keyof Messages>([
+  // Engine name and the AI-dub disclosure stamped on exports stay as written.
+  'dub.engine.mms',
+  'dub.label',
   'agents.tab.cli',
   'export.format.mp4',
   'export.format.gif',
