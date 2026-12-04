@@ -28,8 +28,8 @@ function homeOf(locale: SeoLocale): SeoRoute {
 
 /** The landing FAQ in the page's language, straight from the interface dictionaries. */
 function landingFaq(locale: SeoLocale): { q: string; a: string }[] {
-  const dict = dictionaries[locale]
-  const en = dictionaries.en
+  const dict = dictionaries[locale] ?? {}
+  const en = dictionaries.en ?? {}
   const out: { q: string; a: string }[] = []
   for (let n = 1; ; n++) {
     const q = `faq.${n}.q` as MessageKey
