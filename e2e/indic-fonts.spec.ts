@@ -131,11 +131,12 @@ for (const [locale, family, script] of [
           const { root } = await cdp.send('DOM.getDocument', { depth: -1 })
           const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector: '[data-indic-probe]' })
           const { fonts } = await cdp.send('CSS.getPlatformFontsForNode', { nodeId })
-          return fonts.map((f) => f.familyName)
+          // Platform names carry the weight ("Noto Sans Bengali Medium").
+          return fonts.some((f) => f.familyName.startsWith(family) && f.glyphCount > 0)
         },
         { timeout: 10_000 },
       )
-      .toContain(family)
+      .toBe(true)
 
     const probe = page.locator('[data-indic-probe]')
     await probe.screenshot({ path: test.info().outputPath(`indic-mono-${locale}.png`) })
