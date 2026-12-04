@@ -12,7 +12,7 @@ import { englishToKokoro } from './g2p-en'
 import { hindiToIpa } from './g2p-hi'
 import { isTtsRequest, type TtsRequest, type TtsResponse, type TtsResult } from './protocol'
 import { trimSilence } from './stretch'
-import { KOKORO, KOKORO_DTYPE, mmsModel } from './voices'
+import { KOKORO, KOKORO_DTYPE, KOKORO_VOICES, mmsModel } from './voices'
 
 const ctx = self as unknown as {
   postMessage(msg: TtsResponse, transfer?: Transferable[]): void
@@ -57,9 +57,12 @@ async function getKokoro(id: number): Promise<Kokoro> {
 }
 
 async function getVoice(name: string): Promise<Float32Array> {
-  const hit = voices.get(name)
+  // Only catalogued voices are fetched: the file name comes from the catalogue, never the message.
+  const known = KOKORO_VOICES.find((v) => v.id === name)
+  if (!known) throw new Error(`Unknown voice ${name}`)
+  const hit = voices.get(known.id)
   if (hit) return hit
-  const url = `https://huggingface.co/${KOKORO.model}/resolve/main/voices/${name}.bin`
+  const url = `https://huggingface.co/${KOKORO.model}/resolve/main/voices/${known.id}.bin`
   let buf: ArrayBuffer | null = null
   const cache: Cache | null = await caches.open('oc-models').catch(() => null)
   try {
@@ -75,7 +78,7 @@ async function getVoice(name: string): Promise<Float32Array> {
     await cache?.put(url, new Response(buf.slice(0))).catch(() => undefined)
   }
   const v = new Float32Array(buf)
-  voices.set(name, v)
+  voices.set(known.id, v)
   return v
 }
 
