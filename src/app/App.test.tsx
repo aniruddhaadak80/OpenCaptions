@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import { describe, it, expect, beforeAll } from 'vitest'
 import { App } from './App'
 
@@ -16,10 +16,14 @@ beforeAll(() => {
 })
 
 describe('App', () => {
-  it('renders the landing hero with a drop zone and sample button', () => {
-    render(<App />)
+  it('renders the landing hero with a drop zone and sample button', async () => {
+    const { unmount } = render(<App />)
     expect(screen.getAllByText(/Captions/).length).toBeGreaterThan(0)
     expect(screen.getByTestId('dropzone')).toBeInTheDocument()
     expect(screen.getByTestId('open-sample')).toBeInTheDocument()
+    // Unmount inside the test (globals are off, so there is no auto cleanup) and let React's
+    // scheduler drain, so no render work runs after jsdom is torn down.
+    unmount()
+    await act(() => new Promise((r) => setTimeout(r, 0)))
   })
 })
