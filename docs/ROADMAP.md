@@ -30,7 +30,7 @@ Nothing claimed right now: pick anything from **Next up**.
 
 ## ✅ Shipped
 
-Word-by-word captions in 37 animated styles · silence and filler cutting · edit by text · 9:16 / 1:1 / 16:9 reframe with face tracking · auto-zoom and auto SFX · AI Clips with virality scores, hook titles and hashtags · on-device dual-line translation · overlays, custom fonts and brand kits · MP4, GIF, transparent overlay, SRT, VTT, ASS and JSON export · pro audio (noise removal, −14 LUFS loudness, ducked music bed) · B-roll lane with Suggest B-roll · auto profanity censor · bad-take removal · `opencaptions` CLI and MCP server for AI agents · English, Bengali and Hindi UI · offline PWA. See the [CHANGELOG](../CHANGELOG.md).
+Word-by-word captions in 38 animated styles · silence and filler cutting · edit by text · 9:16 / 1:1 / 16:9 reframe with face tracking · auto-zoom and auto SFX · AI Clips with virality scores, hook titles and hashtags · on-device dual-line translation · overlays, custom fonts and brand kits · MP4, GIF, transparent overlay, SRT, VTT, ASS and JSON export · pro audio (noise removal, −14 LUFS loudness, ducked music bed) · B-roll lane with Suggest B-roll · auto profanity censor · bad-take removal · `opencaptions` CLI and MCP server for AI agents · English, Bengali and Hindi UI · offline PWA. See the [CHANGELOG](../CHANGELOG.md).
 
 ## Non-goals
 

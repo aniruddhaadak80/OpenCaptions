@@ -53,7 +53,7 @@ const APP_NODE = {
   image: `${SITE_URL}og/home.png`,
   screenshot: 'https://raw.githubusercontent.com/aniruddhaadak80/OpenCaptions/main/docs/assets/screenshots/editor-dark.png',
   description:
-    'Free, open-source animated captions in your browser: 37 word-by-word styles, edit by text, silence and filler cutting, face-tracking 9:16 reframing, on-device AI clips and MP4 export. No uploads, no sign-up, no watermark.',
+    'Free, open-source animated captions in your browser: 38 word-by-word styles, edit by text, silence and filler cutting, face-tracking 9:16 reframing, on-device AI clips and MP4 export. No uploads, no sign-up, no watermark.',
   applicationCategory: 'MultimediaApplication',
   applicationSubCategory: 'Video editing, captions and subtitles',
   operatingSystem: 'Windows, macOS, Linux, ChromeOS, Android, iOS (any modern web browser)',
@@ -65,7 +65,7 @@ const APP_NODE = {
   offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD', availability: 'https://schema.org/InStock' },
   featureList: [
     'Word-by-word animated captions with on-device Whisper (99 languages)',
-    '37 animated caption styles, custom fonts and brand kits',
+    '38 animated caption styles, custom fonts and brand kits',
     'Edit the video by editing the transcript',
     'Silence, filler-word and bad-take cutting',
     'Face-tracking reframe to 9:16, 1:1 and 16:9 with auto-zoom',

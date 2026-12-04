@@ -7,6 +7,7 @@ import { BEDS } from '../beds'
 import { enhanceVoice, MUSIC_ACCEPT, setAudio, uploadMusic } from '../actions'
 import { audioActive, audioOf, LUFS_TARGETS, type BedId, type LoudnessTarget } from '../settings'
 import { setAudioStatus, useAudioStatus } from '../status'
+import { BeatSyncSection } from '../../beat/ui/BeatSyncSection'
 
 const dB = (v: number) => `${v > 0 ? '+' : ''}${v.toFixed(1)} dB`
 
@@ -180,6 +181,8 @@ export function AudioPanel() {
           </>
         )}
       </section>
+
+      <BeatSyncSection />
 
       <p className="flex items-start gap-2 text-[11px] text-muted">
         <AudioLines className="mt-0.5 size-3.5 shrink-0" /> {t('audio.privacy')}

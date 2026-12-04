@@ -5,6 +5,7 @@ import { EMOJI_STACK, fontString } from './font-stack'
 import { isKeyword } from '../captions/keywords'
 import type { BrandKit, CaptionStyle, WordMeta } from '../captions/types'
 import { safeArea } from './frame'
+import { beatPulse, snapTime, type CaptionBeats } from '../beat/sync'
 
 type Ctx = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D
 
@@ -23,6 +24,8 @@ export interface CaptionRenderInput {
    * starts exactly at the playhead is not shown at alpha 0).
    */
   settled?: boolean
+  /** Beat sync: word pops land on these source-time beats and the active word pulses with them. */
+  beats?: CaptionBeats
 }
 
 /** Where the caption block sits on the frame (before page animation), in canvas pixels. */
@@ -151,7 +154,14 @@ export function drawCaptions(ctx: Ctx, input: CaptionRenderInput): CaptionBounds
   }
   setFont(size)
 
-  const reserve = Math.max(1, style.animation.activeScale ?? 1, style.animation.word === 'stamp' ? 1.05 : 1)
+  const beatAnim = style.animation.word === 'beat'
+  const beatK = input.beats ? Math.max(0, Math.min(1, input.beats.strength)) : beatAnim ? 0.7 : 0
+  const reserve = Math.max(
+    1,
+    style.animation.activeScale ?? 1,
+    style.animation.word === 'stamp' ? 1.05 : 1,
+    beatK ? (style.animation.activeScale ?? 1) * (1 + (beatAnim ? 0.22 : 0.12) * beatK) : 1,
+  )
   const wordScale = (w: Word) => {
     const s = meta[w.id]?.scale
     return s && s > 0 ? Math.min(2.5, Math.max(0.5, s)) : 1
@@ -213,6 +223,12 @@ export function drawCaptions(ctx: Ctx, input: CaptionRenderInput): CaptionBounds
   let active = -1
   for (const p of placed) if (p.word.start <= t) active = p.index
 
+  // ── beat sync: the beat grid (or, for the beat style without music, each word start) ──
+  const beatTimes = input.beats?.times ?? (beatAnim ? placed.map((p) => p.word.start) : null)
+  const pulse = beatTimes && beatK > 0 ? beatPulse(beatTimes, t) : 0
+  /** When a word's pop starts: pulled onto the nearest beat within 120 ms. */
+  const popStart = (w: Word) => (input.beats && beatK > 0 ? snapTime(w.start, input.beats.times, 0.12, beatK) : w.start)
+
   // ── page transform ──
   const age = input.settled ? 10 : t - page.start
   const enter = clamp01(age / 0.2)
@@ -250,6 +266,8 @@ export function drawCaptions(ctx: Ctx, input: CaptionRenderInput): CaptionBounds
       pageAlpha = clamp01(age / 0.08)
       break
   }
+  // The beat style breathes the whole page on every beat.
+  if (beatAnim && pulse > 0) pageScale *= 1 + 0.045 * beatK * pulse
   ctx.globalAlpha = pageAlpha
   ctx.translate(cx, cy + pageDy)
   if (style.tilt) ctx.rotate(((pageIndex % 2 === 0 ? 1 : -1) * style.tilt * Math.PI) / 180)
@@ -377,7 +395,9 @@ export function drawCaptions(ctx: Ctx, input: CaptionRenderInput): CaptionBounds
     const isActive = p.index === active
     const isPast = p.index < active
     const isFuture = p.index > active
-    const rawSince = t - p.word.start
+    // Speech-tracking animations follow the voice; pops can land on the beat instead.
+    const tracksSpeech = anim === 'sweep' || anim === 'fill' || anim === 'typewriter'
+    const rawSince = t - (tracksSpeech ? p.word.start : popStart(p.word))
     const sinceStart = input.settled && anim !== 'sweep' && anim !== 'fill' ? Math.max(rawSince, 10) : rawSince
     if (hidesFuture && isFuture) continue
 
@@ -427,6 +447,12 @@ export function drawCaptions(ctx: Ctx, input: CaptionRenderInput): CaptionBounds
         const typeDur = Math.max(0.08, Math.min(wordDur(p), 0.055 * len))
         chars = Math.min(len, Math.ceil(len * clamp01(sinceStart / typeDur)))
       } else if (anim === 'fill' || anim === 'box' || anim === 'highlighter') scale *= lerp(1, as, easeOutCubic(sinceStart / 0.12))
+      else if (anim === 'beat') {
+        // Pop in on the beat, then punch again on every following beat.
+        scale *= lerp(0.8, as, easeOutBack(sinceStart / 0.14))
+        dy = -pulse * beatK * size * 0.06
+      }
+      if (pulse > 0) scale *= 1 + (beatAnim ? 0.22 : 0.12) * beatK * pulse
       // The box text colour kicks in once the highlight covers most of the word, so dark text
       // never sits on the bare video while a highlighter is still sweeping in.
       const covered =
@@ -438,6 +464,7 @@ export function drawCaptions(ctx: Ctx, input: CaptionRenderInput): CaptionBounds
         gradient = undefined
       }
     }
+    if (beatAnim && isPast && pulse > 0) scale *= 1 + 0.04 * beatK * pulse
     if (anim === 'wave') {
       dy += Math.sin(t * 5.5 + p.index * 0.9) * size * 0.05
       if (isActive) {

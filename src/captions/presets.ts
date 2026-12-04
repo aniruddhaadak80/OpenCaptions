@@ -753,6 +753,26 @@ export const PRESETS: CaptionStyle[] = [
     emoji: true,
     emphasis: true,
   },
+  {
+    id: 'beat-sync',
+    name: 'Beat Sync',
+    tagline: 'Words pop on the beat of your music',
+    font: { family: 'Anton', weight: 400, size: 0.092, uppercase: true, tracking: 0.02 },
+    layout: { maxWordsPerLine: 2, maxCharsPerLine: 14, linesPerPage: 1, lineHeight: 1.05 },
+    colors: {
+      text: '#FFFFFF',
+      active: '#22D3EE',
+      emphasis: '#F472B6',
+      stroke: '#000000',
+      strokeWidth: 0.14,
+      shadow: { color: 'rgba(0,0,0,0.85)', blur: 0, offsetY: 0.07 },
+    },
+    animation: { word: 'beat', page: 'pop', activeScale: 1.1 },
+    category: 'fun',
+    tags: ['beat', 'music', 'sync', 'rhythm', 'dance', 'edm', 'reels', 'tiktok', 'cyan'],
+    emoji: false,
+    emphasis: true,
+  },
 ]
 
 export const DEFAULT_STYLE_ID = 'hormozi'

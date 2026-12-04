@@ -685,6 +685,33 @@ export const en = {
   'audio.bed.upbeat': 'Upbeat pop',
   'audio.bed.ambient': 'Ambient pad',
   'audio.privacy': 'Nothing is uploaded: noise removal, metering and mixing all run in your browser. Built-in tracks are generated in code and free to use (CC0).',
+  'beat.title': 'Beat sync',
+  'beat.enable': 'Sync edits to the beat',
+  'beat.hint': 'Caption pops, zoom punches and B-roll cuts land on the music’s beat.',
+  'beat.needMusic': 'Add background music first: beats come from the music track.',
+  'beat.addMusic': 'Turn on music',
+  'beat.working': 'Finding the beat…',
+  'beat.ready': '{bpm} BPM · beat markers are on the timeline',
+  'beat.error': 'Couldn’t find a steady beat in this track. Try another song.',
+  'beat.tempo': 'Tempo',
+  'beat.tempo.half': 'Half the detected tempo',
+  'beat.tempo.detected': 'Detected tempo',
+  'beat.tempo.double': 'Double the detected tempo',
+  'beat.grid': 'Snap to',
+  'beat.grid.1': 'Every beat',
+  'beat.grid.2': 'Every 2',
+  'beat.grid.4': 'Every bar',
+  'beat.strength': 'Sync strength',
+  'beat.nudge': 'Nudge beats',
+  'beat.nudge.hint': 'If the hits feel early or late, slide the grid a few milliseconds.',
+  'beat.captions': 'Caption pops on the beat',
+  'beat.captions.hint': 'Word pops snap to the nearest beat and pulse with the music.',
+  'beat.zooms': 'Zoom punches on the beat',
+  'beat.zooms.hint': 'Auto-zooms snap to beats, plus a light punch on the grid.',
+  'beat.broll': 'B-roll cuts on the beat',
+  'beat.broll.hint': 'B-roll starts and ends on the nearest beat.',
+  'beat.useStyle': 'Use the Beat Sync caption style',
+  'beat.markers': '{count} beat markers on the timeline',
   'editor.panel.broll': 'B-roll',
   'broll.title': 'B-roll',
   'broll.hint': 'Lay your own images, GIFs and video clips over the video: full screen, picture-in-picture or split. Drop files on the preview or a slot.',
@@ -940,6 +967,7 @@ export type PendingKey = Extract<
   | `langs.${string}`
   | `privacy.${string}`
   | `agents.${string}`
+  | `beat.${string}`
   | `dub.${string}`
   | 'editor.panel.dub'
   | 'palette.dub'

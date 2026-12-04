@@ -13,6 +13,7 @@ import { setUi, useUi } from '../state/store'
 import { moveClip, removeClip } from '../broll/actions'
 import { resolveBroll, type BrollAsset, type BrollClip } from '../broll/types'
 import { ensureScriptFonts, MONO_FONT_STACK, UI_FONT_STACK } from '../lib/script-fonts'
+import { useBeatPlan } from '../beat/useBeat'
 
 const HEIGHT = 112
 /** B-roll lane under the caption blocks (only shown when the project has B-roll). */
@@ -48,6 +49,7 @@ export function Timeline() {
       live = false
     }
   }, [pagesText])
+  const beatPlan = useBeatPlan().plan
 
   useEffect(() => {
     const el = scrollRef.current
@@ -124,6 +126,24 @@ export function Timeline() {
       }
     }
 
+    // beat markers (beat sync): a tick per beat, a taller line per bar
+    if (beatPlan) {
+      const minGap = 3
+      let lastX = -Infinity
+      beatPlan.markers.forEach((src, i) => {
+        const x = Math.round(src * pps) + 0.5
+        const down = beatPlan.beats[i]?.down
+        if (!down && x - lastX < minGap) return
+        lastX = x
+        ctx.fillStyle = down ? 'rgba(34,211,238,0.9)' : 'rgba(34,211,238,0.5)'
+        ctx.fillRect(x, down ? 11 : 13, down ? 1.5 : 1, down ? 8 : 5)
+        if (down) {
+          ctx.fillStyle = 'rgba(34,211,238,0.14)'
+          ctx.fillRect(x, 19, 1, 52)
+        }
+      })
+    }
+
     // removed ranges
     for (const r of edit.removed) {
       const x = r.start * pps
@@ -144,7 +164,7 @@ export function Timeline() {
       }
       ctx.restore()
     }
-  }, [innerW, pps, duration, peaks, edit, theme, fontsLoaded])
+  }, [innerW, pps, duration, peaks, edit, theme, fontsLoaded, beatPlan])
 
   // Playhead follows the UI store without re-rendering.
   useEffect(() => {
@@ -243,6 +263,11 @@ export function Timeline() {
           style={{ width: innerW, height: HEIGHT + lane, touchAction: 'pan-x' }}
         >
           <canvas ref={canvasRef} className="absolute inset-0" style={{ width: innerW, height: HEIGHT }} />
+          {beatPlan && (
+            <span className="sr-only" data-testid="timeline-beats" data-count={beatPlan.beats.length} data-bars={beatPlan.beats.filter((b) => b.down).length}>
+              {t('beat.markers', { count: beatPlan.beats.length })}
+            </span>
+          )}
           {lane > 0 && (
             <div className="absolute inset-x-0" style={{ top: HEIGHT - 4, height: LANE }} data-testid="broll-lane" aria-label={t('broll.lane')} role="group">
               {broll.clips.map((c) => (
