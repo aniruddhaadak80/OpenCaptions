@@ -62,8 +62,9 @@ export function TranscriptEditor({ onImport, onTranscribe }: { onImport: () => v
   if (!words.length) {
     return (
       <div className="flex h-full flex-col items-center justify-center text-center px-6 py-10">
-        <div className="mb-4 grid size-14 place-items-center rounded-2xl bg-sun/15 text-sun">
-          <Captions className="size-7" />
+        <div className="relative mb-5 grid size-16 place-items-center rounded-2xl bg-sun text-ink shadow-[var(--shadow-glow)]">
+          <span aria-hidden className="absolute -inset-2 rounded-3xl border border-dashed border-line-strong" />
+          <Captions className="size-7" aria-hidden />
         </div>
         <h3 className="font-display text-lg font-semibold">{t('editor.noCaptions')}</h3>
         <p className="mt-1 max-w-64 text-sm text-muted">{t('editor.noCaptions.d')}</p>
@@ -98,7 +99,7 @@ export function TranscriptEditor({ onImport, onTranscribe }: { onImport: () => v
               type="button"
               onClick={() => seek(b.start)}
               aria-label={t('editor.jumpTo', { time: formatTime(b.start) })}
-              className="mt-1.5 w-10 shrink-0 self-start text-end font-mono text-[11px] text-muted hover:text-sun"
+              className="mt-1.5 w-10 shrink-0 self-start text-end font-mono text-[11px] text-muted hover:text-brand"
             >
               {formatTime(b.start)}
             </button>

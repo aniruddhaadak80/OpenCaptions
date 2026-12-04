@@ -37,7 +37,7 @@ import { BrollPanel } from './panels/BrollPanel'
 import { Preview } from './Preview'
 import { ShortcutsDialog } from './ShortcutsDialog'
 import { Timeline } from './Timeline'
-import { TopControls } from './TopControls'
+import { LanguageMenu, ThemeMenu, TopControls } from './TopControls'
 import { TranscribeDialog } from './TranscribeDialog'
 import { TranscriptEditor } from './TranscriptEditor'
 import { TextEditPanel } from '../textedit/TextEditPanel'
@@ -45,6 +45,7 @@ import { ScriptDialog } from '../script-align/ScriptDialog'
 import { useTranscriptMode } from '../textedit/mode'
 import { Onboarding } from './Onboarding'
 import { MobileEditor } from './layout/MobileEditor'
+import { PANEL_ICONS } from './layout/panel-icons'
 import { Button, IconButton } from './ui'
 import { cx } from '../lib/cx'
 
@@ -113,7 +114,7 @@ export function Editor() {
         {/* Center: preview */}
         <main className="relative flex min-h-0 min-w-0 flex-col max-lg:h-[46dvh] max-lg:shrink-0 lg:flex-1">
           <div className="pointer-events-none absolute inset-0 overflow-hidden">
-            <div className="absolute left-1/2 top-1/3 size-[60%] -translate-x-1/2 rounded-full bg-sun/10 blur-[120px] dark:bg-ember/10" />
+            <div className="oc-glow absolute inset-x-0 top-1/4 mx-auto size-[60%] rounded-full bg-glow-a blur-[120px]" />
           </div>
           <div className="relative flex min-h-0 flex-1 flex-col p-3 sm:p-6">
             <Preview skipCuts={skipCuts} />
@@ -158,24 +159,33 @@ export function Editor() {
 function PanelTabs({ value, onChange }: { value: Panel; onChange: (p: Panel) => void }) {
   const t = useT()
   return (
-    <div className="flex gap-1 border-b border-line p-2" role="tablist" aria-label={t('editor.panels')}>
-      {PANELS.map((p, i) => (
-        <button
-          key={p}
-          type="button"
-          role="tab"
-          aria-selected={value === p}
-          title={`${t(`editor.panel.${p}` as MessageKey)} (${i + 1})`}
-          data-testid={`panel-${p}`}
-          onClick={() => onChange(p)}
-          className={cx(
-            'flex-1 rounded-xl py-2 text-[13px] font-medium transition-colors',
-            value === p ? 'bg-raised text-fg shadow-sm' : 'text-muted hover:text-fg',
-          )}
-        >
-          {t(`editor.panel.${p}` as MessageKey)}
-        </button>
-      ))}
+    <div className="grid grid-cols-7 gap-0.5 border-b border-line p-1.5" role="tablist" aria-label={t('editor.panels')}>
+      {PANELS.map((p, i) => {
+        const Icon = PANEL_ICONS[p]
+        const active = value === p
+        return (
+          <button
+            key={p}
+            type="button"
+            role="tab"
+            aria-selected={active}
+            title={`${t(`editor.panel.${p}` as MessageKey)} (${i + 1})`}
+            data-testid={`panel-${p}`}
+            onClick={() => onChange(p)}
+            className={cx(
+              'group relative flex min-w-0 flex-col items-center gap-1 rounded-xl px-0.5 pb-1.5 pt-2 text-[11px] font-medium transition-colors',
+              active ? 'bg-raised text-fg' : 'text-muted hover:bg-raised/60 hover:text-fg',
+            )}
+          >
+            <Icon className={cx('size-4 transition-transform duration-200', active ? 'text-fg' : 'group-hover:-translate-y-px')} aria-hidden />
+            <span className="max-w-full truncate">{t(`editor.panel.${p}` as MessageKey)}</span>
+            <span
+              aria-hidden
+              className={cx('absolute inset-x-3 -bottom-[7px] h-0.5 rounded-full bg-sun transition-opacity duration-200', active ? 'opacity-100' : 'opacity-0')}
+            />
+          </button>
+        )
+      })}
     </div>
   )
 }
@@ -194,7 +204,7 @@ function TranscriptHeader({ onImport, onTranscribe }: { onImport: () => void; on
     // Long titles ("Transcripción", "டிரான்ஸ்கிரிப்ட்") must not push the buttons out of the
     // 380px column: the title and word-count chip shrink and truncate, the controls never do.
     <div className="flex min-w-0 items-center gap-2 border-b border-line ps-4 pe-2 py-2.5">
-      <Captions className="size-4 shrink-0 text-sun" aria-hidden />
+      <Captions className="size-4 shrink-0 text-brand" aria-hidden />
       <span className="min-w-0 shrink-[0.25] truncate whitespace-nowrap text-sm font-semibold">{t('editor.transcript')}</span>
       {count > 0 && (
         <span
@@ -237,7 +247,7 @@ function TranscriptModeSwitch() {
           aria-pressed={mode === m}
           data-testid={`transcript-mode-${m}`}
           onClick={() => setMode(m)}
-          className={cx('rounded-full px-2 py-0.5 transition-colors', mode === m ? 'bg-fg text-bg' : 'text-muted hover:text-fg')}
+          className={cx('whitespace-nowrap rounded-full px-2 py-0.5 transition-colors', mode === m ? 'bg-fg text-bg' : 'text-muted hover:text-fg')}
         >
           {t(m === 'words' ? 'textedit.mode.words' : 'textedit.mode.text')}
         </button>
@@ -253,7 +263,7 @@ function TopBar() {
   const [status, setStatus] = useState<SaveStatus>('idle')
   useEffect(() => onSaveStatus(setStatus), [])
   return (
-    <header className="flex h-14 shrink-0 items-center gap-2 border-b border-line bg-surface/70 px-2 backdrop-blur sm:px-3">
+    <header className="relative flex h-14 shrink-0 items-center gap-2 border-b border-line bg-surface/80 px-2 backdrop-blur-xl backdrop-saturate-150 sm:px-3">
       <IconButton label={t('nav.home')} onClick={closeProject}>
         <ArrowLeft className="size-4" />
       </IconButton>
@@ -265,8 +275,11 @@ function TopBar() {
         onChange={(e) => updateProject((p) => ({ ...p, name: e.target.value }), { key: 'name' })}
         className="min-w-0 max-w-56 flex-1 truncate rounded-lg bg-transparent px-2 py-1 font-display text-[15px] font-semibold outline-none hover:bg-raised focus:bg-raised"
       />
-      <span className="hidden font-mono text-[10px] text-muted md:inline" aria-live="polite">
-        {status === 'saving' ? t('common.saving') : status === 'saved' ? `● ${t('common.saved')}` : ''}
+      <span className="hidden items-center gap-1.5 font-mono text-[10px] text-muted md:inline-flex" aria-live="polite">
+        {status !== 'idle' && (
+          <span className={cx('size-1.5 rounded-full', status === 'saving' ? 'animate-pulse bg-sun' : 'bg-ok')} aria-hidden />
+        )}
+        {status === 'saving' ? t('common.saving') : status === 'saved' ? t('common.saved') : ''}
       </span>
       <div className="ms-auto flex items-center gap-0.5">
         <IconButton label={t('common.undo')} onClick={undo} disabled={!canUndo}>
@@ -275,9 +288,14 @@ function TopBar() {
         <IconButton label={t('common.redo')} onClick={redo} disabled={!canRedo}>
           <Redo2 className="size-4" />
         </IconButton>
-        <div className="mx-1 hidden h-5 w-px bg-line sm:block" />
+        <div className="mx-1 hidden h-5 w-px bg-line-strong sm:block" />
         <div className="hidden sm:block">
           <TopControls />
+        </div>
+        {/* Phones: the language and theme menus stay reachable (no Ctrl+K on a touch keyboard). */}
+        <div className="flex sm:hidden">
+          <LanguageMenu />
+          <ThemeMenu />
         </div>
         <Button
           variant="primary"
@@ -317,7 +335,7 @@ function PlayerBar({ skipCuts, setSkipCuts }: { skipCuts: boolean; setSkipCuts: 
         aria-label={playing ? t('player.pause') : t('player.play')}
         data-testid="play-toggle"
         aria-keyshortcuts="Space K"
-        className="grid size-11 place-items-center rounded-full bg-fg text-bg shadow-lg transition-transform hover:scale-105 active:scale-95"
+        className="grid size-11 place-items-center rounded-full bg-fg text-bg shadow-[var(--shadow-md)] ring-4 ring-fg/10 transition-transform hover:scale-105 active:scale-95"
       >
         {playing ? <Pause className="size-5 fill-current" /> : <Play className="ms-0.5 size-5 fill-current" />}
       </button>

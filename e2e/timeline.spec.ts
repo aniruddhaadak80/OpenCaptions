@@ -22,12 +22,13 @@ test('timeline zoom buttons sit beside the timeline, never over the caption bloc
   const zoom = page.getByTestId('timeline-zoom')
   const timeline = page.getByTestId('timeline')
   await expect(zoom).toBeVisible()
-  expect(await overlaps(zoom, timeline)).toBe(false)
+  // The timeline sizes itself from a ResizeObserver, so give it the frame it needs to settle.
+  await expect.poll(() => overlaps(zoom, timeline)).toBe(false)
   await page.getByRole('button', { name: 'Zoom in timeline' }).click()
   await page.getByRole('button', { name: 'Zoom in timeline' }).click()
   // Zoomed, the timeline scrolls, but its visible part still ends before the zoom gutter.
   const scroller = page.getByTestId('timeline').locator('xpath=..')
-  expect(await overlaps(zoom, scroller)).toBe(false)
+  await expect.poll(() => overlaps(zoom, scroller)).toBe(false)
 })
 
 test('timeline slider exposes the live playhead time', async ({ page }) => {

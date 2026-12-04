@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 
 /** Regression tests for the QA pass: accessibility, i18n, error states, mobile, onboarding, SEO. */
 
-import { skipTour } from './helpers'
+import { setLanguage, skipTour } from './helpers'
 
 async function seriousViolations(page: Page) {
   const r = await new AxeBuilder({ page }).analyze()
@@ -73,7 +73,7 @@ test.describe('i18n', () => {
   test('switching to Hindi updates text and lang', async ({ page }) => {
     await skipTour(page)
     await page.goto('./')
-    await page.getByLabel('ভাষা').first().selectOption('hi')
+    await setLanguage(page, 'hi')
     await expect(page.locator('html')).toHaveAttribute('lang', 'hi')
     await expect(page.getByTestId('dropzone')).toContainText('वीडियो यहाँ छोड़ें')
     await page.reload()

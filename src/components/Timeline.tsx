@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent as RPointerEvent } from 'react'
 import { ZoomIn, ZoomOut } from 'lucide-react'
 import { useEdit } from '../app/useEdit'
-import { useTheme } from '../app/theme'
+import { DARK_THEMES, useTheme } from '../app/theme'
 import { seek } from '../app/player'
 import { formatTime } from '../lib/media'
 import { uiStore, useProject } from '../state/store'
@@ -71,7 +71,7 @@ export function Timeline() {
     if (!ctx) return
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     ctx.clearRect(0, 0, innerW, HEIGHT)
-    const dark = theme === 'dark'
+    const dark = DARK_THEMES.has(theme)
     const fg = dark ? 'rgba(255,255,255,' : 'rgba(20,20,28,'
 
     // ticks

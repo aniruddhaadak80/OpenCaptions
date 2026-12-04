@@ -107,7 +107,7 @@ function ClipRow({ clip: c, asset, selected }: { clip: BrollClip; asset?: BrollA
         void fill(files)
       }} />
       <div className="flex items-center gap-2">
-        <button type="button" onClick={() => seek(c.start + 0.01)} className="grid size-8 shrink-0 place-items-center rounded-lg bg-surface text-sun" aria-label={t('editor.jumpTo', { time: formatTime(c.start) })}>
+        <button type="button" onClick={() => seek(c.start + 0.01)} className="grid size-8 shrink-0 place-items-center rounded-lg bg-surface text-brand" aria-label={t('editor.jumpTo', { time: formatTime(c.start) })}>
           <Icon className="size-4" aria-hidden />
         </button>
         <div className="min-w-0 flex-1">

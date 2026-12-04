@@ -1,20 +1,18 @@
 import { useRef, useState } from 'react'
-import { ArrowRight, ChevronRight, Loader2, Monitor, Moon, Play, Plus, Sun, Upload } from 'lucide-react'
+import { ArrowRight, ChevronRight, Loader2, Play, Plus, Upload } from 'lucide-react'
 import { openFile, openSample } from '../app/actions'
 import { friendlyErrorKey, isLikelyVideo } from '../app/errors'
-import { cycleTheme, useThemePref, type ThemePref } from '../app/theme'
 import { Footer } from '../components/landing/Footer'
 import { SectionHeading } from '../components/landing/CompareTable'
 import { Logo, Wordmark } from '../components/Logo'
-import { GithubIcon, REPO_URL } from '../components/TopControls'
-import { Button, IconButton } from '../components/ui'
-import { useT, type MessageKey } from '../i18n'
+import { GithubIcon, REPO_URL, ThemeMenu } from '../components/TopControls'
+import { Button } from '../components/ui'
+import { useT } from '../i18n'
 import { formatDate } from './format'
 import { GUIDES } from './guides'
 import type { Guide } from './guides/types'
 import { alternatesOf, hrefOf, ROUTES, routeById, type SeoLocale, type SeoRoute } from './routes'
 
-const THEME_ICON = { dark: Moon, light: Sun, system: Monitor } as const
 const LANGUAGE_NAMES: Record<SeoLocale, string> = { en: 'English', bn: 'বাংলা', hi: 'हिन्दी' }
 
 /** The home page in the guide's language (the English one when it has none). */
@@ -102,7 +100,7 @@ export function GuidePage({ route }: { route: SeoRoute }) {
                 {LANGUAGE_NAMES[r.locale]}
               </a>
             ))}
-            <ThemeButton />
+            <ThemeMenu />
             <a
               href={REPO_URL}
               target="_blank"
@@ -196,7 +194,7 @@ export function GuidePage({ route }: { route: SeoRoute }) {
         </div>
 
         <section className="mx-auto max-w-7xl px-5 pb-20" aria-labelledby="steps-title">
-          <SectionHeading id="steps-title" kicker={t('seo.steps')} title={guide.stepsTitle} />
+          <SectionHeading reveal={false} id="steps-title" kicker={t('seo.steps')} title={guide.stepsTitle} />
           <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {guide.steps.map((s, i) => (
               <li key={s.title} className="oc-lift relative flex gap-4 rounded-[var(--radius-card)] border border-line bg-surface p-5">
@@ -237,7 +235,7 @@ export function GuidePage({ route }: { route: SeoRoute }) {
         </div>
 
         <section className="mx-auto max-w-3xl px-5 pb-20" aria-labelledby="guide-faq-title">
-          <SectionHeading id="guide-faq-title" kicker={t('faq.kicker')} title={guide.faqTitle} />
+          <SectionHeading reveal={false} id="guide-faq-title" kicker={t('faq.kicker')} title={guide.faqTitle} />
           <div className="divide-y divide-line overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface" data-testid="guide-faq">
             {guide.faq.map((f) => (
               <details key={f.q} className="oc-faq group" name="oc-guide-faq">
@@ -254,7 +252,7 @@ export function GuidePage({ route }: { route: SeoRoute }) {
         </section>
 
         <section className="mx-auto max-w-7xl px-5 pb-20" aria-labelledby="related-title">
-          <SectionHeading id="related-title" title={t('seo.related')} />
+          <SectionHeading reveal={false} id="related-title" title={t('seo.related')} />
           <ul className="grid gap-4 sm:grid-cols-3">
             {guide.related.map((id) => {
               const r = localized(id, route.locale)
@@ -312,7 +310,7 @@ function Comparison({ guide, locale }: { guide: Guide; locale: SeoLocale }) {
   const c = guide.comparison!
   return (
     <section className="mx-auto max-w-5xl px-5 pb-20" aria-labelledby="compare-title">
-      <SectionHeading id="compare-title" kicker={t('compare.kicker')} title={c.title} lede={c.lede} />
+      <SectionHeading reveal={false} id="compare-title" kicker={t('compare.kicker')} title={c.title} lede={c.lede} />
       <div className="oc-scroll overflow-x-auto rounded-[var(--radius-card)] border border-line bg-surface" tabIndex={0} role="region" aria-labelledby="compare-title">
         <table className="w-full min-w-[640px] text-left text-sm" data-testid="guide-compare">
           <caption className="sr-only">{t('compare.caption', { date: formatDate(c.checked, locale) })}</caption>
@@ -357,14 +355,4 @@ function Comparison({ guide, locale }: { guide: Guide; locale: SeoLocale }) {
   )
 }
 
-function ThemeButton() {
-  const t = useT()
-  const pref = useThemePref()
-  const Icon = THEME_ICON[pref]
-  return (
-    <IconButton label={`${t('nav.theme')}: ${t(`theme.${pref as ThemePref}` as MessageKey)}`} onClick={cycleTheme} data-testid="theme-toggle">
-      <Icon className="size-4" />
-    </IconButton>
-  )
-}
 

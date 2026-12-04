@@ -3,7 +3,8 @@ import { AudioLines, Clock, Download, Globe, Lock, Ratio, Sparkles, WifiOff } fr
 import { PRESETS } from '../../captions/presets'
 import { useT, type MessageKey } from '../../i18n'
 import { cx } from '../../lib/cx'
-import { SectionHeading } from './CompareTable'
+import { SectionHeading } from './Section'
+import { useSpotlight } from './useSpotlight'
 
 interface Item {
   icon: ComponentType<{ className?: string }>
@@ -18,6 +19,7 @@ interface Item {
  */
 export function FeatureGrid() {
   const t = useT()
+  const spot = useSpotlight()
   const items: Item[] = [
     { icon: AudioLines, stat: '99', key: 'captions', wide: true },
     { icon: Sparkles, stat: String(PRESETS.length), key: 'styles' },
@@ -30,33 +32,33 @@ export function FeatureGrid() {
     { icon: Globe, stat: '3', key: 'languages', wide: true },
   ]
   return (
-    <section id="features" className="relative z-10 mx-auto max-w-7xl scroll-mt-20 px-5 pb-24" aria-labelledby="features-title">
+    <section id="features" className="oc-section scroll-mt-20" aria-labelledby="features-title">
       <SectionHeading id="features-title" kicker={t('features.kicker')} title={t('features.title')} lede={t('features.lede')} />
-      <ul className="grid auto-rows-fr gap-3 sm:grid-cols-2 lg:grid-cols-4" data-testid="feature-grid">
-        {items.map(({ icon: Icon, stat, key, wide }, i) => (
+      <ul className="oc-reveal-stagger grid auto-rows-fr gap-3 sm:grid-cols-2 lg:grid-cols-4" data-testid="feature-grid">
+        {items.map(({ icon: Icon, stat, key, wide }) => (
           <li
             key={key}
+            onPointerMove={spot}
             className={cx(
-              'oc-lift group relative flex flex-col overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface p-5',
+              'oc-lift oc-spotlight group relative flex flex-col overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface p-6',
               wide && 'lg:col-span-2',
             )}
-            style={{ animationDelay: `${i * 50}ms` }}
           >
             {wide && (
               <div
                 aria-hidden
-                className="pointer-events-none absolute -right-16 -top-16 size-48 rounded-full bg-gradient-to-br from-sun/25 via-ember/15 to-rose/20 blur-2xl transition-opacity duration-500 group-hover:opacity-80"
+                className="oc-glow pointer-events-none absolute -end-16 -top-16 size-48 rounded-full bg-gradient-to-br from-sun/25 via-ember/15 to-rose/20 blur-2xl transition-opacity duration-500 group-hover:opacity-80"
               />
             )}
             <div className="relative flex items-start justify-between gap-3">
-              <div className="grid size-10 place-items-center rounded-xl bg-raised text-fg">
+              <div className="grid size-11 place-items-center rounded-2xl border border-line bg-raised text-fg transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-105">
                 <Icon className="size-5" aria-hidden />
               </div>
               <div className="oc-gradient-text font-display text-3xl font-extrabold leading-none tracking-tight" aria-hidden>
                 {stat}
               </div>
             </div>
-            <h3 className="relative mt-5 text-base font-semibold">{t(`features.${key}` as MessageKey)}</h3>
+            <h3 className="relative mt-6 font-display text-lg font-semibold tracking-tight">{t(`features.${key}` as MessageKey)}</h3>
             <p className="relative mt-1 text-sm leading-relaxed text-muted">{t(`features.${key}.d` as MessageKey, { count: PRESETS.length })}</p>
           </li>
         ))}

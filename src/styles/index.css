@@ -38,14 +38,46 @@
   --color-ok: var(--oc-ok);
   --color-overlay: var(--oc-overlay);
 
-  --radius-card: 1.5rem;
+  --color-brand: var(--oc-brand);
+  --color-glow-a: var(--oc-glow-a);
+  --color-glow-b: var(--oc-glow-b);
+  --color-glow-c: var(--oc-glow-c);
+
+  /* Type scale (fluid display sizes; body sizes use Tailwind's defaults). */
+  --text-display-xl: clamp(2.75rem, 6.4vw, 5.5rem);
+  --text-display-xl--line-height: 0.95;
+  --text-display-xl--letter-spacing: -0.045em;
+  --text-display: clamp(2rem, 4.2vw, 3.25rem);
+  --text-display--line-height: 1.04;
+  --text-display--letter-spacing: -0.035em;
+  --text-title: clamp(1.25rem, 1.6vw, 1.5rem);
+  --text-title--line-height: 1.2;
+  --text-kicker: 0.75rem;
+  --text-kicker--line-height: 1;
+  --text-kicker--letter-spacing: 0.18em;
+
+  /* Spacing rhythm for page sections. */
+  --spacing-section: clamp(5rem, 10vw, 8.5rem);
+  --spacing-gutter: clamp(1.25rem, 3vw, 2rem);
+
+  /* Radii: controls < panels < cards < hero surfaces. */
+  --radius-control: 0.75rem;
   --radius-panel: 1.25rem;
+  --radius-card: 1.5rem;
+  --radius-hero: 2rem;
+
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.08), 0 0 0 1px var(--oc-line);
+  --shadow-md: 0 10px 30px -12px rgb(0 0 0 / 0.35), 0 0 0 1px var(--oc-line);
+  --shadow-lg: 0 30px 80px -30px rgb(0 0 0 / 0.55), 0 0 0 1px var(--oc-line);
 
   --shadow-pop: 0 24px 60px -20px rgb(0 0 0 / 0.45), 0 0 0 1px var(--oc-line);
   --shadow-glow: 0 0 0 1px rgb(0 0 0 / 0.08), 0 8px 30px -6px rgb(250 204 21 / 0.55);
 
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --duration-fast: 150ms;
+  --duration-base: 250ms;
+  --duration-slow: 600ms;
 
   --animate-float: float 6s ease-in-out infinite;
   --animate-rise: rise 0.6s var(--ease-out) both;
@@ -58,38 +90,146 @@
   --animate-marquee: marquee 40s linear infinite;
 }
 
-:root {
+/*
+ * Themes. Every theme defines the same neutral tokens; each pair below is checked for
+ * WCAG AA contrast (4.5:1) by src/styles/themes.test.ts:
+ *   fg, muted, faint, cut, ok  on  bg / surface / raised
+ *   accent-fg on accent
+ * `.dark` (set with the theme, before first paint) drives Tailwind's dark: variant.
+ */
+:root,
+[data-theme='light'] {
+  --oc-brand: #854d0e;
   --oc-bg: #fafaf7;
   --oc-surface: #ffffff;
-  --oc-raised: #f3f2ee;
+  --oc-raised: #f1f0eb;
   --oc-line: rgb(20 20 28 / 0.1);
-  --oc-line-strong: rgb(20 20 28 / 0.2);
+  --oc-line-strong: rgb(20 20 28 / 0.22);
   --oc-fg: #14141c;
-  --oc-muted: #55555f; /* 7.0:1 on bg, 6.5:1 on raised */
-  --oc-faint: #6b6b76; /* 5.0:1 on bg, 4.7:1 on raised (was #8a8a95, 3.4:1) */
+  --oc-muted: #55555f;
+  --oc-faint: #66666f;
   --oc-accent: #14141c;
   --oc-accent-fg: #facc15;
-  --oc-cut: #be123c; /* 6.0:1 on bg, 5.1:1 on its own 10% tint (was #f43f5e, 3.4:1) */
+  --oc-cut: #be123c;
   --oc-ok: #047857;
   --oc-overlay: rgb(250 250 247 / 0.72);
+  --oc-glow-a: rgb(250 204 21 / 0.22);
+  --oc-glow-b: rgb(236 72 153 / 0.16);
+  --oc-glow-c: rgb(249 115 22 / 0.14);
+  --oc-hero-ink: #0b0b12;
+  --oc-focus: #b45309;
   color-scheme: light;
 }
 
-.dark {
+.dark,
+[data-theme='dark'] {
+  --oc-brand: #facc15;
   --oc-bg: #0b0b12;
   --oc-surface: #12121b;
   --oc-raised: #1b1b27;
   --oc-line: rgb(255 255 255 / 0.08);
   --oc-line-strong: rgb(255 255 255 / 0.18);
   --oc-fg: #f5f5f4;
-  --oc-muted: #a9a9b4; /* 8.4:1 on bg, 7.3:1 on raised */
-  --oc-faint: #8c8c99; /* 5.9:1 on bg (was #6b6b78, 3.6:1) */
+  --oc-muted: #a9a9b4;
+  --oc-faint: #8f8f9c;
   --oc-accent: #facc15;
   --oc-accent-fg: #0b0b12;
-  --oc-cut: #fb7185; /* 7.3:1 on bg */
+  --oc-cut: #fb7185;
   --oc-ok: #34d399;
   --oc-overlay: rgb(11 11 18 / 0.72);
+  --oc-glow-a: rgb(250 204 21 / 0.1);
+  --oc-glow-b: rgb(236 72 153 / 0.15);
+  --oc-glow-c: rgb(249 115 22 / 0.1);
+  --oc-hero-ink: #0b0b12;
+  --oc-focus: #facc15;
   color-scheme: dark;
+}
+
+/* Midnight: true black for OLED screens. */
+[data-theme='midnight'] {
+  --oc-bg: #000000;
+  --oc-surface: #0a0a0d;
+  --oc-raised: #16161c;
+  --oc-line: rgb(255 255 255 / 0.09);
+  --oc-line-strong: rgb(255 255 255 / 0.2);
+  --oc-fg: #f5f5f4;
+  --oc-muted: #a8a8b3;
+  --oc-faint: #8e8e9a;
+  --oc-overlay: rgb(0 0 0 / 0.78);
+  --oc-glow-a: rgb(250 204 21 / 0.06);
+  --oc-glow-b: rgb(236 72 153 / 0.08);
+  --oc-glow-c: rgb(249 115 22 / 0.05);
+  --oc-hero-ink: #000000;
+}
+
+/* Sunset: warm paper, terracotta accent. */
+[data-theme='sunset'] {
+  --oc-brand: #b4410c;
+  --oc-bg: #fff6ec;
+  --oc-surface: #fffaf4;
+  --oc-raised: #fbe6d2;
+  --oc-line: rgb(90 40 10 / 0.12);
+  --oc-line-strong: rgb(90 40 10 / 0.26);
+  --oc-fg: #2b1409;
+  --oc-muted: #6e3b22;
+  --oc-faint: #7f4a2e;
+  --oc-accent: #9a3412;
+  --oc-accent-fg: #fff6ec;
+  --oc-cut: #b4123a;
+  --oc-ok: #166534;
+  --oc-overlay: rgb(255 246 236 / 0.75);
+  --oc-glow-a: rgb(249 115 22 / 0.22);
+  --oc-glow-b: rgb(244 63 94 / 0.16);
+  --oc-glow-c: rgb(250 204 21 / 0.2);
+  --oc-hero-ink: #2b1409;
+  --oc-focus: #c2410c;
+  color-scheme: light;
+}
+
+/* Ocean: deep navy with a cyan accent. */
+[data-theme='ocean'] {
+  --oc-brand: #38bdf8;
+  --oc-bg: #061420;
+  --oc-surface: #0a1d2e;
+  --oc-raised: #11283e;
+  --oc-line: rgb(148 197 255 / 0.12);
+  --oc-line-strong: rgb(148 197 255 / 0.26);
+  --oc-fg: #e8f2fb;
+  --oc-muted: #a3bdd3;
+  --oc-faint: #8aa6bf;
+  --oc-accent: #38bdf8;
+  --oc-accent-fg: #04121e;
+  --oc-cut: #fb8396;
+  --oc-ok: #4ade80;
+  --oc-overlay: rgb(6 20 32 / 0.76);
+  --oc-glow-a: rgb(56 189 248 / 0.16);
+  --oc-glow-b: rgb(45 212 191 / 0.12);
+  --oc-glow-c: rgb(99 102 241 / 0.14);
+  --oc-hero-ink: #04121e;
+  --oc-focus: #38bdf8;
+}
+
+/* High contrast: black and white, yellow focus, solid borders (WCAG AAA for body text). */
+[data-theme='contrast'] {
+  --oc-brand: #ffe500;
+  --oc-bg: #000000;
+  --oc-surface: #000000;
+  --oc-raised: #141414;
+  --oc-line: rgb(255 255 255 / 0.55);
+  --oc-line-strong: #ffffff;
+  --oc-fg: #ffffff;
+  --oc-muted: #e6e6e6;
+  --oc-faint: #d0d0d0;
+  --oc-accent: #ffe500;
+  --oc-accent-fg: #000000;
+  --oc-cut: #ff9aa8;
+  --oc-ok: #6ee7b7;
+  --oc-overlay: rgb(0 0 0 / 0.88);
+  --oc-glow-a: transparent;
+  --oc-glow-b: transparent;
+  --oc-glow-c: transparent;
+  --oc-hero-ink: #000000;
+  --oc-focus: #ffe500;
 }
 
 @layer base {
@@ -111,8 +251,31 @@
     color: #0b0b12;
   }
   :focus-visible {
-    outline: 2px solid var(--color-sun);
+    outline: 2px solid var(--oc-focus);
     outline-offset: 2px;
+  }
+  [data-theme='contrast'] :focus-visible {
+    outline-width: 3px;
+  }
+  /*
+   * Native selects and their option lists. Preflight makes <select> transparent and inherits
+   * its colour, so an option list (drawn by the OS on its own white or dark sheet) could get
+   * light-grey text on white. Give both an explicit theme surface and text colour.
+   */
+  select {
+    background-color: var(--oc-raised);
+    color: var(--oc-fg);
+  }
+  select option,
+  select optgroup {
+    background-color: var(--oc-surface);
+    color: var(--oc-fg);
+  }
+  select option:checked {
+    background-color: var(--oc-raised);
+  }
+  select option:disabled {
+    color: var(--oc-faint);
   }
   input[type='range'] {
     accent-color: var(--color-sun);
@@ -173,6 +336,92 @@
     background: linear-gradient(90deg, var(--oc-raised) 25%, color-mix(in oklab, var(--oc-raised), var(--oc-fg) 7%) 50%, var(--oc-raised) 75%);
     background-size: 200% 100%;
     animation: var(--animate-skeleton);
+  }
+  /* Gradient-ring drop zone (the ring drifts slowly when motion is allowed). */
+  .oc-dropzone {
+    background: linear-gradient(120deg, #facc15, #f97316, #ec4899, #facc15) 0 0 / 200% 100%;
+  }
+  [data-theme='contrast'] .oc-dropzone {
+    background: #ffe500;
+  }
+  /* Section rhythm shared by every landing section. */
+  .oc-section {
+    position: relative;
+    z-index: 10;
+    margin-inline: auto;
+    max-width: 80rem;
+    padding-inline: var(--spacing-gutter);
+    padding-block-end: var(--spacing-section);
+  }
+  .oc-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-family: var(--font-mono);
+    font-size: var(--text-kicker);
+    font-weight: 500;
+    letter-spacing: var(--text-kicker--letter-spacing);
+    text-transform: uppercase;
+    color: var(--oc-muted);
+  }
+  .oc-kicker::before {
+    content: '';
+    inline-size: 1.25rem;
+    block-size: 2px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, #facc15, #f97316, #ec4899);
+  }
+  .oc-card {
+    border: 1px solid var(--oc-line);
+    background: var(--oc-surface);
+    border-radius: var(--radius-card);
+  }
+  /* Soft spotlight that follows the pointer (--mx/--my set by useSpotlight). */
+  .oc-spotlight {
+    position: relative;
+    isolation: isolate;
+  }
+  .oc-spotlight::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity var(--duration-base) ease;
+    background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 0%), var(--oc-glow-a), transparent 60%);
+  }
+  @media (hover: hover) {
+    .oc-spotlight:hover::after {
+      opacity: 1;
+    }
+  }
+  /* Code blocks (CLI / MCP section). */
+  .oc-code {
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    line-height: 1.7;
+    color: #e7e7ea;
+    background: #0b0b12;
+  }
+  .oc-code .c {
+    color: #9a9aa6;
+  }
+  .oc-code .k {
+    color: #facc15;
+  }
+  .oc-code .s {
+    color: #86efac;
+  }
+  /* Caption word that pops in, then holds: used for headline captions on the landing page. */
+  .oc-word {
+    display: inline-block;
+  }
+  /* Hide the grain and glows where they add noise. */
+  [data-theme='contrast'] .oc-grain,
+  [data-theme='contrast'] .oc-glow {
+    display: none;
   }
   /* <details> accordion with an animated chevron. */
   .oc-faq summary {
@@ -266,6 +515,75 @@
   }
   to {
     transform: translateX(-50%);
+  }
+}
+
+/*
+ * Motion. Everything below only runs when the user has not asked for reduced motion, and only
+ * animates opacity and transform, so it never shifts layout (CLS stays 0).
+ */
+@media (prefers-reduced-motion: no-preference) {
+  /* Scroll reveals, CSS only (scroll-driven animations). Browsers without support show content as is. */
+  @supports (animation-timeline: view()) {
+    .oc-reveal {
+      animation: reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 70%;
+    }
+    .oc-reveal-stagger > :not([aria-hidden]) {
+      animation: reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 80%;
+    }
+  }
+  .oc-dropzone {
+    animation: border-drift 8s linear infinite;
+  }
+  .oc-word-pop .oc-word {
+    animation: word-pop 3.6s var(--ease-spring) infinite;
+    animation-delay: calc(var(--i, 0) * 0.28s);
+  }
+  @media (hover: hover) {
+    .oc-tilt {
+      transition: transform var(--duration-slow) var(--ease-out);
+    }
+    .oc-tilt:hover {
+      transform: perspective(900px) rotateX(2deg) rotateY(-3deg) translateY(-2px);
+    }
+  }
+}
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(28px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes border-drift {
+  to {
+    background-position: 200% 0;
+  }
+}
+@keyframes word-pop {
+  0% {
+    opacity: 0.25;
+    transform: translateY(0.12em) scale(0.82);
+  }
+  8% {
+    opacity: 1;
+    transform: translateY(-0.04em) scale(1.12);
+  }
+  14%,
+  86% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0.25;
+    transform: none;
   }
 }
 

@@ -1,14 +1,71 @@
-import { Keyboard, Languages, Monitor, Moon, Search, Sun } from 'lucide-react'
+import { Keyboard, Languages, Search } from 'lucide-react'
+import { THEME_ICON } from '../app/theme-icons'
 import { MOD, setPaletteOpen } from '../app/palette'
-import { cycleTheme, useThemePref, type ThemePref } from '../app/theme'
+import { setThemePref, THEME_PREFS, THEME_SWATCH, useThemePref, type ThemePref } from '../app/theme'
 import { getLocale, LOCALES, setLocale, useT, type Locale, type MessageKey } from '../i18n'
 import { setUi } from '../state/store'
 import { cx } from '../lib/cx'
+import { ChoiceMenu } from './Menu'
 import { IconButton } from './ui'
 
 export const REPO_URL = 'https://github.com/aniruddhaadak80/OpenCaptions'
 
-const THEME_ICON = { dark: Moon, light: Sun, system: Monitor } as const
+
+/** Three-dot swatch of a theme's background, surface and accent. */
+function Swatch({ pref }: { pref: ThemePref }) {
+  if (pref === 'system')
+    return (
+      <span className="relative grid size-7 shrink-0 place-items-center overflow-hidden rounded-lg border border-line" aria-hidden>
+        <span className="absolute inset-0 bg-[linear-gradient(135deg,#fafaf7_50%,#0b0b12_50%)]" />
+      </span>
+    )
+  const [bg, surface, accent] = THEME_SWATCH[pref]
+  return (
+    <span className="grid size-7 shrink-0 place-items-center rounded-lg border border-line" style={{ background: bg }} aria-hidden>
+      <span className="flex -space-x-1">
+        <span className="size-2.5 rounded-full ring-1 ring-black/10" style={{ background: surface }} />
+        <span className="size-2.5 rounded-full ring-1 ring-black/10" style={{ background: accent }} />
+      </span>
+    </span>
+  )
+}
+
+/** Theme picker: system, dark, light and the moods. */
+export function ThemeMenu() {
+  const t = useT()
+  const pref = useThemePref()
+  const Icon = THEME_ICON[pref]
+  const name = (p: ThemePref) => t(`theme.${p}` as MessageKey)
+  return (
+    <ChoiceMenu
+      label={`${t('nav.themeMenu')}: ${name(pref)}`}
+      title={t('nav.themeMenu')}
+      value={pref}
+      testId="theme-toggle"
+      width="w-64"
+      onChange={(v) => setThemePref(v)}
+      options={THEME_PREFS.map((p) => ({ value: p, text: name(p), label: name(p), hint: t(`theme.${p}.d` as MessageKey), icon: <Swatch pref={p} /> }))}
+      trigger={<Icon className="size-4" aria-hidden />}
+    />
+  )
+}
+
+/** UI language picker. Each language is written in its own script and tagged with its lang. */
+export function LanguageMenu() {
+  const t = useT()
+  const loc = getLocale()
+  return (
+    <ChoiceMenu
+      label={t('nav.language')}
+      value={loc}
+      testId="language-menu"
+      width="w-56"
+      onChange={(v) => void setLocale(v as Locale)}
+      options={LOCALES.map((l) => ({ value: l.id, text: l.label, label: l.label, lang: l.tag, dir: l.dir }))}
+      trigger={<Languages className="size-4" aria-hidden />}
+    />
+  )
+}
 
 /** Command palette trigger with its shortcut, sized for headers. */
 export function PaletteButton({ className = 'inline-flex' }: { className?: string }) {
@@ -35,35 +92,11 @@ export function PaletteButton({ className = 'inline-flex' }: { className?: strin
 /** Theme, language, shortcuts and GitHub — shared by landing and editor headers. */
 export function TopControls({ showShortcuts = true, githubClassName }: { showShortcuts?: boolean; githubClassName?: string }) {
   const t = useT()
-  const pref = useThemePref()
-  const ThemeIcon = THEME_ICON[pref]
-  const themeName = (p: ThemePref) => t(`theme.${p}` as MessageKey)
   return (
     <div className="flex items-center gap-0.5">
       <PaletteButton className="me-1 hidden md:inline-flex" />
-      <label className="relative inline-flex size-9 items-center justify-center rounded-full text-muted hover:bg-raised hover:text-fg" title={t('nav.language')}>
-        <Languages className="size-4" />
-        <select
-          aria-label={t('nav.language')}
-          value={getLocale()}
-          onChange={(e) => void setLocale(e.target.value as Locale)}
-          className="absolute inset-0 cursor-pointer opacity-0"
-        >
-          {LOCALES.map((l) => (
-            <option key={l.id} value={l.id} lang={l.tag} dir={l.dir}>
-              {l.label}
-            </option>
-          ))}
-        </select>
-      </label>
-      <IconButton
-        label={`${t('nav.theme')}: ${themeName(pref)}`}
-        onClick={cycleTheme}
-        data-testid="theme-toggle"
-        data-theme-pref={pref}
-      >
-        <ThemeIcon className="size-4 transition-transform duration-300 [button:active_&]:rotate-45" />
-      </IconButton>
+      <LanguageMenu />
+      <ThemeMenu />
       {showShortcuts && (
         <IconButton label={t('nav.shortcuts')} onClick={() => setUi({ dialog: 'shortcuts' })} className="hidden sm:inline-flex" aria-keyshortcuts="?">
           <Keyboard className="size-4" />

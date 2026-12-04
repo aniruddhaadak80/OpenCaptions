@@ -15,8 +15,6 @@ import {
   Keyboard,
   Languages,
   Layers,
-  Monitor,
-  Moon,
   Palette,
   Pause,
   Play,
@@ -28,7 +26,6 @@ import {
   Smartphone,
   Sparkles,
   Star,
-  Sun,
   TextCursorInput,
   Undo2,
   Upload,
@@ -38,7 +35,7 @@ import {
 import { closeProject, openSample, openStored } from '../app/actions'
 import { MOD, score, setPaletteOpen, usePaletteOpen } from '../app/palette'
 import { togglePlay } from '../app/player'
-import { setThemePref } from '../app/theme'
+import { setThemePref, THEME_PREFS } from '../app/theme'
 import { toast } from '../app/toast'
 import { autoPlaceWithToast, setSafeOverlay } from '../app/safe-zone-actions'
 import { LOCALES, setLocale, useT, type MessageKey } from '../i18n'
@@ -46,6 +43,7 @@ import { cx } from '../lib/cx'
 import { listProjects, type ProjectSummary } from '../state/persist'
 import { getProject, redo, setUi, undo, useHasProject, useUi, type UiState } from '../state/store'
 import { REPO_URL } from './TopControls'
+import { THEME_ICON } from '../app/theme-icons'
 import { Kbd } from './ui'
 import { setStyleTab } from './panels/style-tab'
 import { setTranscriptMode } from '../textedit/mode'
@@ -352,9 +350,14 @@ export function CommandPalette() {
         },
       })
     list.push(
-      { id: 'theme-dark', label: t('palette.theme', { name: t('theme.dark') }), group: g.prefs, icon: Moon, run: () => setThemePref('dark') },
-      { id: 'theme-light', label: t('palette.theme', { name: t('theme.light') }), group: g.prefs, icon: Sun, run: () => setThemePref('light') },
-      { id: 'theme-system', label: t('palette.theme', { name: t('theme.system') }), group: g.prefs, icon: Monitor, run: () => setThemePref('system') },
+      ...THEME_PREFS.map((p) => ({
+        id: `theme-${p}`,
+        label: t('palette.theme', { name: t(`theme.${p}` as MessageKey) }),
+        group: g.prefs,
+        icon: THEME_ICON[p],
+        keywords: `theme mode appearance colour color mood ${p}`,
+        run: () => setThemePref(p),
+      })),
       ...LOCALES.map((l) => ({
         id: `lang-${l.id}`,
         label: `${t('nav.language')}: ${l.label}`,

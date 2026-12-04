@@ -806,12 +806,67 @@ export const en = {
   'transcribe.hinglish': 'Hinglish model (Roman letters)',
   'transcribe.hinglish.hint': 'Hindi + English speech written in English letters, e.g. “yaar ye video kamaal hai”. Runs on CPU.',
   'transcribe.model.hinglish': 'Hinglish · Whisper-base fine-tune (Apache-2.0)',
+  // Design v5: themes, landing sections
+  'nav.themeMenu': 'Theme',
+  'theme.midnight': 'Midnight',
+  'theme.sunset': 'Sunset',
+  'theme.ocean': 'Ocean',
+  'theme.contrast': 'High contrast',
+  'theme.system.d': 'Follows your device, dark or light',
+  'theme.dark.d': 'Soft dark, the default',
+  'theme.light.d': 'Bright and clean',
+  'theme.midnight.d': 'True black for OLED screens',
+  'theme.sunset.d': 'Warm paper and terracotta',
+  'theme.ocean.d': 'Deep navy with a cool cyan',
+  'theme.contrast.d': 'Maximum legibility, solid outlines',
+  'styles.filter': 'Filter styles by category',
+  'how.lede': 'No install, no account, no render queue. Your browser does the whole job.',
+  'how.videoLabel': 'Screen recording: dropping a clip, picking a caption style, cutting silences and exporting',
+  'langs.kicker': 'Languages',
+  'langs.title': 'Captions in your language, not just English',
+  'langs.lede': 'Whisper recognises 99 languages, and the app itself speaks 15 languages, English, বাংলা and हिन्दी included, with fonts that render every script correctly.',
+  'langs.uiAndCaptions': 'UI + captions',
+  'langs.more': 'Captions also in',
+  'langs.plus': '+{count} more',
+  'privacy.kicker': 'Privacy',
+  'privacy.title': 'Your video never leaves your device',
+  'privacy.lede': 'There is no server to upload to. Transcription, editing and export all run inside this browser tab.',
+  'privacy.p1': 'Files are read straight from your disk and stored only in your browser, so you can pick up where you left off.',
+  'privacy.p2': 'Whisper runs on your own GPU with WebGPU, or on the CPU with WebAssembly.',
+  'privacy.p3': 'No account, no cookies, no analytics. The code is MIT licensed, so you can check every line.',
+  'privacy.log.title': 'Network activity',
+  'privacy.log.sent': 'of your media sent',
+  'privacy.log.app': 'The app itself',
+  'privacy.log.model': 'Speech model',
+  'privacy.log.video': 'Your video',
+  'privacy.log.transcript': 'Your transcript',
+  'privacy.log.analytics': 'Tracking and analytics',
+  'privacy.log.once': 'downloaded once',
+  'privacy.log.cached': 'cached offline',
+  'privacy.log.never': 'never sent',
+  'privacy.log.none': 'none',
+  'agents.kicker': 'For developers and AI agents',
+  'agents.title': 'The same engine in your terminal and your agent',
+  'agents.lede': 'A CLI and a local MCP server use the same caption styles and renderer as the web app. Claude, Cursor and other MCP clients can transcribe, caption and cut your videos on your machine.',
+  'agents.tools': 'Commands and MCP tools',
+  'agents.cliDocs': 'CLI docs',
+  'agents.mcpDocs': 'MCP setup',
+  'agents.tab.cli': 'CLI',
+  'agents.tab.mcp': 'MCP config',
+  'agents.copy': 'Copy',
+  'agents.copied': 'Copied',
+  'cta.caption': 'Make it pop',
+  'footer.languages': 'Languages',
+  'footer.agents': 'CLI & MCP',
+  'footer.cli': 'CLI docs',
+  'footer.mcp': 'MCP server',
+  'compare.freeTier.proLocked': 'Pro features locked',
 } as const
 
 export type MessageKey = keyof typeof en
 export type Messages = Record<MessageKey, string>
 
-/** Safe-zone strings still awaiting translation in some locales; `t` falls back to English until they land. */
+/** Strings still awaiting translation in some locales; `t` falls back to English until they land. */
 export type PendingKey = Extract<
   MessageKey,
   | `safe.${string}`
@@ -822,5 +877,30 @@ export type PendingKey = Extract<
   | 'palette.safeZones'
   | 'palette.autoPlace'
   | 'palette.roman'
+  // Design v5 strings (landing sections, theme menu): translated in en / bn / hi, English elsewhere for now.
+  | `langs.${string}`
+  | `privacy.${string}`
+  | `agents.${string}`
+  | 'nav.themeMenu'
+  | 'theme.midnight'
+  | 'theme.sunset'
+  | 'theme.ocean'
+  | 'theme.contrast'
+  | 'theme.system.d'
+  | 'theme.dark.d'
+  | 'theme.light.d'
+  | 'theme.midnight.d'
+  | 'theme.sunset.d'
+  | 'theme.ocean.d'
+  | 'theme.contrast.d'
+  | 'styles.filter'
+  | 'how.lede'
+  | 'how.videoLabel'
+  | 'cta.caption'
+  | 'footer.languages'
+  | 'footer.agents'
+  | 'footer.cli'
+  | 'footer.mcp'
+  | 'compare.freeTier.proLocked'
 >
 export type LocaleMessages = Omit<Messages, PendingKey> & Partial<Pick<Messages, PendingKey>>

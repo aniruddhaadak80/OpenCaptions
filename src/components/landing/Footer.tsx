@@ -20,7 +20,9 @@ export function Footer({ home = '' }: { home?: string }) {
       links: [
         { label: t('footer.features'), href: `${home}#features` },
         { label: t('footer.styles'), href: `${home}#styles` },
+        { label: t('footer.languages'), href: `${home}#languages` },
         { label: t('footer.compare'), href: `${home}#compare` },
+        { label: t('footer.agents'), href: `${home}#agents` },
         { label: t('footer.faq'), href: `${home}#faq` },
       ],
     },
@@ -38,6 +40,8 @@ export function Footer({ home = '' }: { home?: string }) {
       links: [
         { label: 'GitHub', href: REPO_URL, external: true },
         { label: t('footer.selfHost'), href: `${REPO_URL}/blob/main/docs/SELF_HOSTING.md`, external: true },
+        { label: t('footer.cli'), href: `${REPO_URL}/blob/main/docs/CLI.md`, external: true },
+        { label: t('footer.mcp'), href: `${REPO_URL}/blob/main/docs/MCP.md`, external: true },
         { label: t('footer.changelog'), href: `${REPO_URL}/blob/main/CHANGELOG.md`, external: true },
         { label: t('footer.issues'), href: `${REPO_URL}/issues`, external: true },
       ],
@@ -46,14 +50,15 @@ export function Footer({ home = '' }: { home?: string }) {
       title: t('footer.legal'),
       links: [
         { label: t('footer.license'), href: `${REPO_URL}/blob/main/LICENSE`, external: true },
-        { label: t('footer.privacy'), href: `${home}#faq` },
+        { label: t('footer.privacy'), href: `${home}#privacy` },
         { label: t('footer.security'), href: `${REPO_URL}/blob/main/SECURITY.md`, external: true },
       ],
     },
   ]
   return (
-    <footer className="relative z-10 border-t border-line bg-surface/40">
-      <div className="mx-auto grid max-w-7xl gap-10 px-5 py-14 md:grid-cols-2 lg:grid-cols-[1.4fr_repeat(4,1fr)]">
+    <footer className="relative z-10 overflow-hidden border-t border-line bg-surface/40">
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-sun/60 to-transparent" />
+      <div className="mx-auto grid max-w-7xl gap-10 px-[var(--spacing-gutter)] py-16 md:grid-cols-2 lg:grid-cols-[1.4fr_repeat(4,1fr)]">
         <div className="max-w-xs">
           <div className="flex items-center gap-2.5">
             <Logo size={28} />
@@ -84,7 +89,7 @@ export function Footer({ home = '' }: { home?: string }) {
         ))}
       </div>
       <div className="border-t border-line">
-        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 px-5 py-5 text-xs text-muted sm:flex-row">
+        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 px-[var(--spacing-gutter)] py-5 text-xs text-muted sm:flex-row">
           <span>
             © 2026 · {t('footer.made')}{' '}
             <a className="text-fg underline decoration-sun underline-offset-4" href="https://github.com/aniruddhaadak80" target="_blank" rel="noreferrer">

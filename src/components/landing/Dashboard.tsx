@@ -21,7 +21,7 @@ import {
   type ProjectSummary,
 } from '../../state/persist'
 import { newId } from '../../state/project'
-import { SectionHeading } from './CompareTable'
+import { SectionHeading } from './Section'
 
 type Sort = 'recent' | 'name'
 
@@ -93,7 +93,7 @@ export function Dashboard({ onError }: { onError: (msg: string) => void }) {
   }
 
   return (
-    <section id="projects" className="relative z-10 mx-auto max-w-7xl scroll-mt-20 px-5 pb-20" aria-labelledby="projects-title" data-testid="dashboard">
+    <section id="projects" className="oc-section scroll-mt-20" aria-labelledby="projects-title" data-testid="dashboard">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <SectionHeading id="projects-title" title={t('dash.title')} />
         {items && items.length > 0 && (
