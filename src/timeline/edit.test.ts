@@ -29,4 +29,11 @@ describe('edit model', () => {
     expect(skipRemoved(1.5, kept)).toBe(2)
     expect(skipRemoved(3.5, kept)).toBeNull()
   })
+  it('treats a zero-length word as an instant, like the export remap', () => {
+    const ws = [
+      { id: 'x', text: 'a', start: 0.6, end: 0.6 },
+      { id: 'y', text: 'b', start: 2.2, end: 2.2 },
+    ]
+    expect(captionWords(ws, [{ start: 2, end: 2.5 }]).map((w) => w.id)).toEqual(['x'])
+  })
 })

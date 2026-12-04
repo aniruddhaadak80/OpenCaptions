@@ -110,3 +110,27 @@ describe('buildCutList', () => {
     expect(r.durationSec).toBeCloseTo(1.7)
   })
 })
+
+describe('zero-length words (regression: "three hours a day" exported as "three hours day")', () => {
+  // Whisper stamps short words with start === end; they must survive the remap like in the preview.
+  const tr: Transcript = { language: 'en', words: words('three@0-0.3 hours@0.3-0.6 a@0.6-0.6 day@0.6-0.9 gone@1.5-1.8 b@1.6-1.6 end@2-2.3'), durationSec: 2.5 }
+
+  it('keeps a zero-length word inside a kept range, in order', () => {
+    const r = remapTranscript(tr, [{ start: 0, end: 1.2 }, { start: 1.9, end: 2.5 }])
+    expect(r.words.map((w) => w.text)).toEqual(['three', 'hours', 'a', 'day', 'end'])
+    const a = r.words[2]
+    expect(a.start).toBeCloseTo(0.6)
+    expect(a.end).toBeCloseTo(0.6)
+  })
+
+  it('drops a zero-length word whose instant is inside a cut', () => {
+    const r = remapTranscript(tr, [{ start: 0, end: 1.2 }, { start: 1.9, end: 2.5 }])
+    expect(r.words.find((w) => w.text === 'b')).toBeUndefined()
+  })
+
+  it('places a zero-length word on a range boundary once', () => {
+    const r = remapTranscript(tr, [{ start: 0, end: 0.6 }, { start: 0.6, end: 2.5 }])
+    expect(r.words.filter((w) => w.text === 'a')).toHaveLength(1)
+  })
+})
+

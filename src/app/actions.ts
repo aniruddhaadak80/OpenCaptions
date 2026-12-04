@@ -2,6 +2,7 @@ import {
   buildCutList,
   decodeToMono16k,
   detectSilences,
+  guardEdgeGaps,
   invertRanges,
   mergeRanges,
   loadEngine,
@@ -133,9 +134,11 @@ export function applyAutoCut(): void {
   const samples = getMedia()?.samples
   // Gaps between words, plus energy-based silences inside long "words" (Whisper often
   // stretches a word over the pause that follows it).
-  const gapSilences = detectSilences(transcript, { minGapSec: s.minGapSec, padSec: s.padSec })
-  const energySilences =
-    samples && samples.length ? quietInsideWords(detectSilences(samples, { minGapSec: s.minGapSec, padSec: s.padSec }), transcript) : []
+  const quiet = samples && samples.length ? detectSilences(samples, { minGapSec: s.minGapSec, padSec: s.padSec }) : null
+  const transcriptGaps = detectSilences(transcript, { minGapSec: s.minGapSec, padSec: s.padSec })
+  // Before the first and after the last word, only cut what is actually quiet (speech Whisper missed stays).
+  const gapSilences = quiet ? guardEdgeGaps(transcriptGaps, quiet, transcript.words) : transcriptGaps
+  const energySilences = quiet ? quietInsideWords(quiet, transcript) : []
   const kept = buildCutList(transcript, {
     removeSilences: s.silences,
     removeFillers: s.fillers,

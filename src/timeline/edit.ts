@@ -36,7 +36,9 @@ export function inRanges(t: number, ranges: readonly TimeRange[]): boolean {
 
 /** True when most (> 60%) of the word's duration falls inside removed ranges. */
 export function isRemoved(w: Word, removed: readonly TimeRange[]): boolean {
-  const dur = Math.max(1e-3, w.end - w.start)
+  // A zero-length word is an instant: removed when that instant is inside a cut (as in remapTranscript).
+  if (w.end - w.start <= 0) return removed.some((r) => w.start > r.start && w.start < r.end)
+  const dur = w.end - w.start
   let overlap = 0
   for (const r of removed) overlap += Math.max(0, Math.min(w.end, r.end) - Math.max(w.start, r.start))
   return overlap / dur > 0.6

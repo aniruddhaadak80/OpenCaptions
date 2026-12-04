@@ -101,6 +101,31 @@ export function detectSilences(input: Float32Array | Transcript, opts: SilenceOp
 }
 
 /**
+ * Transcript gaps before the first word and after the last one are where Whisper most often
+ * misses speech (a dropped last sentence, a music intro). Keep only the parts of those edge gaps
+ * that are quiet in `quiet` (energy silences from the audio), so untranscribed sound is never cut
+ * as "silence". Gaps between words are returned unchanged.
+ */
+export function guardEdgeGaps(gaps: readonly TimeRange[], quiet: readonly TimeRange[], words: readonly Word[]): TimeRange[] {
+  const first = words.length ? Math.min(...words.map((w) => w.start)) : Infinity
+  const last = words.length ? Math.max(...words.map((w) => w.end)) : -Infinity
+  const out: TimeRange[] = []
+  for (const g of gaps) {
+    const edge = g.end <= first + 1e-3 || g.start >= last - 1e-3
+    if (!edge) {
+      out.push(g)
+      continue
+    }
+    for (const q of quiet) {
+      const start = Math.max(g.start, q.start)
+      const end = Math.min(g.end, q.end)
+      if (end - start > 1e-3) out.push({ start: round3(start), end: round3(end) })
+    }
+  }
+  return out
+}
+
+/**
  * Whisper tends to stretch a word's end over the silence that follows it (most visibly the
  * last word of a window). Pull each word's end back to the last voiced frame inside it.
  */

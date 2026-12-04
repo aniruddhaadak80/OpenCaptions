@@ -18,7 +18,7 @@ export type { LoadResult } from './protocol'
 
 export { loadEngine, transcribe, transcribeAudio, disposeEngine, getEngineInfo } from './client'
 export { AudioDecodeError, decodeToMono16k, decodeWav, downmix, resampleLinear, splitIntoWindows } from './audio'
-export { detectSilences, tightenWordEnds, frameRms, SAMPLE_RATE, type SilenceOptions } from './silence'
+export { detectSilences, guardEdgeGaps, tightenWordEnds, frameRms, SAMPLE_RATE, type SilenceOptions } from './silence'
 export { markFillers, isHardFiller, normalizeToken, type MarkFillersOptions } from './fillers'
 export {
   buildCutList,
