@@ -23,12 +23,28 @@ async function openWith(page: Page, srt: string) {
   await page.getByTestId('panel-style').click()
 }
 
+/**
+ * Text outside markup tags (<b>, <c.word>, <00:00:01.000>). A single pass that drops everything
+ * from a '<' to its '>' (an unclosed '<' drops the rest of the line), so nothing tag-like can be
+ * reassembled from the leftovers, unlike a regex replace (CodeQL js/incomplete-multi-character-sanitization).
+ */
+function textOutsideTags(line: string): string {
+  let out = ''
+  let inTag = false
+  for (const ch of line) {
+    if (ch === '<') inTag = true
+    else if (ch === '>' && inTag) inTag = false
+    else if (!inTag) out += ch
+  }
+  return out
+}
+
 /** Caption text of an SRT / VTT file on one line (cue numbers, timings and headers dropped). */
 function cueText(file: string): string {
   return file
     .split(/\r?\n/)
     .filter((l) => l.trim() && !/^\d+$/.test(l.trim()) && !l.includes('-->') && l.trim() !== 'WEBVTT')
-    .map((l) => l.replace(/<[^>]*>/g, '').trim())
+    .map((l) => textOutsideTags(l).trim())
     .join(' ')
 }
 
