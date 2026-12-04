@@ -124,7 +124,8 @@ export interface BrandKit {
   showSafeZone: boolean
 }
 
-export type SafeZoneId = 'none' | 'tiktok' | 'reels' | 'shorts'
+/** Platform UI to keep clear of; `universal` fits TikTok, Reels and Shorts at once. */
+export type SafeZoneId = 'none' | 'tiktok' | 'reels' | 'shorts' | 'universal'
 
 /** Per-word overrides chosen by the user in the transcript editor. */
 export interface WordMeta {

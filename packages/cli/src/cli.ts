@@ -14,6 +14,7 @@ import { ASPECT_IDS, captionVideo } from './render'
 import { listStyles } from './styles'
 import { exportSubtitles, isSubtitleFormat, SUBTITLE_FORMATS } from './subtitles'
 import { getTranscript, type TranscribeFileOptions } from './transcript'
+import { applyScriptToTranscript, readScript } from './script'
 import { VERSION } from './version'
 import type { WhisperRunner } from '../../../src/engine/pipeline'
 
@@ -45,6 +46,7 @@ Common options
   -m, --model <size>          Whisper model: tiny | base | small (default base)
   -l, --language <code>       Spoken language, e.g. en, hi, bn (auto-detected by default)
   -s, --style <id>            Caption style id (default hormozi; see \`opencaptions styles\`)
+      --script <file>         Script you read (.txt): captions take its spelling, Whisper keeps the timing
       --json                  Machine-readable JSON on stdout (progress stays on stderr)
   -q, --quiet                 No progress output
   -h, --help / -v, --version
@@ -66,6 +68,7 @@ Examples
   opencaptions transcribe talk.mp4 -m tiny
   opencaptions caption talk.mp4 -t talk.transcript.json -s beast --aspect 9:16 --cut-all
   opencaptions export talk.transcript.json -f srt -o talk.srt
+  opencaptions export talk.mp4 --script talk-script.txt -f srt
   opencaptions cut talk.mp4 --dry-run --json
 `
 
@@ -75,6 +78,7 @@ const OPTIONS = {
   model: { type: 'string', short: 'm' },
   language: { type: 'string', short: 'l' },
   style: { type: 'string', short: 's' },
+  script: { type: 'string' },
   format: { type: 'string', short: 'f' },
   json: { type: 'boolean' },
   quiet: { type: 'boolean', short: 'q' },
@@ -168,7 +172,13 @@ export async function runCli(argv: readonly string[], io: CliIO = defaultIO): Pr
     if (arg && TRANSCRIPT_EXT.test(arg) && !o.transcript) return { media: undefined, transcript: arg }
     return { media: arg, transcript: o.transcript }
   }
-  const load = (media: string | undefined, transcript: string | undefined): Promise<Transcript> => getTranscript(media, transcript, tOpts())
+  const load = async (media: string | undefined, transcript: string | undefined): Promise<Transcript> => {
+    const t = await getTranscript(media, transcript, tOpts())
+    if (!o.script) return t
+    const { transcript: aligned, stats } = applyScriptToTranscript(t, await readScript(o.script))
+    log(`script: matched ${stats.matched}/${stats.scriptTokens} words, ${stats.substituted} replaced, ${stats.inserted} added, ${stats.adlibs} ad-libs kept, ${stats.skipped} skipped\n`)
+    return aligned
+  }
   const cutFlags = (): CutOptions | null => {
     const all = !!o['cut-all']
     const c = { silences: all || !!o['cut-silences'], fillers: all || !!o['cut-fillers'], badTakes: all || !!o['cut-bad-takes'] }

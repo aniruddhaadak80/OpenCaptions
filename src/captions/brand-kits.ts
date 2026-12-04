@@ -37,7 +37,7 @@ export interface KitFile {
 // ── validation ──────────────────────────────────────────────────────────
 
 const COLOR_RE = /^(#[0-9a-f]{3,8}|(rgb|rgba|hsl|hsla)\([0-9.,%\s/deg-]{1,60}\)|[a-z]{3,20})$/i
-const SAFE_ZONES: SafeZoneId[] = ['none', 'tiktok', 'reels', 'shorts']
+const SAFE_ZONES: SafeZoneId[] = ['none', 'tiktok', 'reels', 'shorts', 'universal']
 
 const str = (v: unknown, max = 80): string | null => (typeof v === 'string' && v.trim() && v.length <= max ? v.trim() : null)
 const color = (v: unknown): string | null => {

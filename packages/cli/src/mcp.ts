@@ -18,6 +18,7 @@ import { ASPECT_IDS, captionVideo } from './render'
 import { listStyles } from './styles'
 import { exportSubtitles, SUBTITLE_FORMATS } from './subtitles'
 import { createNodeRunner, defaultCacheDir, loadTranscript, transcribeFile } from './transcript'
+import { applyScriptToTranscript, readScript } from './script'
 import { VERSION } from './version'
 
 export interface ServerOptions {
@@ -53,10 +54,17 @@ export function createServer(opts: ServerOptions = {}): McpServer {
     .optional()
     .describe('Path to a transcript from `transcribe` (OpenCaptions .json, or .srt/.vtt). Skips re-running Whisper')
 
-  async function transcriptFor(input: string | undefined, transcript: string | undefined, m?: ModelSize, lang?: string): Promise<Transcript> {
-    if (transcript) return loadTranscript(abs(transcript), input ? (await probe(abs(input))).duration : 0)
-    if (!input) throw new Error('Give `input` (a media file) or `transcript` (a transcript file)')
-    return transcribeFile(abs(input), { runner: await runnerFor(m ?? 'base'), language: lang })
+  const scriptArg = z
+    .string()
+    .optional()
+    .describe('Path to the script that was read (.txt). Captions take its exact spelling and punctuation; Whisper keeps the word timing; ad-libs stay as spoken')
+
+  async function transcriptFor(input: string | undefined, transcript: string | undefined, m?: ModelSize, lang?: string, script?: string): Promise<Transcript> {
+    let t: Transcript
+    if (transcript) t = await loadTranscript(abs(transcript), input ? (await probe(abs(input))).duration : 0)
+    else if (!input) throw new Error('Give `input` (a media file) or `transcript` (a transcript file)')
+    else t = await transcribeFile(abs(input), { runner: await runnerFor(m ?? 'base'), language: lang })
+    return script ? applyScriptToTranscript(t, await readScript(abs(script))).transcript : t
   }
 
   const server = new McpServer({ name: 'opencaptions', version: VERSION })
@@ -72,11 +80,12 @@ export function createServer(opts: ServerOptions = {}): McpServer {
         model,
         language,
         output: z.string().optional().describe('Where to save the transcript JSON'),
+        script: scriptArg,
       },
     },
-    async ({ input, model: m, language: lang, output }) => {
+    async ({ input, model: m, language: lang, output, script }) => {
       try {
-        const t = await transcriptFor(input, undefined, m, lang)
+        const t = await transcriptFor(input, undefined, m, lang, script)
         const out = abs(output ?? siblingPath(input, '.transcript.json'))
         await writeFile(out, toJSON(t))
         const text = t.words.map((w) => w.text.trim()).join(' ')
@@ -120,6 +129,7 @@ export function createServer(opts: ServerOptions = {}): McpServer {
         input: z.string().describe('Path to the source video'),
         output: z.string().optional().describe('Output MP4 path (default <input>.captioned.mp4)'),
         transcript: transcriptArg,
+        script: scriptArg,
         style: z.string().optional().describe('Style id from list_styles (default hormozi)'),
         aspect: z.enum(ASPECT_IDS as unknown as [string, ...string[]]).optional().describe('Output aspect ratio (default original)'),
         fit: z.enum(['fill', 'blur']).optional().describe('fill = crop to cover, blur = fit over a blurred copy'),
@@ -132,7 +142,7 @@ export function createServer(opts: ServerOptions = {}): McpServer {
     },
     async (a) => {
       try {
-        const t = await transcriptFor(a.input, a.transcript, a.model, a.language)
+        const t = await transcriptFor(a.input, a.transcript, a.model, a.language, a.script)
         const anyCut = a.cut_silences || a.cut_fillers || a.cut_bad_takes
         const res = await captionVideo({
           input: abs(a.input),
@@ -199,6 +209,7 @@ export function createServer(opts: ServerOptions = {}): McpServer {
       inputSchema: {
         format: z.enum(SUBTITLE_FORMATS as unknown as [string, ...string[]]).describe('srt | vtt | ass | json'),
         transcript: transcriptArg,
+        script: scriptArg,
         input: z.string().optional().describe('Media file to transcribe when no transcript is given'),
         output: z.string().optional().describe('Where to write the subtitle file'),
         style: z.string().optional().describe('Style id for line breaks and ASS colours (default hormozi)'),
@@ -211,7 +222,7 @@ export function createServer(opts: ServerOptions = {}): McpServer {
     },
     async (a) => {
       try {
-        let t = await transcriptFor(a.input, a.transcript, a.model, a.language)
+        let t = await transcriptFor(a.input, a.transcript, a.model, a.language, a.script)
         if (a.cut_silences || a.cut_fillers || a.cut_bad_takes) {
           const plan = planCuts(t, { silences: !!a.cut_silences, fillers: !!a.cut_fillers, badTakes: !!a.cut_bad_takes })
           t = editedTranscript(t, plan)

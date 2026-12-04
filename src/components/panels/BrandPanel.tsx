@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { Check, Download, FileUp, RotateCcw, Save, Trash2, Type, Upload } from 'lucide-react'
+import { Check, Download, FileUp, RotateCcw, Save, ScanFace, Trash2, Type, Upload } from 'lucide-react'
 import { FONT_CHOICES, getPreset } from '../../captions/presets'
 import { DEFAULT_BRAND, type BrandKit, type SafeZoneId } from '../../captions/types'
 import { resolveOverlays } from '../../captions/overlays'
@@ -14,6 +14,7 @@ import {
 } from '../../captions/custom-fonts'
 import { deleteKit, kitFile, kitFileName, listKits, parseKitFile, saveKit, subscribeKits, type KitFile, type NamedKit } from '../../captions/brand-kits'
 import { saveBrandKit } from '../../state/brand'
+import { autoPlaceWithToast } from '../../app/safe-zone-actions'
 import { useT, type MessageKey } from '../../i18n'
 import { getProject, updateProject, useProject } from '../../state/store'
 import { Button, ColorField, SectionLabel, Segmented, Slider, Toggle } from '../ui'
@@ -225,10 +226,15 @@ export function BrandPanel() {
             { value: 'tiktok', label: 'TikTok' },
             { value: 'reels', label: 'Reels' },
             { value: 'shorts', label: 'Shorts' },
+            { value: 'universal', label: t('safe.universal'), title: t('safe.universal.d') },
             { value: 'none', label: t('common.none') },
           ]}
         />
         <Toggle label={t('brand.safeShow')} checked={brand.showSafeZone} onChange={(v) => set({ showSafeZone: v })} />
+        <Button size="sm" onClick={() => autoPlaceWithToast(t)} data-testid="brand-autoplace" title={t('safe.autoPlace.d')}>
+          <ScanFace className="size-4" /> {t('safe.autoPlace')}
+        </Button>
+        <p className="text-xs text-muted">{t('safe.note')}</p>
       </section>
       <div className="flex gap-2">
         <Button

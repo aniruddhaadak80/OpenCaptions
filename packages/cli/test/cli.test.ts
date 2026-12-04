@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { existsSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { runCli, type CliIO } from '../src/cli'
@@ -89,6 +89,23 @@ describe('opencaptions CLI: transcripts and subtitles', () => {
     // One-word-per-line style → more cues than the 3-word default.
     const one = (await cli(['export', FIXTURE_TRANSCRIPT, '-f', 'srt', '-s', 'hormozi'])).out.split('-->').length
     expect(one).toBeGreaterThan(2)
+  })
+
+  it('--script corrects spelling and punctuation from a script file, keeping ad-libs and timing', async () => {
+    const script = join(dir, 'script.txt')
+    writeFileSync(script, 'So, today I want to show you THIS!\n')
+    const r = await cli(['export', FIXTURE_TRANSCRIPT, '--script', script, '-f', 'json'])
+    expect(r.code, r.err).toBe(0)
+    const plain = JSON.parse((await cli(['export', FIXTURE_TRANSCRIPT, '-f', 'json'])).out)
+    const aligned = JSON.parse(r.out)
+    const words = (j: { transcript: { words: { text: string; start: number }[] } }) => j.transcript.words
+    const text = words(aligned).map((w) => w.text).join(' ')
+    expect(text).toContain('So, today')
+    expect(text).toContain('um I want to show you THIS!')
+    expect(words(aligned)).toHaveLength(words(plain).length)
+    expect(words(aligned).map((w) => w.start)).toEqual(words(plain).map((w) => w.start))
+    expect(r.err).toMatch(/script: matched 8\/8 words, 0 replaced, 0 added, 6 ad-libs kept/)
+    expect((await cli(['export', FIXTURE_TRANSCRIPT, '--script', join(dir, 'missing.txt')])).code).toBe(1)
   })
 
   it('exports the edited timeline with --cut-all (bad take and filler gone, times rebased)', async () => {

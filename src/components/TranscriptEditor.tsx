@@ -182,8 +182,9 @@ const WordChip = memo(function WordChip({
         setDraft(word.text)
         setUi({ selectedWordId: word.id, editingWordId: word.id })
       }}
-      title={`${formatTime(word.start, true)} – ${formatTime(word.end, true)}${word.isFiller ? ` · ${t('editor.filler')}` : ''}${censored ? ` · ${t('censor.censored')}` : ''}`}
+      title={`${formatTime(word.start, true)} – ${formatTime(word.end, true)}${word.isFiller ? ` · ${t('editor.filler')}` : ''}${censored ? ` · ${t('censor.censored')}` : ''}${word.script === 'low' ? ` · ${t('script.markLow')}` : word.script === 'adlib' ? ` · ${t('script.markAdlib')}` : ''}`}
       data-censored={censored ? 'true' : undefined}
+      data-script={word.script}
       aria-pressed={selected}
       className={cx(
         'relative rounded-md px-[3px] transition-colors',
@@ -194,12 +195,15 @@ const WordChip = memo(function WordChip({
         removed && !word.cut && 'text-muted line-through decoration-cut/60',
         word.isFiller && !word.cut && !removed && 'underline decoration-dotted decoration-ember underline-offset-4',
         emphasis && !active && !word.cut && 'font-semibold text-emerald-700 dark:text-emerald-400',
+        word.script === 'low' && !word.cut && 'underline decoration-wavy decoration-amber-500 underline-offset-4',
+        word.script === 'adlib' && 'italic',
       )}
     >
       {emoji && <span className="mr-0.5 text-[12px]">{emoji}</span>}
       {color && <span aria-hidden className="mr-0.5 inline-block size-2 rounded-full align-middle ring-1 ring-line" style={{ background: color }} />}
       {censored && <ShieldAlert aria-label={t('censor.censored')} className="mr-0.5 inline size-3 align-[-1px] text-cut" />}
       {word.text}
+      {word.script && <span className="sr-only"> ({t(word.script === 'low' ? 'script.markLow' : 'script.markAdlib')})</span>}
     </button>
   )
 })

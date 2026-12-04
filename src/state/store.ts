@@ -114,7 +114,7 @@ export interface UiState {
   panel: 'style' | 'brand' | 'format' | 'cuts' | 'audio' | 'broll' | 'ai'
   /** Selected B-roll clip (timeline lane, panel and preview handles). */
   brollId: string | null
-  dialog: null | 'transcribe' | 'export' | 'shortcuts'
+  dialog: null | 'transcribe' | 'export' | 'shortcuts' | 'script'
 }
 
 export const uiStore = createStore<UiState>({

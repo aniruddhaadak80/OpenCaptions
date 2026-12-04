@@ -8,6 +8,8 @@ export interface EditorWord extends Word {
   brk?: 'split' | 'join'
   /** Speaker label, when the transcript came with segments/diarization. */
   speaker?: string
+  /** Script alignment: `low` = check this word (text or timing guessed), `adlib` = spoken but not in the script. */
+  script?: 'low' | 'adlib'
 }
 
 /** Every removed range: automatic cuts plus words the user cut. */

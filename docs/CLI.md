@@ -46,6 +46,7 @@ Once it is published, `npx opencaptions <command>` will work with no clone.
 | --- | --- |
 | `-o, --output <path>` | Output file. Defaults sit next to the input: `talk.transcript.json`, `talk.captioned.mp4`, `talk.cut.mp4` |
 | `-t, --transcript <path>` | Reuse a transcript (`.json` from `transcribe`, or `.srt`/`.vtt`) instead of running Whisper again |
+| `--script <file>` | The script you read (`.txt`, up to 4 MB). Captions take its exact spelling and punctuation; Whisper keeps the word timing; ad-libs stay as spoken and script lines you skipped are left out. Works for English, Bengali, Hindi and romanised scripts |
 | `-m, --model tiny\|base\|small` | Whisper size (default `base`) |
 | `-l, --language <code>` | Spoken language (`en`, `hi`, `bn`, …). Auto-detected by default |
 | `-s, --style <id>` | Caption style (default `hormozi`) |
@@ -81,6 +82,7 @@ opencaptions cut talk.mp4 -t talk.transcript.json --dry-run
 
 # Subtitles for YouTube, laid out like the "clean" style
 opencaptions export talk.transcript.json -f vtt -s clean -o talk.vtt
+opencaptions export talk.mp4 --script talk-script.txt -f srt -o talk.srt
 
 # Machine-readable style list for scripts
 opencaptions styles --json | jq -r '.styles[].id'

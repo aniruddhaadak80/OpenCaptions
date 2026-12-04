@@ -53,6 +53,8 @@ export interface Project {
   broll?: Broll
   /** Auto profanity censor (Cuts panel), with per-word overrides. */
   censor?: CensorSettings
+  /** Last script pasted for script-guided captions (kept to re-align after a re-transcribe). */
+  script?: { text: string; lineBreaks?: boolean }
 }
 
 export const DEFAULT_CUTS: CutSettings = { silences: true, fillers: true, minGapSec: 0.5, padSec: 0.1 }
