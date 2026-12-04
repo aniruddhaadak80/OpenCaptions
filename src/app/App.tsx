@@ -1,18 +1,47 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
-import '../captions/fonts'
-import '@fontsource-variable/geist-mono'
-import { CommandPalette } from '../components/CommandPalette'
-import { Editor } from '../components/Editor'
+import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { Landing } from '../components/Landing'
-import { PwaToast } from '../components/PwaToast'
-import { Toaster } from '../components/Toaster'
 import { startAutosave } from '../state/persist'
 import { useHasProject } from '../state/store'
+
+// The editor (and the caption fonts, engine and panels it pulls in) loads only once a video is
+// open, so the landing and guide pages download just what they show. The chunk is fetched on the
+// visitor's first interaction (a tap, key or file drag), so opening a video stays instant without
+// costing anything to visitors who only read the page.
+const loadEditor = () => import('../components/Editor')
+const Editor = lazy(() => loadEditor().then((m) => ({ default: m.Editor })))
+// App chrome that is not part of the prerendered page: mounted after hydration.
+const Chrome = lazy(() => import('./Chrome'))
+
+// `mounted`: false while hydrating (server snapshot), true on the client afterwards.
+const noopSubscribe = () => () => undefined
+const clientSnapshot = () => true
+const serverSnapshot = () => false
+
+/** Warm the editor chunk without blocking the first paint or input. */
+function prefetchEditor(): void {
+  void loadEditor().catch(() => undefined)
+}
 
 /** `page` replaces the landing on the guide pages; opening a video shows the editor either way. */
 export function App({ page }: { page?: ReactNode } = {}) {
   const hasProject = useHasProject()
-  useEffect(() => startAutosave(), [])
+  // false while hydrating, so the first render matches the prerendered HTML exactly.
+  const mounted = useSyncExternalStore(noopSubscribe, clientSnapshot, serverSnapshot)
+  useEffect(() => {
+    // Marks the page as interactive (tests wait for it instead of guessing).
+    document.documentElement.dataset.ocReady = '1'
+    const stop = startAutosave()
+    const events = ['pointerdown', 'keydown', 'dragenter', 'touchstart'] as const
+    const warm = () => {
+      events.forEach((e) => window.removeEventListener(e, warm, true))
+      prefetchEditor()
+    }
+    events.forEach((e) => window.addEventListener(e, warm, { capture: true, passive: true }))
+    return () => {
+      stop()
+      events.forEach((e) => window.removeEventListener(e, warm, true))
+    }
+  }, [])
   // Each view starts at the top (opening a project from far down the landing page).
   const first = useRef(true)
   const [switched, setSwitched] = useState(false)
@@ -28,11 +57,23 @@ export function App({ page }: { page?: ReactNode } = {}) {
     <>
       {/* Cross-fade between landing and editor, but never delay the first paint. */}
       <div key={hasProject ? 'editor' : 'landing'} className={switched ? 'animate-fade' : undefined}>
-        {hasProject ? <Editor /> : (page ?? <Landing />)}
+        {hasProject ? (
+          <Suspense fallback={<EditorLoading />}>
+            <Editor />
+          </Suspense>
+        ) : (
+          (page ?? <Landing />)
+        )}
       </div>
-      <CommandPalette />
-      <Toaster />
-      <PwaToast />
+      {mounted && (
+        <Suspense fallback={null}>
+          <Chrome />
+        </Suspense>
+      )}
     </>
   )
+}
+
+function EditorLoading() {
+  return <div className="min-h-dvh bg-bg" role="status" aria-busy="true" data-testid="editor-loading" />
 }

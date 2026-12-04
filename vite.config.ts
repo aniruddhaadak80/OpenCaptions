@@ -69,10 +69,35 @@ function contentSecurityPolicy(): Plugin {
   }
 }
 
+/**
+ * Preload the two Latin interface fonts the first screen is set in (body text and headline), so
+ * they are ready by first paint and swapping them in does not shift the layout. Build only: the
+ * hashed file names come from the bundle.
+ */
+function preloadUiFonts(): Plugin {
+  const WANT = [/^assets\/geist-latin-wght-normal-[\w-]+\.woff2$/, /^assets\/bricolage-grotesque-latin-wght-normal-[\w-]+\.woff2$/]
+  return {
+    name: 'opencaptions-preload-fonts',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html, ctx) {
+        const files = Object.keys(ctx.bundle ?? {})
+        const links = WANT.map((re) => files.find((f) => re.test(f)))
+          .filter((f): f is string => !!f)
+          .map((f) => `<link rel="preload" href="${base}${f}" as="font" type="font/woff2" crossorigin />`)
+        if (links.length !== WANT.length) throw new Error('preload-fonts: interface fonts not found in the bundle')
+        return html.replace('<meta name="color-scheme"', `${links.join('\n    ')}\n    <meta name="color-scheme"`)
+      },
+    },
+  }
+}
+
 export default defineConfig({
   base,
   plugins: [
     contentSecurityPolicy(),
+    preloadUiFonts(),
     react(),
     tailwindcss(),
     VitePWA({

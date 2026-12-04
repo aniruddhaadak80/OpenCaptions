@@ -1,3 +1,4 @@
+import '../captions/fonts'
 import { useEffect, useRef, useState } from 'react'
 import {
   ArrowLeft,

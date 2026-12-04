@@ -1,6 +1,9 @@
 import { frameRms, SAMPLE_RATE } from './silence'
 import type { TimeRange } from './types'
 
+/** Same threshold as ../lib/audio-stream (kept here so the decoder module loads only when needed). */
+const STREAM_DECODE_BYTES = 96 * 1024 * 1024
+
 /** Thrown when the browser cannot decode the media's audio track (e.g. some MOV/MKV codecs). */
 export class AudioDecodeError extends Error {
   constructor(message: string, readonly cause?: unknown) {
@@ -81,6 +84,12 @@ export function decodeWav(buf: ArrayBuffer): { sampleRate: number; channels: Flo
  * Runs on the main thread (AudioContext is not available in workers).
  */
 export async function decodeToMono16k(media: Blob, onProgress?: (p: number) => void): Promise<Float32Array> {
+  // Large files (long videos) stream their audio packets instead of loading the whole file.
+  if (media.size > STREAM_DECODE_BYTES) {
+    const { decodeAudioStream } = await import('../lib/audio-stream')
+    const streamed = await decodeAudioStream(media, { sampleRate: SAMPLE_RATE, channels: 1, onProgress }).catch(() => null)
+    if (streamed) return streamed.channels[0]
+  }
   const buf = await media.arrayBuffer()
   onProgress?.(0.3)
   const wav = decodeWav(buf)

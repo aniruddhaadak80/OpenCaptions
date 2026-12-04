@@ -11,7 +11,9 @@ import {
   type ModelSize,
   type TimeRange,
   type Transcript,
+  SAMPLE_RATE,
 } from '../engine'
+import { checkpointKey, idbCheckpointStore, mediaFingerprint } from '../engine/resume'
 import { importTranscript } from '../captions/parse'
 import { computePeaks, probeVideo } from '../lib/media'
 import { getMedia, patchMedia, setMedia } from '../state/media'
@@ -93,9 +95,21 @@ export async function runTranscription(
     patchMedia({ samples, peaks: computePeaks(samples, 3000) })
   }
   if (!samples.length) throw new Error('This video has no audio track to transcribe')
-  const t = await transcribeAudio(samples, { language: opts.language || undefined, onProgress, signal })
+  // Long videos save their progress after every chunk: a cancelled or crashed run resumes.
+  const resume = await resumeFor(media.blob, opts, samples.length / SAMPLE_RATE)
+  const t = await transcribeAudio(samples, { language: opts.language || undefined, onProgress, signal, resume })
   onProgress({ stage: 'done', progress: 1 })
   applyTranscript(t, { autoCut: opts.autoCut })
+}
+
+async function resumeFor(blob: Blob, opts: { model: ModelSize; language?: string }, durationSec: number) {
+  if (typeof indexedDB === 'undefined') return undefined
+  try {
+    const [store, media] = await Promise.all([idbCheckpointStore(), mediaFingerprint(blob)])
+    return { store, key: checkpointKey({ media, model: opts.model, language: opts.language, durationSec }) }
+  } catch {
+    return undefined
+  }
 }
 
 /** Load an .srt / .vtt / .json caption file onto the current video. */

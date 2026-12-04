@@ -30,6 +30,11 @@ export function Landing() {
   const inputRef = useRef<HTMLInputElement>(null)
   const handleRef = useRef<(f: File) => void>(() => undefined)
 
+  // Caption fonts for the style samples: after first paint, never render-blocking.
+  useEffect(() => {
+    void import('../captions/fonts')
+  }, [])
+
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8)
     onScroll()
