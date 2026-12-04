@@ -3,8 +3,11 @@ name: CodeQL
 on:
   push:
     branches: [main]
+  # Every pull request (whatever its base) and every push to main is analysed, so Scorecard's
+  # SAST check sees CodeQL on all commits.
   pull_request:
-    branches: [main]
+  merge_group:
+  workflow_dispatch:
   schedule:
     - cron: '23 4 * * 1'
 

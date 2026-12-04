@@ -514,7 +514,7 @@ OpenCaptions is private by architecture, not by policy: there is no server that 
 | 📊 **Tracking** | None. No analytics, no cookies, no fingerprinting, no third-party scripts. |
 | 👤 **Accounts** | None. Nothing to sign up for, nothing to leak. |
 | 🗑️ **Deleting** | Delete a project from the dashboard, or clear site data in your browser, and it's gone. |
-| 🛡️ **Supply chain** | ONNX Runtime, ffmpeg.wasm, MediaPipe and fonts are self-hosted with the app. CodeQL and Dependabot run on every change. |
+| 🛡️ **Supply chain** | ONNX Runtime, ffmpeg.wasm, MediaPipe and fonts are self-hosted with the app. CodeQL and Dependabot run on every change, and every file parser (SRT/VTT/JSON import, brand kits, subtitle export) is fuzzed with fast-check in CI. |
 
 That makes OpenCaptions a safe choice for client work under NDA, classroom recordings, journalism, and anyone who would rather not hand their face and voice to a cloud service.
 
