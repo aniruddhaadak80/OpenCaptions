@@ -383,7 +383,7 @@ export const ABOUT: Record<SeoLocale, ProsePage> = {
         id: 'why',
         title: 'Why it exists',
         paras: [
-          'The popular caption tools charge roughly $12 to $30 a month, meter you in credits or minutes, and want your footage on their servers. For creators paying in rupees, or students, teachers and small newsrooms, that adds up fast, and uploading client or classroom footage is not always an option.',
+          'The popular caption tools charge roughly $12 to $45 a month (as of Dec 2026), meter you in credits or minutes, and want your footage on their servers. For creators paying in rupees, or students, teachers and small newsrooms, that adds up fast, and uploading client or classroom footage is not always an option.',
           'Modern browsers can now run Whisper speech recognition on the graphics card (WebGPU), decode and encode video (WebCodecs) and run small AI models locally. OpenCaptions puts those pieces together so the whole job happens on your own device.',
         ],
       },
@@ -421,7 +421,7 @@ export const ABOUT: Record<SeoLocale, ProsePage> = {
         id: 'why',
         title: 'কেন এটা বানানো',
         paras: [
-          'জনপ্রিয় ক্যাপশন টুলগুলো মাসে মোটামুটি $12 থেকে $30 নেয়, ক্রেডিট বা মিনিট গুনে দেয়, আর আপনার ফুটেজ তাদের সার্ভারে চায়। যাঁরা টাকায় আয় করেন, বা ছাত্রছাত্রী, শিক্ষক আর ছোট নিউজরুমের জন্য এই খরচ দ্রুত বাড়ে, আর ক্লায়েন্ট বা ক্লাসরুমের ফুটেজ আপলোড করা সবসময় সম্ভবও নয়।',
+          'জনপ্রিয় ক্যাপশন টুলগুলো মাসে মোটামুটি $12 থেকে $45 নেয় (ডিসেম্বর ২০২৬ অনুযায়ী), ক্রেডিট বা মিনিট গুনে দেয়, আর আপনার ফুটেজ তাদের সার্ভারে চায়। যাঁরা টাকায় আয় করেন, বা ছাত্রছাত্রী, শিক্ষক আর ছোট নিউজরুমের জন্য এই খরচ দ্রুত বাড়ে, আর ক্লায়েন্ট বা ক্লাসরুমের ফুটেজ আপলোড করা সবসময় সম্ভবও নয়।',
           'আধুনিক ব্রাউজার এখন গ্রাফিক্স কার্ডে Whisper স্পিচ রিকগনিশন চালাতে পারে (WebGPU), ভিডিও ডিকোড ও এনকোড করতে পারে (WebCodecs), আর ছোট AI মডেল লোকালি চালাতে পারে। OpenCaptions এই টুকরোগুলো জুড়ে দেয়, যাতে পুরো কাজটা আপনার নিজের ডিভাইসেই হয়।',
         ],
       },
@@ -459,7 +459,7 @@ export const ABOUT: Record<SeoLocale, ProsePage> = {
         id: 'why',
         title: 'यह क्यों बना',
         paras: [
-          'लोकप्रिय कैप्शन टूल महीने के लगभग $12 से $30 लेते हैं, क्रेडिट या मिनट गिनकर देते हैं, और आपकी फ़ुटेज अपने सर्वर पर चाहते हैं। रुपयों में कमाने वाले क्रिएटर, छात्र, शिक्षक और छोटे न्यूज़रूम के लिए यह ख़र्च जल्दी बढ़ता है, और क्लाइंट या क्लासरूम की फ़ुटेज अपलोड करना हमेशा मुमकिन भी नहीं।',
+          'लोकप्रिय कैप्शन टूल महीने के लगभग $12 से $45 लेते हैं (दिसंबर 2026 के अनुसार), क्रेडिट या मिनट गिनकर देते हैं, और आपकी फ़ुटेज अपने सर्वर पर चाहते हैं। रुपयों में कमाने वाले क्रिएटर, छात्र, शिक्षक और छोटे न्यूज़रूम के लिए यह ख़र्च जल्दी बढ़ता है, और क्लाइंट या क्लासरूम की फ़ुटेज अपलोड करना हमेशा मुमकिन भी नहीं।',
           'आधुनिक ब्राउज़र अब ग्राफ़िक्स कार्ड पर Whisper स्पीच रिकग्निशन चला सकते हैं (WebGPU), वीडियो डिकोड और एनकोड कर सकते हैं (WebCodecs) और छोटे AI मॉडल लोकल चला सकते हैं। OpenCaptions इन्हें जोड़ता है ताकि पूरा काम आपके अपने डिवाइस पर हो।',
         ],
       },
