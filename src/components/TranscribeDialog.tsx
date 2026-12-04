@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Cpu, WandSparkles } from 'lucide-react'
 import { MODEL_SIZE_MB, supportedLanguages, type EngineProgress, type ModelSize } from '../engine'
 import { runTranscription } from '../app/actions'
@@ -6,8 +6,7 @@ import { friendlyErrorKey } from '../app/errors'
 import { useT, type MessageKey } from '../i18n'
 import { setUi, useUi } from '../state/store'
 import { Button, Dialog, SectionLabel, Segmented, Toggle } from './ui'
-
-const hasWebGpu = typeof navigator !== 'undefined' && 'gpu' in navigator
+import { detectWebGpu } from '../lib/webgpu'
 
 export function TranscribeDialog() {
   const t = useT()
@@ -19,6 +18,16 @@ export function TranscribeDialog() {
   const [error, setError] = useState<string | null>(null)
   const abort = useRef<AbortController | null>(null)
   const busy = progress !== null && progress.stage !== 'done'
+  // `navigator.gpu` can exist without a usable adapter; then the worker runs on WASM, so size and label must say so.
+  const [hasWebGpu, setHasWebGpu] = useState(false)
+  useEffect(() => {
+    if (!open) return
+    let alive = true
+    void detectWebGpu().then((ok) => alive && setHasWebGpu(ok))
+    return () => {
+      alive = false
+    }
+  }, [open])
 
   const close = () => {
     abort.current?.abort()

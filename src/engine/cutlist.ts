@@ -98,13 +98,23 @@ export function editedToSourceTime(t: number, kept: readonly TimeRange[]): numbe
 
 /**
  * Rebase a transcript onto the edited timeline: words fully inside a cut are dropped,
- * words that straddle a cut are clipped to the kept part.
+ * words that straddle a cut are clipped to the kept part. Zero-length words (Whisper
+ * often stamps short words like "a" with start === end) are kept when their instant
+ * falls inside a kept range, the same rule the preview uses.
  */
 export function remapTranscript(transcript: Transcript, kept: readonly TimeRange[]): Transcript {
   const words: Word[] = []
+  const placed = new Set<Word>()
   let offset = 0
   for (const r of kept) {
     for (const w of transcript.words) {
+      if (w.end - w.start <= 0) {
+        if (placed.has(w) || w.start < r.start || w.start > r.end) continue
+        placed.add(w)
+        const at = round3(offset + w.start - r.start)
+        words.push({ ...w, start: at, end: at })
+        continue
+      }
       const s = Math.max(w.start, r.start)
       const e = Math.min(w.end, r.end)
       // Keep a word in the range that holds most of it, so straddling words appear once.
@@ -113,5 +123,7 @@ export function remapTranscript(transcript: Transcript, kept: readonly TimeRange
     }
     offset += r.end - r.start
   }
+  // Ranges are walked in order, but a zero-length word can sit on a range boundary: keep source order.
+  words.sort((a, b) => a.start - b.start || a.end - b.end)
   return { ...transcript, words, durationSec: round3(offset) }
 }
