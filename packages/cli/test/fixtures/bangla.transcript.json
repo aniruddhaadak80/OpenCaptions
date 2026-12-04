@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "generator": "OpenCaptions",
+  "transcript": {
+    "language": "bn",
+    "durationSec": 4,
+    "words": [
+      {
+        "id": "w0",
+        "text": "আজকে",
+        "start": 0.2,
+        "end": 0.7
+      },
+      {
+        "id": "w1",
+        "text": "আমরা",
+        "start": 0.8,
+        "end": 1.3
+      },
+      {
+        "id": "w2",
+        "text": "কলকাতা",
+        "start": 1.4,
+        "end": 1.9
+      },
+      {
+        "id": "w3",
+        "text": "যাচ্ছি,",
+        "start": 2.0,
+        "end": 2.5
+      },
+      {
+        "id": "w4",
+        "text": "কেমন",
+        "start": 2.6,
+        "end": 3.1
+      },
+      {
+        "id": "w5",
+        "text": "আছো?",
+        "start": 3.2,
+        "end": 3.7
+      }
+    ]
+  }
+}

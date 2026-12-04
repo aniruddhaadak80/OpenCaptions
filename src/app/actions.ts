@@ -4,6 +4,7 @@ import {
   detectSilences,
   guardEdgeGaps,
   invertRanges,
+  isHinglishModel,
   mergeRanges,
   loadEngine,
   markFillers,
@@ -22,6 +23,7 @@ import { loadSavedBrand } from '../state/brand'
 import { createProject, type Project } from '../state/project'
 import { getProject, loadProject, setUi, updateProject } from '../state/store'
 import type { EditorWord } from '../timeline/edit'
+import { scriptSettingsOf, type ScriptMode } from '../translit'
 
 /** Open a dropped / picked video as a new project. */
 export async function openFile(file: File | Blob, name = (file as File).name ?? 'video.mp4'): Promise<Project> {
@@ -73,9 +75,16 @@ async function analyseAudio(blob: Blob): Promise<void> {
   }
 }
 
-function applyTranscript(t: Transcript, opts: { autoCut?: boolean } = {}): void {
+function applyTranscript(t: Transcript, opts: { autoCut?: boolean; script?: ScriptMode } = {}): void {
   const words: EditorWord[] = markFillers(t.words, t.language).map((w) => ({ ...w }))
-  updateProject((p) => ({ ...p, words, meta: {}, language: t.language, autoCuts: [] }))
+  updateProject((p) => ({
+    ...p,
+    words,
+    meta: {},
+    language: t.language,
+    autoCuts: [],
+    ...(opts.script ? { captionScript: { ...scriptSettingsOf(p), mode: opts.script } } : {}),
+  }))
   if (opts.autoCut) applyAutoCut()
 }
 
@@ -94,9 +103,11 @@ export async function runTranscription(
     patchMedia({ samples, peaks: computePeaks(samples, 3000) })
   }
   if (!samples.length) throw new Error('This video has no audio track to transcribe')
-  const t = await transcribeAudio(samples, { language: opts.language || undefined, onProgress, signal })
+  // The Hinglish model always writes Roman Hindi: transcribe as Hindi and switch captions to Roman.
+  const hinglish = isHinglishModel(opts.model)
+  const t = await transcribeAudio(samples, { language: hinglish ? 'hi' : opts.language || undefined, onProgress, signal })
   onProgress({ stage: 'done', progress: 1 })
-  applyTranscript(t, { autoCut: opts.autoCut })
+  applyTranscript(t, { autoCut: opts.autoCut, script: hinglish ? 'roman' : undefined })
 }
 
 /** Load an .srt / .vtt / .json caption file onto the current video. */

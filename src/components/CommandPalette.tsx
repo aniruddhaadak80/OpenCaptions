@@ -52,6 +52,8 @@ import { setAudioStatus, getAudioStatus } from '../audio/status'
 import { runSuggestBroll } from '../broll/actions'
 import { setCensor } from '../censor/actions'
 import { censorOf } from '../censor'
+import { scriptSettingsOf } from '../translit'
+import { setScriptMode } from '../translit/actions'
 
 interface Command {
   id: string
@@ -274,6 +276,20 @@ export function CommandPalette() {
             const on = !censorOf(getProject() ?? {}).enabled
             setCensor({ enabled: on })
             toast(on ? t('censor.on') : t('censor.off'), { kind: 'success', action: { label: t('common.undo'), run: undo } })
+          },
+        },
+        {
+          id: 'script-roman',
+          label: t('palette.roman'),
+          group: g.actions,
+          icon: Languages,
+          keywords: 'hinglish banglish roman script transliterate english letters latin native bengali hindi',
+          run: () => {
+            const roman = scriptSettingsOf(getProject() ?? {}).mode !== 'roman'
+            setScriptMode(roman ? 'roman' : 'native')
+            openPanel('style')
+            setStyleTab('styles')
+            toast(roman ? t('roman.on') : t('roman.off'), { kind: 'success', action: { label: t('common.undo'), run: undo } })
           },
         },
         { id: 'shortcuts', label: t('nav.shortcuts'), group: g.nav, icon: Keyboard, keys: ['?'], run: () => setUi({ dialog: 'shortcuts' }) },

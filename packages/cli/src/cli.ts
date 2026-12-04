@@ -15,6 +15,7 @@ import { listStyles } from './styles'
 import { exportSubtitles, isSubtitleFormat, SUBTITLE_FORMATS } from './subtitles'
 import { getTranscript, type TranscribeFileOptions } from './transcript'
 import { VERSION } from './version'
+import { romanizeTranscript } from './roman'
 import type { WhisperRunner } from '../../../src/engine/pipeline'
 
 export interface CliIO {
@@ -42,9 +43,11 @@ Commands
 Common options
   -o, --output <path>         Output file (defaults next to the input)
   -t, --transcript <path>     Reuse a transcript (.json/.srt/.vtt) instead of running Whisper
-  -m, --model <size>          Whisper model: tiny | base | small (default base)
+  -m, --model <size>          Whisper model: tiny | base | small | hinglish (default base;
+                              hinglish writes Hindi + English speech in Roman letters)
   -l, --language <code>       Spoken language, e.g. en, hi, bn (auto-detected by default)
   -s, --style <id>            Caption style id (default hormozi; see \`opencaptions styles\`)
+      --roman                 Bengali / Hindi captions in Roman letters (Banglish / Hinglish)
       --json                  Machine-readable JSON on stdout (progress stays on stderr)
   -q, --quiet                 No progress output
   -h, --help / -v, --version
@@ -66,6 +69,8 @@ Examples
   opencaptions transcribe talk.mp4 -m tiny
   opencaptions caption talk.mp4 -t talk.transcript.json -s beast --aspect 9:16 --cut-all
   opencaptions export talk.transcript.json -f srt -o talk.srt
+  opencaptions caption vlog.mp4 -l bn --roman        # Banglish captions
+  opencaptions transcribe reel.mp4 -m hinglish       # Hinglish transcript
   opencaptions cut talk.mp4 --dry-run --json
 `
 
@@ -94,6 +99,7 @@ const OPTIONS = {
   'min-gap': { type: 'string' },
   pad: { type: 'string' },
   'dry-run': { type: 'boolean' },
+  roman: { type: 'boolean' },
   'word-timestamps': { type: 'boolean' },
   category: { type: 'string' },
   min: { type: 'string' },
@@ -156,19 +162,21 @@ export async function runCli(argv: readonly string[], io: CliIO = defaultIO): Pr
     lastStage = key
     log(`\r${p.stage} ${pct}%${p.detail ? ` (${p.detail})` : ''}   ${p.progress >= 1 ? '\n' : ''}`)
   }
-  const tOpts = (): TranscribeFileOptions => ({
-    model: oneOf<ModelSize>(o.model, ['tiny', 'base', 'small'], 'model'),
-    language: o.language,
-    onProgress,
-    runner: io.runner,
-  })
+  const tOpts = (): TranscribeFileOptions => {
+    const model = oneOf<ModelSize>(o.model, ['tiny', 'base', 'small', 'hinglish'], 'model')
+    // The Hinglish model always writes Roman Hindi.
+    return { model, language: model === 'hinglish' ? 'hi' : o.language, onProgress, runner: io.runner }
+  }
   /** Positional that may be media or a transcript file. */
   const source = (arg: string | undefined) => {
     if (!arg && !o.transcript) throw new UsageError(`${cmd}: give a media file or --transcript`)
     if (arg && TRANSCRIPT_EXT.test(arg) && !o.transcript) return { media: undefined, transcript: arg }
     return { media: arg, transcript: o.transcript }
   }
-  const load = (media: string | undefined, transcript: string | undefined): Promise<Transcript> => getTranscript(media, transcript, tOpts())
+  const load = async (media: string | undefined, transcript: string | undefined): Promise<Transcript> => {
+    const t = await getTranscript(media, transcript, tOpts())
+    return o.roman ? romanizeTranscript(t) : t
+  }
   const cutFlags = (): CutOptions | null => {
     const all = !!o['cut-all']
     const c = { silences: all || !!o['cut-silences'], fillers: all || !!o['cut-fillers'], badTakes: all || !!o['cut-bad-takes'] }

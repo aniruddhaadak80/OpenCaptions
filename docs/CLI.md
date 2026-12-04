@@ -46,8 +46,9 @@ Once it is published, `npx opencaptions <command>` will work with no clone.
 | --- | --- |
 | `-o, --output <path>` | Output file. Defaults sit next to the input: `talk.transcript.json`, `talk.captioned.mp4`, `talk.cut.mp4` |
 | `-t, --transcript <path>` | Reuse a transcript (`.json` from `transcribe`, or `.srt`/`.vtt`) instead of running Whisper again |
-| `-m, --model tiny\|base\|small` | Whisper size (default `base`) |
+| `-m, --model tiny\|base\|small\|hinglish` | Whisper size (default `base`); `hinglish` writes Hindi + English speech in Roman letters |
 | `-l, --language <code>` | Spoken language (`en`, `hi`, `bn`, …). Auto-detected by default |
+| `--roman` | Write Bengali / Hindi words in Roman letters (Banglish / Hinglish), same timing |
 | `-s, --style <id>` | Caption style (default `hormozi`) |
 | `--json` | Print one JSON object on stdout (progress stays on stderr). Errors print `{"error": "..."}` |
 | `-q, --quiet` | No progress on stderr |

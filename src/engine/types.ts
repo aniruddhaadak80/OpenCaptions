@@ -32,7 +32,8 @@ export interface CaptionPage {
   words: Word[]
 }
 
-export type ModelSize = 'tiny' | 'base' | 'small'
+/** Whisper checkpoint; `hinglish` is a whisper-base fine-tune that writes Hindi / Hindi-English speech in Roman letters. */
+export type ModelSize = 'tiny' | 'base' | 'small' | 'hinglish'
 export type Device = 'webgpu' | 'wasm'
 
 export interface EngineProgress {

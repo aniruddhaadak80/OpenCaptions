@@ -261,6 +261,9 @@ Lay your own **images, GIFs and clips** over the video as full screen, picture-i
 ### 🤬 Auto censor
 Finds swear words in English, Hindi and Bengali and **bleeps**, mutes or stars them (f**k) in the audio, captions and subtitle files, with a per-word override.
 
+### 🔤 Hinglish & Banglish captions
+Switch Bengali and Hindi captions to **Roman letters** ("kemon acho", "kya scene hai") with the same timing, in every style and subtitle format. Optional on-device **Hinglish Whisper** model, AI spelling (IndicXlit) and your own spelling dictionary.
+
 </td>
 </tr>
 </table>
@@ -359,8 +362,11 @@ Whisper covers **90+ languages** (English, Hindi, Bengali, Spanish, Portuguese, 
 | `tiny` | ~45 MB | Phones and older laptops, quick drafts |
 | `base` | ~80 to 100 MB | A good balance of speed and accuracy |
 | `small` | ~250 to 270 MB | Accents, noisy audio and non-English speech, on a decent GPU |
+| Hinglish | ~135 MB | Hindi + English speech written in Roman letters (CPU / WASM) |
 
-Models are the `onnx-community/whisper-*_timestamped` checkpoints, which include the cross-attention outputs needed for accurate word-level timing.
+Models are the `onnx-community/whisper-*_timestamped` checkpoints, which include the cross-attention outputs needed for accurate word-level timing. The optional Hinglish model is [Oriserve/Whisper-Hindi2Hinglish-Swift](https://huggingface.co/Oriserve/Whisper-Hindi2Hinglish-Swift) (Apache-2.0), converted to ONNX with word timestamps as [di12355/whisper-hinglish-swift-onnx](https://huggingface.co/di12355/whisper-hinglish-swift-onnx).
+
+**Roman script (Hinglish / Banglish):** any Bengali or Hindi transcript can be shown in Roman letters from the Style panel. The built-in transliterator runs instantly; *Smarter spelling (AI)* downloads [IndicXlit](https://github.com/AI4Bharat/IndicXlit) (AI4Bharat, MIT, int8 ONNX by [wasi-master](https://huggingface.co/wasi-master/indicxlit-onnx), ~13 MB) once. Your own spellings ("kyaa", "valo") are kept on your device and win everywhere.
 
 ## 🖥️ Browser support
 

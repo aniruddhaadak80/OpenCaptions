@@ -4,6 +4,8 @@ import { useProject } from '../state/store'
 import { buildEditedPages } from '../textedit/pages'
 import { captionWords, keptDuration, keptRanges, removedRanges } from '../timeline/edit'
 import { censoredIds, censorOf, maskCaptionWords } from '../censor'
+import { applyScript, applyScriptToCues, scriptSettingsOf } from '../translit'
+import { useSpellingDict } from '../translit/dictionary'
 
 /** Memoised edit derived from the open project (removed/kept ranges, caption pages). */
 export function useEdit() {
@@ -13,13 +15,19 @@ export function useEdit() {
   const language = useProject((p) => p.language)
   const duration = useProject((p) => p.media?.duration ?? 0)
   const censor = useProject((p) => p.censor)
+  const captionScript = useProject((p) => p.captionScript)
+  const cues = useProject((p) => p.subtitles)
+  const userDict = useSpellingDict()
   return useMemo(() => {
     const removed = removedRanges(words, autoCuts)
     const kept = keptRanges(removed, duration)
     const style = getPreset(styleId)
     const cs = censorOf({ censor })
     const censored = censoredIds(words, cs)
-    const pages = buildEditedPages(maskCaptionWords(captionWords(words, removed), censored, cs.mode), style, language ?? undefined)
-    return { removed, kept, style, pages, duration, editedDuration: keptDuration(kept), censored, censorMode: cs.mode }
-  }, [words, autoCuts, styleId, language, duration, censor])
+    const scriptCtx = { settings: scriptSettingsOf({ captionScript }), userDict, language }
+    const shown = applyScript(captionWords(words, removed), scriptCtx)
+    const subtitles = applyScriptToCues(cues, scriptCtx)
+    const pages = buildEditedPages(maskCaptionWords(shown, censored, cs.mode), style, language ?? undefined)
+    return { removed, kept, style, pages, duration, editedDuration: keptDuration(kept), censored, censorMode: cs.mode, subtitles }
+  }, [words, autoCuts, styleId, language, duration, censor, captionScript, cues, userDict])
 }

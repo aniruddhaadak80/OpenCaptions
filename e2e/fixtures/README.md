@@ -4,3 +4,4 @@
 - `tiny.srt`: hand-written captions for it.
 - `face.jpg`: Abraham Lincoln, Alexander Gardner, 1863 (public domain, via Wikimedia Commons), cropped
   and downscaled. Used to build a moving-face clip for the auto-reframe test.
+- `bangla.srt` / `hindi.srt`: Bengali and Hindi captions mixed with English words, for the Roman-script (Banglish / Hinglish) tests.

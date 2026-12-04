@@ -19,6 +19,7 @@ import { listStyles } from './styles'
 import { exportSubtitles, SUBTITLE_FORMATS } from './subtitles'
 import { createNodeRunner, defaultCacheDir, loadTranscript, transcribeFile } from './transcript'
 import { VERSION } from './version'
+import { romanizeTranscript } from './roman'
 
 export interface ServerOptions {
   /** Whisper backend factory (tests inject a fake). Runners are cached per model for the server's life. */
@@ -46,17 +47,25 @@ export function createServer(opts: ServerOptions = {}): McpServer {
     return runners.get(m)!
   }
 
-  const model = z.enum(['tiny', 'base', 'small']).optional().describe('Whisper model size (default base; tiny is fastest, small most accurate)')
+  const model = z
+    .enum(['tiny', 'base', 'small', 'hinglish'])
+    .optional()
+    .describe('Whisper model (default base; tiny is fastest, small most accurate; hinglish writes Hindi + English speech in Roman letters)')
+  const roman = z.boolean().optional().describe('Write Bengali / Hindi words in Roman letters (Banglish / Hinglish), word for word with the same timing')
   const language = z.string().optional().describe('Whisper language code, e.g. "en", "hi", "bn". Auto-detected when omitted')
   const transcriptArg = z
     .string()
     .optional()
     .describe('Path to a transcript from `transcribe` (OpenCaptions .json, or .srt/.vtt). Skips re-running Whisper')
 
-  async function transcriptFor(input: string | undefined, transcript: string | undefined, m?: ModelSize, lang?: string): Promise<Transcript> {
+  async function transcriptFor(input: string | undefined, transcript: string | undefined, m?: ModelSize, lang?: string, toRoman?: boolean): Promise<Transcript> {
+    const t = await rawTranscript(input, transcript, m, lang)
+    return toRoman ? romanizeTranscript(t) : t
+  }
+  async function rawTranscript(input: string | undefined, transcript: string | undefined, m?: ModelSize, lang?: string): Promise<Transcript> {
     if (transcript) return loadTranscript(abs(transcript), input ? (await probe(abs(input))).duration : 0)
     if (!input) throw new Error('Give `input` (a media file) or `transcript` (a transcript file)')
-    return transcribeFile(abs(input), { runner: await runnerFor(m ?? 'base'), language: lang })
+    return transcribeFile(abs(input), { runner: await runnerFor(m ?? 'base'), language: m === 'hinglish' ? 'hi' : lang })
   }
 
   const server = new McpServer({ name: 'opencaptions', version: VERSION })
@@ -71,12 +80,13 @@ export function createServer(opts: ServerOptions = {}): McpServer {
         input: z.string().describe('Path to the video or audio file'),
         model,
         language,
+        roman,
         output: z.string().optional().describe('Where to save the transcript JSON'),
       },
     },
-    async ({ input, model: m, language: lang, output }) => {
+    async ({ input, model: m, language: lang, roman: toRoman, output }) => {
       try {
-        const t = await transcriptFor(input, undefined, m, lang)
+        const t = await transcriptFor(input, undefined, m, lang, toRoman)
         const out = abs(output ?? siblingPath(input, '.transcript.json'))
         await writeFile(out, toJSON(t))
         const text = t.words.map((w) => w.text.trim()).join(' ')
@@ -128,11 +138,12 @@ export function createServer(opts: ServerOptions = {}): McpServer {
         ...cutFlags,
         model,
         language,
+        roman,
       },
     },
     async (a) => {
       try {
-        const t = await transcriptFor(a.input, a.transcript, a.model, a.language)
+        const t = await transcriptFor(a.input, a.transcript, a.model, a.language, a.roman)
         const anyCut = a.cut_silences || a.cut_fillers || a.cut_bad_takes
         const res = await captionVideo({
           input: abs(a.input),
@@ -206,12 +217,13 @@ export function createServer(opts: ServerOptions = {}): McpServer {
         ...cutFlags,
         model,
         language,
+        roman,
       },
       annotations: { readOnlyHint: false },
     },
     async (a) => {
       try {
-        let t = await transcriptFor(a.input, a.transcript, a.model, a.language)
+        let t = await transcriptFor(a.input, a.transcript, a.model, a.language, a.roman)
         if (a.cut_silences || a.cut_fillers || a.cut_bad_takes) {
           const plan = planCuts(t, { silences: !!a.cut_silences, fillers: !!a.cut_fillers, badTakes: !!a.cut_bad_takes })
           t = editedTranscript(t, plan)

@@ -45,5 +45,5 @@ export {
   type JsonExport,
 } from './exporters'
 export { supportedLanguages, WHISPER_LANGUAGES, isSupportedLanguage, isRtl, joinsWithoutSpaces, type LanguageCode, type LanguageInfo } from './languages'
-export { MODEL_IDS, MODEL_SIZE_MB } from './models'
+export { MODEL_IDS, MODEL_SIZE_MB, isHinglishModel } from './models'
 export { transcribeSamples, type WhisperRunner } from './pipeline'

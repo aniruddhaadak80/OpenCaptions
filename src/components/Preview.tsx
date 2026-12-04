@@ -191,7 +191,7 @@ export function Preview({ skipCuts }: { skipCuts: boolean }) {
           language: p.language ?? undefined,
           settled: !v || v.paused,
         })
-        if (p.subtitles?.length) drawSubline(ctx, { cues: p.subtitles, time, style: e.style, brand: p.brand, width: W, height: H })
+        if (e.subtitles?.length) drawSubline(ctx, { cues: e.subtitles, time, style: e.style, brand: p.brand, width: W, height: H })
         if (hasOverlays(p.overlays)) {
           const total = keptDuration(e.kept)
           const edited = sourceToEditedTime(time, e.kept) ?? 0
