@@ -59,7 +59,7 @@ async function overflowing(page: Page, scope = 'body'): Promise<string[]> {
         if ((ox === 'auto' || ox === 'scroll') && scroller.scrollWidth > scroller.clientWidth + 1) inScroller = true
         scroller = scroller.parentElement
       }
-      const label = (el.getAttribute('data-testid') ?? el.textContent ?? '').trim().slice(0, 40)
+      const label = (el.getAttribute('data-testid') || el.textContent?.trim() || el.getAttribute('aria-label') || `<${el.tagName.toLowerCase()} unlabelled class="${el.className}">`).trim().slice(0, 80)
       const truncates = el.matches('.truncate, .text-ellipsis') || el.querySelector('.truncate, .text-ellipsis')
       if (!truncates && el.scrollWidth > el.clientWidth + 2 && el.textContent?.trim()) out.push(`text overflows: ${label} (${el.scrollWidth}>${el.clientWidth})`)
       if (!inScroller && (r.left < -1 || r.right > vw + 1)) out.push(`off-screen: ${label} (${Math.round(r.left)}..${Math.round(r.right)} of ${vw})`)
@@ -185,7 +185,10 @@ test.describe('Whisper language list', () => {
     await page.goto('./')
     await page.getByTestId('file-input').setInputFiles('e2e/fixtures/tiny.mp4')
     await page.getByTestId('transcribe-cta').click()
-    const select = page.locator(`select[aria-label="${ja['transcribe.language']}"]`)
+    // The header's UI-language picker is also labelled 言語; target the one in the transcribe dialog.
+    const dialog = page.getByRole('dialog', { name: ja['transcribe.title'] })
+    await expect(dialog).toBeVisible()
+    const select = dialog.locator(`select[aria-label="${ja['transcribe.language']}"]`)
     await expect(select.locator('option[value="bn"]')).toHaveText('ベンガル語')
     await expect(select.locator('option[value="en"]')).toHaveText('英語')
   })

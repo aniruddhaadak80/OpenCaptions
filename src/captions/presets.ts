@@ -792,7 +792,12 @@ const fold = (s: string) => s.toLocaleLowerCase().normalize('NFKD').replace(/[\u
 export function searchStyles(
   styles: readonly CaptionStyle[],
   query: string,
-  opts: { category?: StyleCategory | 'favorites' | 'all'; favorites?: ReadonlySet<string> } = {},
+  opts: {
+    category?: StyleCategory | 'favorites' | 'all'
+    favorites?: ReadonlySet<string>
+    /** Extra searchable text per style, such as its description in the UI language. */
+    describe?: (s: CaptionStyle) => string
+  } = {},
 ): CaptionStyle[] {
   const terms = fold(query).split(/\s+/).filter(Boolean)
   const cat = opts.category ?? 'all'
@@ -801,7 +806,7 @@ export function searchStyles(
     if (cat !== 'all' && cat !== 'favorites' && s.category !== cat) return false
     if (!terms.length) return true
     const hay = fold(
-      [s.name, s.tagline, s.category ?? '', ...(s.tags ?? []), s.font.family, s.animation.word, s.animation.page].join(' '),
+      [s.name, s.tagline, opts.describe?.(s) ?? '', s.category ?? '', ...(s.tags ?? []), s.font.family, s.animation.word, s.animation.page].join(' '),
     )
     return terms.every((term) => hay.includes(term))
   })

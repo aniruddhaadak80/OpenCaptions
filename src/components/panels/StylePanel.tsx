@@ -1,6 +1,6 @@
 import { useMemo, useState, useSyncExternalStore } from 'react'
 import { Check, Search, Star } from 'lucide-react'
-import { useT, type MessageKey } from '../../i18n'
+import { styleTagline, useLocale, useT, type MessageKey } from '../../i18n'
 import { PRESETS, STYLE_CATEGORIES, searchStyles } from '../../captions/presets'
 import { getFavorites, subscribeFavorites, toggleFavorite } from '../../captions/favorites'
 import type { StyleCategory } from '../../captions/types'
@@ -44,7 +44,13 @@ function StyleGallery() {
   // Thumbnails sit still until hovered or focused: 30+ animated canvases next to the live
   // preview cost a lot of main-thread time on phones and low-end laptops.
   const [live, setLive] = useState<string | null>(null)
-  const shown = useMemo(() => searchStyles(PRESETS, query, { category: filter, favorites }), [query, filter, favorites])
+  const locale = useLocale()
+  // Search the description in the UI language too, so "neón" or "ネオン" finds the neon styles.
+  const shown = useMemo(
+    () => searchStyles(PRESETS, query, { category: filter, favorites, describe: styleTagline }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- locale changes what styleTagline returns
+    [query, filter, favorites, locale],
+  )
   const chips: { id: Filter; label: string }[] = [
     { id: 'all', label: t('styles.all') },
     { id: 'favorites', label: `★ ${t('styles.favorites')}` },
@@ -128,7 +134,7 @@ function StyleGallery() {
                       {s.name}
                       {active && <Check className="size-3.5 text-sun" />}
                     </div>
-                    <div className="truncate text-[10px] text-white/60">{s.tagline}</div>
+                    <div className="truncate text-[10px] text-white/60">{styleTagline(s)}</div>
                   </div>
                 </button>
                 <button

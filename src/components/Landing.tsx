@@ -3,7 +3,7 @@ import { ArrowRight, Check, Loader2, Play, Upload } from 'lucide-react'
 import { openFile, openSample } from '../app/actions'
 import { friendlyErrorKey, isLikelyVideo, LARGE_FILE_BYTES } from '../app/errors'
 import { PRESETS } from '../captions/presets'
-import { useT } from '../i18n'
+import { styleTagline, useT } from '../i18n'
 import { formatBytes } from '../lib/media'
 import { DemoCanvas } from './DemoCanvas'
 import { Logo, Wordmark } from './Logo'
@@ -282,7 +282,7 @@ export function Landing() {
                   />
                 </div>
                 <figcaption className="mt-2 px-1 text-sm font-semibold">
-                  {s.name} <span className="block truncate text-xs font-normal text-muted">{s.tagline}</span>
+                  {s.name} <span className="block truncate text-xs font-normal text-muted">{styleTagline(s)}</span>
                 </figcaption>
               </figure>
             ))}

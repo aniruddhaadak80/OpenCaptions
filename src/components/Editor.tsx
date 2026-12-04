@@ -188,22 +188,27 @@ function TranscriptHeader({ onImport, onTranscribe }: { onImport: () => void; on
   const count = useProject((p) => p.words.length)
   const lang = useProject((p) => p.language)
   return (
-    <div className="flex items-center gap-2 border-b border-line px-4 py-2.5">
-      <Captions className="size-4 text-sun" />
-      <span className="text-sm font-semibold">{t('editor.transcript')}</span>
+    // Long titles ("Transcripción", "டிரான்ஸ்கிரிப்ட்") must not push the buttons out of the
+    // 380px column: the title and word-count chip shrink and truncate, the controls never do.
+    <div className="flex min-w-0 items-center gap-2 border-b border-line ps-4 pe-2 py-2.5">
+      <Captions className="size-4 shrink-0 text-sun" aria-hidden />
+      <span className="min-w-0 shrink truncate whitespace-nowrap text-sm font-semibold">{t('editor.transcript')}</span>
       {count > 0 && (
-        <span className="rounded-full bg-raised px-2 py-0.5 font-mono text-[10px] text-muted">
+        <span
+          className="min-w-0 shrink-[2] truncate whitespace-nowrap rounded-full bg-raised px-2 py-0.5 font-mono text-[10px] text-muted"
+          title={`${t('editor.words', { count })}${lang ? ` · ${languageName(lang)}` : ''}`}
+        >
           {t('editor.words', { count })}
           {lang ? ` · ${languageName(lang)}` : ''}
         </span>
       )}
-      <div className="ms-auto flex items-center">
+      <div className="ms-auto flex shrink-0 items-center">
         {count > 0 && <TranscriptModeSwitch />}
-        <IconButton label={t('editor.import')} onClick={onImport}>
+        <IconButton label={t('editor.import')} onClick={onImport} data-testid="transcript-import">
           <Upload className="size-4" />
         </IconButton>
         {count > 0 && (
-          <IconButton label={t('editor.retranscribe')} onClick={onTranscribe}>
+          <IconButton label={t('editor.retranscribe')} onClick={onTranscribe} data-testid="transcript-retranscribe">
             <WandSparkles className="size-4" />
           </IconButton>
         )}
@@ -216,7 +221,7 @@ function TranscriptModeSwitch() {
   const t = useT()
   const [mode, setMode] = useTranscriptMode()
   return (
-    <div className="me-1 flex rounded-full bg-raised p-0.5 text-[11px] font-medium" role="group" aria-label={t('editor.transcript')}>
+    <div className="me-1 flex shrink-0 whitespace-nowrap rounded-full bg-raised p-0.5 text-[11px] font-medium" role="group" aria-label={t('editor.transcript')}>
       {(['words', 'text'] as const).map((m) => (
         <button
           key={m}
@@ -291,8 +296,10 @@ function PlayerBar({ skipCuts, setSkipCuts }: { skipCuts: boolean; setSkipCuts: 
   const duration = useProject((p) => p.media?.duration ?? 0)
   const edit = useEdit()
   const [muted, setMuted] = useState(false)
+  // Media transport reads left-to-right in every language (back, play, forward, time running
+  // rightwards), so the bar stays LTR even when the page is Arabic or Urdu.
   return (
-    <div className="relative flex items-center gap-1 px-3 pb-2 sm:px-6">
+    <div dir="ltr" data-testid="player-bar" className="relative flex items-center gap-1 px-3 pb-2 sm:px-6">
       <IconButton label={t('player.back')} onClick={() => seekBy(-1)}>
         <SkipBack className="size-4" />
       </IconButton>

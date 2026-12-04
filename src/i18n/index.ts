@@ -169,6 +169,15 @@ export function t(key: MessageKey, vars?: Record<string, string | number>): stri
   return formatMessage(msg, vars, getLocaleTag())
 }
 
+/**
+ * A caption style's one-line description in the current UI language. Built-in styles have a
+ * `style.tagline.<id>` key; custom or imported styles keep their own text.
+ */
+export function styleTagline(s: { id: string; tagline: string }): string {
+  const key = `style.tagline.${s.id}`
+  return Object.prototype.hasOwnProperty.call(en, key) ? t(key as MessageKey) : s.tagline
+}
+
 /** Number in the current locale (digits, separators). */
 export function formatNumber(n: number, opts?: Intl.NumberFormatOptions): string {
   return new Intl.NumberFormat(getLocaleTag(), opts).format(n)

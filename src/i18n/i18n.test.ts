@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { en, type Messages } from './en'
 import { formatMessage, messageVariables, pluralBlocks } from './format'
-import { dictionaries, formatNumber, getLocale, languageName, loaders, loadLocale, localeInfo, localizedLanguages, LOCALES, matchLocale, setLocale, t, type Locale } from './index'
+import { PRESETS, searchStyles } from '../captions/presets'
+import { dictionaries, formatNumber, getLocale, languageName, loaders, loadLocale, localeInfo, localizedLanguages, LOCALES, matchLocale, setLocale, styleTagline, t, type Locale } from './index'
 
 afterEach(() => setLocale('en', { persist: false }))
 
@@ -35,7 +36,7 @@ const COGNATES = new Set<keyof Messages>([
   'nav.sections', 'faq.kicker', 'footer.styles', 'footer.faq', 'footer.legal', 'palette.group.actions', 'textedit.pauses',
   'styles.tab.styles', 'styles.tab.overlays', 'styles.cat.karaoke', 'styles.cat.neon', 'overlay.anim', 'overlay.look.banner',
   'brand.centre', 'brand.text', 'brand.font', 'audio.ab.original', 'broll.transition', 'broll.transition.zoom', 'editor.panel.audio',
-  'ai.score.hook', 'dash.sort.name', 'theme.system', 'transcribe.model',
+  'ai.score.hook', 'dash.sort.name', 'theme.system', 'transcribe.model', 'ai.clip.projectName',
 ])
 
 /** The script every non-Latin locale must actually use. */
@@ -123,6 +124,24 @@ describe('dictionaries', () => {
   })
 })
 
+describe('caption style descriptions', () => {
+  it('every built-in style has an English key that matches its preset tagline', () => {
+    for (const s of PRESETS) expect(en[`style.tagline.${s.id}` as keyof Messages], s.id).toBe(s.tagline)
+    const keys = Object.keys(en).filter((k) => k.startsWith('style.tagline.'))
+    expect(keys.sort()).toEqual(PRESETS.map((s) => `style.tagline.${s.id}`).sort())
+  })
+
+  it('shows the description in the UI language and keeps custom text for custom styles', async () => {
+    await setLocale('ja', { persist: false })
+    const neon = PRESETS.find((s) => s.id === 'neon')!
+    expect(styleTagline(neon)).toMatch(/[\u3040-\u30FF\u4E00-\u9FFF]/)
+    expect(styleTagline({ id: 'my-own', tagline: 'Mine' })).toBe('Mine')
+    await setLocale('es', { persist: false })
+    expect(searchStyles(PRESETS, 'letrero', { describe: styleTagline }).map((s) => s.id)).toContain('neon-tube')
+    expect(searchStyles(PRESETS, 'letrero').map((s) => s.id)).toEqual([])
+  })
+})
+
 describe('formatting', () => {
   it('applies CLDR plural rules', () => {
     const msg = en['editor.words']
@@ -156,7 +175,7 @@ describe('formatting', () => {
     expect(document.documentElement.dir).toBe('ltr')
     expect(document.documentElement.lang).toBe('pt-BR')
     expect(t('editor.words', { count: 1 })).toBe('1 palavra')
-    expect(formatNumber(1234.5)).toBe('1234,5')
+    expect(formatNumber(1234.5)).toBe('1.234,5')
     expect(dictionaries['pt-BR']).toBeTruthy()
   })
 
