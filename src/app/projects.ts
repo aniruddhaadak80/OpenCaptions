@@ -1,3 +1,4 @@
+import { createObjectUrl, setMediaSource } from '../lib/object-url'
 import { getThumb, loadStoredMedia, saveThumb } from '../state/persist'
 
 const pending = new Map<string, Promise<string | null>>()
@@ -6,12 +7,12 @@ const urls = new Map<string, string>()
 /** Grab one frame of a video blob as a small JPEG. */
 export async function frameFromVideo(blob: Blob, width = 360): Promise<Blob | null> {
   if (typeof document === 'undefined') return null
-  const url = URL.createObjectURL(blob)
+  const url = createObjectUrl(blob)
   const v = document.createElement('video')
   v.muted = true
   v.playsInline = true
   v.preload = 'auto'
-  v.src = url
+  setMediaSource(v, url)
   try {
     await new Promise<void>((resolve, reject) => {
       v.onloadedmetadata = () => resolve()

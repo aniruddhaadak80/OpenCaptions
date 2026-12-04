@@ -1,4 +1,5 @@
 import type { BrollFrame, BrollFrameSource } from './render'
+import { createObjectUrl, setMediaSource } from '../lib/object-url'
 import { activeBroll } from './render'
 import { decodeStill, disposeStill, stillFrameAt, type DecodedStill } from './stills'
 import { clipClock } from './timing'
@@ -60,8 +61,8 @@ export class PreviewBroll implements BrollFrameSource {
     el.playsInline = true
     el.preload = 'auto'
     el.loop = true
-    const url = URL.createObjectURL(blob)
-    el.src = url
+    const url = createObjectUrl(blob)
+    setMediaSource(el, url)
     this.videos.set(asset.id, { el, url })
     return el
   }
