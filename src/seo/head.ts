@@ -4,6 +4,9 @@
  */
 import { dictionaries, type MessageKey } from '../i18n'
 import { GUIDES } from './guides'
+import { COMPARE, PRIVACY, ABOUT } from './site/content'
+import { parentOf, sitePageOf } from './site/routes'
+import { vsPage } from './site/vs'
 import { alternatesOf, canonicalOf, ROUTES, SITE_URL, type SeoLocale, type SeoRoute } from './routes'
 
 const OG_LOCALE: Record<SeoLocale, string> = { en: 'en_US', bn: 'bn_IN', hi: 'hi_IN' }
@@ -41,9 +44,18 @@ function dictionaryFaq(locale: SeoLocale, prefix: 'faq' | 'live.faq'): { q: stri
 }
 
 export function faqOf(route: SeoRoute): { q: string; a: string }[] {
+  if (route.kind === 'site') return siteFaq(route)
   if (route.kind === 'home') return dictionaryFaq(route.locale, 'faq')
   if (route.kind === 'live') return dictionaryFaq(route.locale, 'live.faq')
   return GUIDES[route.id]?.faq ?? []
+}
+
+/** The visible FAQ of a company page (compare hub, vs pages, privacy, about), if it has one. */
+function siteFaq(route: SeoRoute): { q: string; a: string }[] {
+  const kind = sitePageOf(route.id)
+  if (kind === 'vs') return vsPage(route.id).faq
+  const page = kind === 'compare' ? COMPARE : kind === 'privacy' ? PRIVACY : kind === 'about' ? ABOUT : null
+  return page?.[route.locale].faq ?? []
 }
 
 const APP_NODE = {
@@ -108,9 +120,13 @@ export function jsonLdOf(route: SeoRoute): Record<string, unknown> {
     page.mainEntity = faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } }))
   }
   if (route.kind !== 'home') {
-    // Mirrors the visible breadcrumb: the home page in the guide's language, then the guide.
+    // Mirrors the visible breadcrumb: the home page in the page's language, a parent page when
+    // there is one (vs pages sit under the compare hub), then the page.
+    const parentId = route.kind === 'site' ? parentOf(route.id) : null
+    const parent = parentId ? (ROUTES.find((r) => r.group === parentId && r.locale === route.locale) ?? ROUTES.find((r) => r.id === parentId)) : undefined
     const items = [
       { name: 'OpenCaptions', item: canonicalOf(homeOf(route.locale)) },
+      ...(parent ? [{ name: parent.name, item: canonicalOf(parent) }] : []),
       { name: route.name, item: url },
     ]
     page.breadcrumb = {

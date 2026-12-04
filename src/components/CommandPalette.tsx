@@ -6,6 +6,7 @@ import {
   Gauge,
   Mic,
   Captions,
+  Compass,
   CornerDownLeft,
   Download,
   Eraser,
@@ -61,6 +62,7 @@ import { setCensor } from '../censor/actions'
 import { censorOf } from '../censor'
 import { scriptSettingsOf } from '../translit'
 import { setScriptMode } from '../translit/actions'
+import { replayTour } from '../app/tour'
 
 interface Command {
   id: string
@@ -377,6 +379,7 @@ export function CommandPalette() {
           run: () => openPanel('dub'),
         },
         { id: 'shortcuts', label: t('nav.shortcuts'), group: g.nav, icon: Keyboard, keys: ['?'], run: () => setUi({ dialog: 'shortcuts' }) },
+        { id: 'tour', label: t('tour.replay'), group: g.nav, icon: Compass, keywords: 'onboarding help guide walkthrough', run: replayTour },
         { id: 'home', label: t('palette.home'), group: g.nav, icon: ArrowLeft, keywords: 'projects dashboard close', run: closeProject },
       )
     } else {

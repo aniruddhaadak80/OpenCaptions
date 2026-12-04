@@ -134,7 +134,8 @@ describe('JSON-LD', () => {
   })
 
   it('has a FAQPage whose questions are the ones on the page', () => {
-    for (const r of ROUTES) {
+    // Every page has a FAQ except the changelog and roadmap, which are rendered Markdown.
+    for (const r of ROUTES.filter((x) => x.id !== 'changelog' && x.id !== 'roadmap')) {
       const page = find(graphOf(r.id), 'FAQPage')!
       expect(page, r.id).toBeTruthy()
       const qs = page.mainEntity as Node[]

@@ -6,6 +6,8 @@
  * every route into a static HTML file with its own title, description, canonical, hreflang, Open
  * Graph image and JSON-LD, and lists it in sitemap.xml.
  */
+import { SITE_ROUTES } from './site/routes.ts'
+
 export type SeoLocale = 'en' | 'bn' | 'hi'
 
 export interface SeoRoute {
@@ -15,8 +17,8 @@ export interface SeoRoute {
   locale: SeoLocale
   /** Routes with the same group are translations of each other (hreflang alternates). */
   group: string
-  /** 'live' is the live-captions studio (src/live/LivePage). */
-  kind: 'home' | 'guide' | 'live'
+  /** 'live' is the live-captions studio (src/live/LivePage); 'site' is a company page (compare hub, vs pages, changelog, roadmap, privacy, about): src/seo/SitePage. */
+  kind: 'home' | 'guide' | 'live' | 'site'
   /** <title>: unique per page. */
   title: string
   /** <meta name="description">: unique per page, under ~160 characters. */
@@ -231,6 +233,8 @@ export const ROUTES: SeoRoute[] = [
     ogAlt: 'Live captions: word-by-word animated captions over a stream, made in the browser',
     updated: '2026-12-04',
   },
+  // Company pages (compare hub, vs pages, changelog, roadmap, privacy, about): ./site/routes.ts
+  ...SITE_ROUTES,
 ]
 
 /** The caption overlay for OBS / pop-out windows (prerendered, not indexed, not in the sitemap). */

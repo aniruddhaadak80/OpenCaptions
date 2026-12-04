@@ -25,6 +25,11 @@ import { Privacy } from './landing/Privacy'
 import { Agents } from './landing/Agents'
 import { WordPop } from './landing/Section'
 import { NAV_SECTIONS } from './landing/nav'
+import { BeforeAfter } from './landing/BeforeAfter'
+import { OfflineBadge } from './landing/OfflineBadge'
+import { StarCta } from './landing/StarCta'
+import { UseCases } from './landing/UseCases'
+
 
 export function Landing() {
   const t = useT()
@@ -382,6 +387,7 @@ export function Landing() {
               <span className="text-xs text-muted">{t('hero.compare')}</span>
             </div>
             <TrustRow />
+            <OfflineBadge />
             <PriceStrip />
           </section>
 
@@ -391,14 +397,17 @@ export function Landing() {
         </div>
 
         <Dashboard onError={showError} />
+        <BeforeAfter />
         <FeatureGrid />
         <HowItWorks />
+        <UseCases />
         <StylesShowcase />
         <Languages />
         <Privacy />
         <CompareTable onStart={focusDrop} />
         <Agents />
         <Faq />
+        <StarCta />
 
         <section className="oc-section" aria-labelledby="cta-title">
           <div className="oc-reveal relative overflow-hidden rounded-[var(--radius-hero)] bg-[#0b0b12] px-6 py-16 text-center text-white ring-1 ring-white/10 sm:px-12 sm:py-20">

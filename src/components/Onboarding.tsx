@@ -1,8 +1,11 @@
-import { useCallback, useEffect, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { X } from 'lucide-react'
+import { PRESETS } from '../captions/presets'
 import { useT, type MessageKey } from '../i18n'
+import { cx } from '../lib/cx'
 import { useUi } from '../state/store'
 import { Button, IconButton } from './ui'
+import { REPLAY_EVENT, TOUR_KEY } from '../app/tour'
 
 /** Where each step points: elements carry a matching `data-tour` attribute. */
 const STEPS = [
@@ -11,7 +14,6 @@ const STEPS = [
   { anchor: 'export', title: 'tour.3.title', body: 'tour.3.body' },
 ] as const satisfies readonly { anchor: string; title: MessageKey; body: MessageKey }[]
 
-export const TOUR_KEY = 'oc:tour'
 const CARD_W = 300
 
 function seen(): boolean {
@@ -60,6 +62,7 @@ export function Onboarding() {
   const dialogOpen = useUi((s) => s.dialog !== null)
   const [step, setStep] = useState<number | null>(null)
   const [rect, setRect] = useState<DOMRect | null>(null)
+  const cardRef = useRef<HTMLDivElement>(null)
 
   // Wait a beat so the editor has laid out and the first frame is on screen.
   useEffect(() => {
@@ -67,6 +70,18 @@ export function Onboarding() {
     const id = setTimeout(() => setStep(0), 700)
     return () => clearTimeout(id)
   }, [])
+
+  useEffect(() => {
+    const replay = () => setStep(0)
+    window.addEventListener(REPLAY_EVENT, replay)
+    return () => window.removeEventListener(REPLAY_EVENT, replay)
+  }, [])
+
+  // Move focus to the primary button on each step so keyboard users can press Enter to continue
+  // (the card is not modal: the editor stays usable, and Escape or Skip dismisses it).
+  useEffect(() => {
+    if (step !== null && rect) cardRef.current?.querySelector<HTMLButtonElement>('[data-testid="onboarding-next"]')?.focus({ preventScroll: true })
+  }, [step, rect])
 
   const finish = useCallback(() => {
     markSeen()
@@ -125,6 +140,7 @@ export function Onboarding() {
         aria-labelledby="oc-tour-title"
         aria-describedby="oc-tour-body"
         data-testid="onboarding"
+        ref={cardRef}
         className="fixed z-50 rounded-2xl border border-line bg-surface p-4 text-fg shadow-2xl animate-rise"
         style={{ width: CARD_W, ...place(rect) }}
       >
@@ -140,15 +156,27 @@ export function Onboarding() {
           </IconButton>
         </div>
         <p id="oc-tour-body" className="mt-1.5 text-sm text-muted">
-          {t(s.body)}
+          {t(s.body, { count: PRESETS.length })}
         </p>
+        <div className="mt-3 flex gap-1.5" aria-hidden>
+          {STEPS.map((_, i) => (
+            <span key={i} className={cx('h-1.5 rounded-full transition-all', i === step ? 'w-5 bg-sun' : 'w-1.5 bg-line')} />
+          ))}
+        </div>
         <div className="mt-4 flex items-center justify-between gap-2">
           <button type="button" onClick={finish} className="text-xs text-muted underline-offset-4 hover:text-fg hover:underline">
             {t('common.skip')}
           </button>
-          <Button size="sm" variant="primary" onClick={() => (last ? finish() : setStep(step + 1))} data-testid="onboarding-next">
-            {last ? t('common.gotIt') : t('common.next')}
-          </Button>
+          <div className="flex items-center gap-1.5">
+            {step > 0 && (
+              <Button size="sm" variant="ghost" onClick={() => setStep(step - 1)} data-testid="onboarding-back">
+                {t('tour.back')}
+              </Button>
+            )}
+            <Button size="sm" variant="primary" onClick={() => (last ? finish() : setStep(step + 1))} data-testid="onboarding-next">
+              {last ? t('common.gotIt') : t('common.next')}
+            </Button>
+          </div>
         </div>
       </div>
     </>
