@@ -111,7 +111,11 @@ for (const [locale, family, script] of [
     await page.goto(`./${locale}/`)
     const found = await page.evaluate((range) => {
       const re = new RegExp(`[${range}]`)
-      const el = [...document.querySelectorAll<HTMLElement>('.font-mono')].find((e) => re.test(e.textContent ?? ''))
+      // A visible translated label, section kickers (<p class="font-mono">) first.
+      const visible = [...document.querySelectorAll<HTMLElement>('.font-mono')].filter(
+        (e) => re.test(e.textContent ?? '') && e.checkVisibility() && e.getBoundingClientRect().height >= 10,
+      )
+      const el = visible.find((e) => e.tagName === 'P') ?? visible[0]
       if (!el) return null
       el.setAttribute('data-indic-probe', '')
       el.scrollIntoView({ block: 'center' })
