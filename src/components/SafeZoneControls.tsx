@@ -16,13 +16,16 @@ export function SafeZoneControls({ portrait }: { portrait: boolean }) {
   const show = useProject((p) => p.brand.showSafeZone)
   const zone = useProject((p) => p.brand.safeZone)
   const selectId = useId()
-  const btn = 'pointer-events-auto inline-flex h-8 items-center gap-1.5 rounded-full bg-black/70 px-2.5 text-xs font-medium text-white backdrop-blur transition-colors hover:bg-black/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sun'
+  const base = 'pointer-events-auto inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium backdrop-blur transition-colors focus-visible:outline-none focus-visible:ring-2'
+  // Pressed and idle colours are exclusive (no conflicting text-* classes), so contrast stays >= 4.5:1.
+  const btn = cx(base, 'bg-black/70 text-white hover:bg-black/85 focus-visible:ring-sun')
+  const btnOn = cx(base, 'bg-sun text-ink hover:bg-sun focus-visible:ring-white')
   if (!portrait) return null
   return (
     <div className="pointer-events-none absolute top-2 right-2 flex flex-col items-end gap-1.5" data-testid="safe-controls">
       <button
         type="button"
-        className={cx(btn, show && 'bg-sun text-ink hover:bg-sun')}
+        className={show ? btnOn : btn}
         aria-pressed={show}
         onClick={() => setSafeOverlay(!show)}
         data-testid="safe-toggle"

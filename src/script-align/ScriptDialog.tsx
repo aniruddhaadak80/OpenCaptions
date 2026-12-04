@@ -4,7 +4,7 @@ import { useT } from '../i18n'
 import { getProject, setUi, undo, useProject, useUi } from '../state/store'
 import { toast } from '../app/toast'
 import { Button, Dialog, Toggle } from '../components/ui'
-import { applyScript, clearScriptMarks, MAX_SCRIPT_CHARS, scriptMarkCounts } from './actions'
+import { applyScript, clearScriptMarks, MAX_SCRIPT_CHARS, saveScriptDraft, scriptDraft, scriptMarkCounts } from './actions'
 import type { AlignStats } from './align'
 
 const FONT_FOR: Record<string, string> = {
@@ -31,7 +31,9 @@ function ScriptBody() {
   const hasWords = useProject((p) => p.words.length > 0)
   const words = useProject((p) => p.words)
   const language = useProject((p) => p.language)
-  const saved = useProject((p) => p.script)
+  const projectId = useProject((p) => p.id)
+  const savedOnProject = useProject((p) => p.script)
+  const saved = scriptDraft(projectId) ?? savedOnProject
   // Start from the last script used in this project.
   const [text, setText] = useState(saved?.text ?? '')
   const [lineBreaks, setLineBreaks] = useState(!!saved?.lineBreaks)
@@ -162,7 +164,10 @@ function ScriptBody() {
               aria-describedby={hintId}
               value={text}
               maxLength={MAX_SCRIPT_CHARS}
-              onChange={(e) => setText(e.target.value)}
+              onChange={(e) => {
+                setText(e.target.value)
+                saveScriptDraft(projectId, e.target.value, lineBreaks)
+              }}
               onKeyDown={(e) => {
                 e.stopPropagation()
                 if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) align()
@@ -177,7 +182,15 @@ function ScriptBody() {
             />
             <div className="text-right font-mono text-[11px] text-muted tabular-nums">{t('script.wordCount', { count: text.trim() ? text.trim().split(/\s+/).length : 0 })}</div>
           </div>
-          <Toggle label={t('script.lineBreaks')} hint={t('script.lineBreaks.d')} checked={lineBreaks} onChange={setLineBreaks} />
+          <Toggle
+            label={t('script.lineBreaks')}
+            hint={t('script.lineBreaks.d')}
+            checked={lineBreaks}
+            onChange={(v) => {
+              setLineBreaks(v)
+              saveScriptDraft(projectId, text, v)
+            }}
+          />
           {error && (
             <p className="rounded-lg bg-cut/10 px-3 py-2 text-xs text-cut" role="alert">
               {error}

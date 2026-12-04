@@ -5,6 +5,17 @@ import { alignScript, type AlignStats } from './align'
 /** Largest script accepted (characters); ~150k words, far beyond a long video. */
 export const MAX_SCRIPT_CHARS = 1_000_000
 
+/** Last script per project for this session, so it survives an undo of the alignment. */
+const drafts = new Map<string, { text: string; lineBreaks: boolean }>()
+
+export function scriptDraft(projectId: string | undefined): { text: string; lineBreaks: boolean } | null {
+  return (projectId && drafts.get(projectId)) || null
+}
+
+export function saveScriptDraft(projectId: string, text: string, lineBreaks: boolean): void {
+  drafts.set(projectId, { text: text.slice(0, MAX_SCRIPT_CHARS), lineBreaks })
+}
+
 /**
  * Align `text` to the open project's words and apply it as one undoable edit.
  * Returns the alignment stats, or null when there is nothing to align to.
@@ -13,6 +24,7 @@ export function applyScript(text: string, opts: { lineBreaks?: boolean } = {}): 
   const p = getProject()
   if (!p || !p.words.length || !text.trim()) return null
   const res = alignScript<EditorWord>(p.words, text.slice(0, MAX_SCRIPT_CHARS), { language: p.language ?? undefined, lineBreaks: opts.lineBreaks })
+  saveScriptDraft(p.id, text, !!opts.lineBreaks)
   const ids = new Set(res.words.map((w) => w.id))
   updateProject((pp) => ({
     ...pp,

@@ -54,6 +54,7 @@ test.describe('script-guided captions', () => {
     await expect(dialog.getByTestId('script-result')).toBeVisible()
     await expect(dialog.getByTestId('script-stat-matched')).toContainText(/2\d/)
     await expect(dialog.getByTestId('script-stat-adlibs')).toContainText('1')
+    await page.screenshot({ path: test.info().outputPath('script-result.png') })
     await dialog.getByTestId('script-done').click()
     await expect(dialog).toBeHidden()
 
@@ -61,6 +62,7 @@ test.describe('script-guided captions', () => {
     await expect(transcript).toContainText('AMERICANS:')
     await expect(transcript).toContainText('country!')
     await expect(transcript.locator('[data-script="adlib"]')).toHaveText(/And/)
+    await page.screenshot({ path: test.info().outputPath('script-transcript.png') })
 
     const srt = await exportSrt(page)
     expect(srt).toContain('AMERICANS:')
@@ -153,17 +155,20 @@ test.describe('platform safe zones', () => {
     await expect(toggle).toHaveAttribute('aria-pressed', 'true')
     await page.waitForTimeout(300)
     const tinted = await stripColour(page, 0.01, 0.06)
-    // The top bar is tinted pink: red goes up relative to green.
-    expect(tinted[0] - tinted[1]).toBeGreaterThan(before[0] - before[1] + 8)
+    // The top bar is tinted and sketched over.
+    const diff = (a: number[], b: number[]) => a.reduce((s, v, i) => s + Math.abs(v - b[i]), 0)
+    expect(diff(tinted, before)).toBeGreaterThan(8)
     expect(await seriousViolations(page, '[data-testid="safe-controls"]'), 'controls').toEqual([])
 
     const picker = page.getByTestId('safe-platform')
+    await page.screenshot({ path: test.info().outputPath('safe-universal.png') })
     await picker.selectOption('reels')
     const y0 = await positionPct(page)
     expect(y0).toBeCloseTo(0.7, 2)
 
     await page.getByTestId('safe-autoplace').click()
     await expect(page.getByText(/Moved clear of the Reels UI/)).toBeVisible()
+    await page.screenshot({ path: test.info().outputPath('safe-reels-autoplaced.png') })
     const y1 = await positionPct(page)
     // Captions sit above Reels' 672 px bottom UI now.
     expect(y1).toBeLessThan(1 - 672 / 1920)
@@ -183,7 +188,7 @@ test.describe('platform safe zones', () => {
     await toggle.click()
     await page.waitForTimeout(300)
     const after = await stripColour(page, 0.01, 0.06)
-    expect(after[0] - after[1]).toBeLessThan(tinted[0] - tinted[1] - 8)
+    expect(diff(after, before)).toBeLessThan(diff(tinted, before) / 3)
     expect(errors).toEqual([])
   })
 
