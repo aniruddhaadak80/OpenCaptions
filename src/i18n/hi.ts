@@ -1,4 +1,5 @@
 import type { Messages } from './en'
+import { templatesHi } from './templates'
 
 /** हिन्दी (Hindi). Missing keys fall back to English at runtime; src/i18n/i18n.test.ts fails until every key is translated. */
 export const hi: Partial<Messages> = {
@@ -1109,4 +1110,5 @@ export const hi: Partial<Messages> = {
   'speakers.cam.synced': 'दूसरा कैमरा ऑडियो से सिंक हुआ (ऑफ़सेट {sec} से, भरोसा {pct}%)।',
   'speakers.cam.lowConfidence': 'ऑडियो का मेल कमज़ोर है। सिंक जाँचें और होंठ न मिलें तो थोड़ा खिसकाएँ।',
   'speakers.cam.notVideo': 'इस फ़ाइल में कोई वीडियो ट्रैक नहीं है।',
+  ...templatesHi,
 }

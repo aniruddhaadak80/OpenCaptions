@@ -52,7 +52,7 @@ export function topTerms(words: readonly Pick<Word, 'text'>[], n = 6): string[] 
     if (!key || key.length < 3 || STOPWORDS.has(key) || /^\d+$/.test(key)) continue
     const boost = POWER_WORDS.has(key) ? 1.5 : 1
     scores.set(key, (scores.get(key) ?? 0) + boost * Math.min(2, key.length / 5))
-    if (!display.has(key)) display.set(key, w.text.replace(/[^\p{L}\p{N}]+/gu, ''))
+    if (!display.has(key)) display.set(key, w.text.replace(/[^\p{L}\p{M}\p{N}]+/gu, ''))
   }
   return [...scores.entries()]
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
@@ -64,7 +64,7 @@ export function topTerms(words: readonly Pick<Word, 'text'>[], n = 6): string[] 
 export function toHashtag(term: string): string | null {
   const parts = term
     .normalize('NFKC')
-    .split(/[^\p{L}\p{N}]+/u)
+    .split(/[^\p{L}\p{M}\p{N}]+/u)
     .filter(Boolean)
   if (!parts.length) return null
   const tag = parts.map((p) => capitalize(p.toLocaleLowerCase())).join('')

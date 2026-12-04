@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 
-export type StyleTab = 'styles' | 'overlays'
+export type StyleTab = 'styles' | 'templates' | 'overlays'
 
 let tab: StyleTab = 'styles'
 const listeners = new Set<() => void>()

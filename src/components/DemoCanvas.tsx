@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef } from 'react'
 import type { Word } from '../engine'
 import { DEFAULT_BRAND, type BrandKit, type CaptionStyle } from '../captions/types'
 import { buildPages, drawCaptions } from '../render/captions'
+import { drawOverlays } from '../render/overlays'
+import type { Overlays } from '../captions/overlays'
 import { drawBackdrop, reducedMotion, whenIdle } from './backdrop'
 import { ensureFont } from '../captions/fonts'
 
@@ -45,6 +47,8 @@ export function DemoCanvas({
   className,
   paused,
   label,
+  overlays,
+  zoom = 0,
 }: {
   style: CaptionStyle
   text: string
@@ -55,6 +59,10 @@ export function DemoCanvas({
   className?: string
   paused?: boolean
   label?: string
+  /** Progress bar / title card / stickers drawn over the captions (template thumbnails). */
+  overlays?: Overlays
+  /** 0..1: pulse a punch-in on the backdrop to preview auto-zoom. */
+  zoom?: number
 }) {
   const ref = useRef<HTMLCanvasElement>(null)
   const words = useMemo(() => demoWords(text), [text])
@@ -72,9 +80,21 @@ export function DemoCanvas({
     const render = (now: number) => {
       const el = (now - start) / 1000
       const tt = still ? total * 0.45 : el % total
-      drawBackdrop(ctx, c.width, c.height, el, hue, scratch)
+      if (zoom > 0) {
+        // A punch-in on every other word, like auto-zoom on emphasised words.
+        const k = still ? 0 : Math.max(0, Math.sin((tt / 0.84) * Math.PI)) ** 4
+        const s = 1 + (0.04 + 0.1 * zoom) * k
+        ctx.save()
+        ctx.translate(c.width / 2, c.height / 2)
+        ctx.scale(s, s)
+        ctx.translate(-c.width / 2, -c.height / 2)
+        drawBackdrop(ctx, c.width, c.height, el, hue, scratch)
+        ctx.restore()
+      } else drawBackdrop(ctx, c.width, c.height, el, hue, scratch)
       // Still thumbnails show finished entrances (no half-blurred or flipped pages).
       drawCaptions(ctx, { pages, time: tt, style, brand: fullBrand, width: c.width, height: c.height, settled: still })
+      if (overlays)
+        drawOverlays(ctx, { overlays, time: tt, progress: tt / total, style, brand: fullBrand, width: c.width, height: c.height, settled: still })
     }
     // Nothing is drawn until the canvas scrolls into view: the first frame shows a full
     // caption line, then it animates once the page is idle. Off-screen canvases pause.
@@ -107,7 +127,7 @@ export function DemoCanvas({
       io.disconnect()
       unsub?.()
     }
-  }, [pages, style, fullBrand, hue, total, paused, text])
+  }, [pages, style, fullBrand, hue, total, paused, text, overlays, zoom])
 
   // Render at 2× so small thumbnails keep crisp, evenly spaced glyphs (3× costs 2.25× the pixels for little gain).
   const dpr = 2

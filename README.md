@@ -303,6 +303,20 @@ Live captions on **any video in a Chrome tab** (YouTube, Instagram, X, lectures)
 
 </td>
 </tr>
+<tr>
+<td valign="top">
+
+### 🧩 Templates
+**13 one-click looks** per niche (podcast, gaming, fitness, education, news, vlog, motivation, comedy, Bangla and Hindi creators, product demo, interview, faceless): caption style, overlays, auto-zoom, SFX, music and safe zone in one undo step. Save your own and share them as JSON.
+
+</td>
+<td valign="top">
+
+### 📑 Chapters & thumbnails
+**YouTube chapters and a description** with timestamps for the edited video, written on your device (optional local LLM). A **thumbnail maker** picks the best frame by face and sharpness, adds your hook title and exports PNG 1280×720 and 1080×1920.
+
+</td>
+</tr>
 </table>
 
 <p align="center"><img src="docs/assets/divider.svg" width="100%" alt=""/></p>
@@ -603,10 +617,10 @@ Found a vulnerability? Please report it **privately** through [GitHub's private 
 - [ ] 🤖 MCP server and `npx opencaptions` CLI for AI agents, bad-take removal *(in progress)*
 - [ ] 🗣️ On-device speaker diarization with per-speaker colours: [#3](https://github.com/aniruddhaadak80/OpenCaptions/issues/3)
 - [ ] 🧠 Bigger on-device LLM (~1.5B, WebGPU) for clip scoring and hook titles: [#4](https://github.com/aniruddhaadak80/OpenCaptions/issues/4)
-- [ ] 🎨 Templates gallery: one-click looks per niche: [#5](https://github.com/aniruddhaadak80/OpenCaptions/issues/5)
+- [x] 🎨 Templates gallery: one-click looks per niche: [#5](https://github.com/aniruddhaadak80/OpenCaptions/issues/5)
 - [ ] ⚡ Long-video performance and OOM-safe 60 fps export: [#6](https://github.com/aniruddhaadak80/OpenCaptions/issues/6)
 - [ ] 🎯 Bengali Whisper accuracy benchmark
-- [ ] 📑 Auto chapters, YouTube description and thumbnail generator: [#8](https://github.com/aniruddhaadak80/OpenCaptions/issues/8)
+- [x] 📑 Auto chapters, YouTube description and thumbnail generator: [#8](https://github.com/aniruddhaadak80/OpenCaptions/issues/8)
 - [ ] ✨ Animated stickers + Lottie: [#9](https://github.com/aniruddhaadak80/OpenCaptions/issues/9) `good first issue`
 - [ ] 📦 `.ocproj` project files + import SRT/ASS from Submagic and CapCut: [#10](https://github.com/aniruddhaadak80/OpenCaptions/issues/10) `good first issue`
 

@@ -1,4 +1,5 @@
 import type { Messages } from './en'
+import { templatesBn } from './templates'
 
 /** বাংলা (Bengali). Missing keys fall back to English at runtime; src/i18n/i18n.test.ts fails until every key is translated. */
 export const bn: Partial<Messages> = {
@@ -1109,4 +1110,5 @@ export const bn: Partial<Messages> = {
   'speakers.cam.synced': 'অডিও দিয়ে দ্বিতীয় ক্যামেরা সিঙ্ক হয়েছে (অফসেট {sec} সে, নিশ্চয়তা {pct}%)।',
   'speakers.cam.lowConfidence': 'অডিওর মিল দুর্বল। সিঙ্ক দেখে নিন, ঠোঁট না মিললে একটু সরিয়ে দিন।',
   'speakers.cam.notVideo': 'এই ফাইলে কোনো ভিডিও ট্র্যাক নেই।',
+  ...templatesBn,
 }

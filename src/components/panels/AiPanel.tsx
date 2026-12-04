@@ -27,6 +27,8 @@ import { BatchExport } from '../../ai/ui/BatchExport'
 import { FxSection } from '../../ai/ui/FxSection'
 import { SpeakersSection } from '../../speakers/ui/SpeakersSection'
 import { ViralityCard } from '../../ai/ui/ViralityCard'
+import { ChaptersSection } from '../../publish/ChaptersSection'
+import { ThumbnailSection } from '../../publish/ThumbnailSection'
 import type { JobKind, RunFn } from '../../ai/ui/types'
 import { Button, SectionLabel, Segmented, Slider, Toggle } from '../ui'
 
@@ -157,6 +159,10 @@ export function AiPanel() {
         )}
         {clips && clips.length > 0 && <BatchExport clips={clips} busy={busy} run={run} onNote={setNote} />}
       </section>
+
+      {/* ── YouTube chapters, description and thumbnail ── */}
+      <ChaptersSection />
+      <ThumbnailSection key={projectId} />
 
       {/* ── Motion & sound ── */}
       <FxSection busy={busy} run={run} onNote={setNote} />

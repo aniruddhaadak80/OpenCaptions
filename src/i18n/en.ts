@@ -1,3 +1,5 @@
+import { templatesEn } from './templates'
+
 /** English UI strings. Add a locale by copying this file and registering it in ./index.ts. */
 export const en = {
   'app.tagline': 'Animated captions. Free forever.',
@@ -1108,6 +1110,7 @@ export const en = {
   'speakers.cam.synced': 'Second camera synced by audio (offset {sec} s, confidence {pct}%).',
   'speakers.cam.lowConfidence': 'The audio match is weak. Check the sync and nudge it if lips look off.',
   'speakers.cam.notVideo': 'That file has no video track.',
+  ...templatesEn,
 } as const
 
 export type MessageKey = keyof typeof en
@@ -1128,6 +1131,13 @@ export type PendingKey = Extract<
   | `langs.${string}`
   | `privacy.${string}`
   | `agents.${string}`
+  | `templates.${string}`
+  | `publish.${string}`
+  | `tpl.${string}`
+  | 'styles.tab.templates'
+  | 'palette.templates'
+  | 'palette.chapters'
+  | 'palette.thumbnail'
   | `speakers.${string}`
   | 'palette.speakers'
   | 'ai.stage.speakers'
