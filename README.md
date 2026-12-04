@@ -242,6 +242,26 @@ On a phone the editor gets a **bottom tab bar** and draggable **bottom sheets** 
 
 </td>
 </tr>
+<tr>
+<td valign="top">
+
+### 🎙️ Pro audio
+On-device **noise removal** (RNNoise), **loudness normalisation** to −14 LUFS for Reels / Shorts / TikTok (or −16 for podcasts) with a true-peak limiter, and a **music bed** that ducks under your voice. Heard live in the preview, mixed into the export.
+
+</td>
+<td valign="top">
+
+### 🖼️ B-roll
+Lay your own **images, GIFs and clips** over the video as full screen, picture-in-picture or split screen, with Ken Burns and transitions. **Suggest B-roll** marks slots at key words so you just drop media in.
+
+</td>
+<td valign="top">
+
+### 🤬 Auto censor
+Finds swear words in English, Hindi and Bengali and **bleeps**, mutes or stars them (f**k) in the audio, captions and subtitle files, with a per-word override.
+
+</td>
+</tr>
 </table>
 
 <p align="center"><img src="docs/assets/divider.svg" width="100%" alt=""/></p>
