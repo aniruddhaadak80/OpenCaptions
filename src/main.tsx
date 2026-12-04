@@ -1,4 +1,4 @@
-import { StrictMode, type ReactNode } from 'react'
+import { StrictMode, startTransition, type ReactNode } from 'react'
 import { createRoot, hydrateRoot } from 'react-dom/client'
 import './styles/ui-fonts'
 import './styles/index.css'
@@ -35,13 +35,17 @@ const root = document.getElementById('root')!
 function mount(app: ReactNode) {
   const tree = <StrictMode>{app}</StrictMode>
   if (route && root.firstElementChild && getLocale() === route.locale) {
-    hydrateRoot(root, tree, {
-      onRecoverableError(err) {
-        // React recovers by rendering on the client; count it so tests can catch markup drift.
-        const w = window as { __ocHydrateErrors?: number }
-        w.__ocHydrateErrors = (w.__ocHydrateErrors ?? 0) + 1
-        if (import.meta.env.DEV) console.warn('[hydrate]', err)
-      },
+    // Hydrating inside a transition lets React yield to the browser every few milliseconds
+    // instead of adopting the whole landing page in one long main-thread task (mobile TBT).
+    startTransition(() => {
+      hydrateRoot(root, tree, {
+        onRecoverableError(err) {
+          // React recovers by rendering on the client; count it so tests can catch markup drift.
+          const w = window as { __ocHydrateErrors?: number }
+          w.__ocHydrateErrors = (w.__ocHydrateErrors ?? 0) + 1
+          if (import.meta.env.DEV) console.warn('[hydrate]', err)
+        },
+      })
     })
   } else {
     createRoot(root).render(tree)

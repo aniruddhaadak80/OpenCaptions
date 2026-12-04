@@ -134,8 +134,8 @@ export function Landing() {
       {/* Ambient backdrop */}
       <div className="pointer-events-none absolute inset-x-0 top-0 h-[1400px] overflow-hidden" aria-hidden>
         <div className="absolute -left-40 -top-40 size-[640px] rounded-full bg-sun/20 blur-[140px] dark:bg-sun/10" />
-        <div className="absolute -right-40 top-40 size-[560px] rounded-full bg-rose/20 blur-[140px] dark:bg-rose/15" />
-        <div className="absolute left-1/3 top-[700px] size-[520px] rounded-full bg-ember/15 blur-[160px] dark:bg-ember/10" />
+        <div className="absolute -right-40 top-40 size-[560px] rounded-full bg-rose/20 blur-[140px] max-md:hidden dark:bg-rose/15" />
+        <div className="absolute left-1/3 top-[700px] size-[520px] rounded-full bg-ember/15 blur-[160px] max-md:hidden dark:bg-ember/10" />
         <div className="oc-grain" />
       </div>
 
@@ -262,7 +262,7 @@ export function Landing() {
         <FeatureGrid />
         <HowItWorks />
 
-        <section id="styles" className="relative z-10 scroll-mt-20 pb-24" aria-labelledby="styles-title">
+        <section id="styles" className="oc-cv relative z-10 scroll-mt-20 pb-24" aria-labelledby="styles-title">
           <div className="mx-auto flex max-w-7xl items-end justify-between gap-4 px-5">
             <SectionHeading id="styles-title" kicker={t('hero.stylesCount', { count: PRESETS.length })} title={t('hero.styles')} lede={t('hero.styles.lede')} />
           </div>
@@ -294,8 +294,13 @@ export function Landing() {
           </div>
         </section>
 
-        <CompareTable onStart={focusDrop} />
-        <Faq />
+        {/* Below the fold: skip style/layout/paint until scrolled near (mobile TBT). */}
+        <div className="oc-cv">
+          <CompareTable onStart={focusDrop} />
+        </div>
+        <div className="oc-cv">
+          <Faq />
+        </div>
 
         <section className="relative z-10 mx-auto max-w-7xl px-5 pb-24" aria-labelledby="cta-title">
           <div className="relative overflow-hidden rounded-[2rem] bg-[#0b0b12] px-6 py-14 text-center text-white sm:px-12">

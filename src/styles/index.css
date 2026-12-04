@@ -279,3 +279,10 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Below-the-fold landing blocks: the browser skips their style, layout and paint until they
+   come near the viewport, which keeps the first main-thread task short on phones. */
+.oc-cv {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 900px;
+}
