@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { mkdirSync } from 'node:fs'
 import { ar } from '../src/i18n/ar'
 import { de } from '../src/i18n/de'
-import { en, type Messages } from '../src/i18n/en'
+import { en, type LocaleMessages } from '../src/i18n/en'
 import { es } from '../src/i18n/es'
 import { fr } from '../src/i18n/fr'
 import { gu } from '../src/i18n/gu'
@@ -16,7 +16,7 @@ import { ur } from '../src/i18n/ur'
 import { skipTour } from './helpers'
 
 /** The twelve UI languages added for issue #7, with the strings each page must show. */
-const LOCALES: { id: string; tag: string; dir: 'ltr' | 'rtl'; dict: Messages }[] = [
+const LOCALES: { id: string; tag: string; dir: 'ltr' | 'rtl'; dict: LocaleMessages }[] = [
   { id: 'es', tag: 'es', dir: 'ltr', dict: es },
   { id: 'pt-BR', tag: 'pt-BR', dir: 'ltr', dict: ptBR },
   { id: 'fr', tag: 'fr', dir: 'ltr', dict: fr },
