@@ -85,7 +85,11 @@ const SEGMENT = /^[A-Za-z0-9][A-Za-z0-9._-]{0,119}$/
 /** True for a relative, forward-slash path of plain segments: the only names we read or write. */
 export function isSafeEntryName(name: string): boolean {
   if (!name || name.length > 255) return false
-  if (name.startsWith('/') || name.includes('\\') || /[\x00-\x1f\x7f:]/.test(name)) return false
+  if (name.startsWith('/') || name.includes('\\') || name.includes(':')) return false
+  for (let i = 0; i < name.length; i++) {
+    const c = name.charCodeAt(i)
+    if (c < 0x20 || c === 0x7f) return false
+  }
   const parts = name.split('/')
   if (parts.length > 3) return false
   return parts.every((p) => p !== '.' && p !== '..' && SEGMENT.test(p) && !p.includes('..'))

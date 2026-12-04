@@ -104,9 +104,11 @@ describe('word timing estimation', () => {
     expect(w[1].end - w[1].start).toBeGreaterThan(w[0].end - w[0].start)
   })
 
-  it('counts a Bengali conjunct as one character', () => {
-    const [a, b] = estimateWordTimes({ start: 0, end: 1, text: 'ক্ষ কখ' })
-    expect(a.end - a.start).toBeCloseTo(b.end - b.start, 2)
+  it('counts a letter with its vowel sign as one character', () => {
+    const [a, b] = estimateWordTimes({ start: 0, end: 1, text: 'কি ক' })
+    expect(a.end - a.start).toBeCloseTo(b.end - b.start, 3)
+    const [c, d] = estimateWordTimes({ start: 0, end: 1, text: 'কি কখ' })
+    expect(c.end - c.start).toBeLessThan(d.end - d.start)
   })
 
   it('guesses the language from the script', () => {

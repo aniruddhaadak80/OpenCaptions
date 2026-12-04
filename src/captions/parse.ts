@@ -118,7 +118,7 @@ const PAUSE_AFTER: [RegExp, number][] = [
 ]
 
 let graphemer: Intl.Segmenter | null | undefined
-/** User-perceived characters (a Bengali conjunct counts once), falling back to code points. */
+/** User-perceived characters (a letter with its vowel signs counts once), falling back to code points. */
 function graphemes(s: string): number {
   if (graphemer === undefined) graphemer = typeof Intl !== 'undefined' && 'Segmenter' in Intl ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null
   if (!graphemer) return [...s].length

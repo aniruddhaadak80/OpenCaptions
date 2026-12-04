@@ -40,7 +40,7 @@ step; captions, cuts and styles are kept.
 Editor → transcript → Import accepts:
 
 - **SRT / VTT** (Submagic, CapCut, YouTube, Premiere…): word timings are estimated inside each cue,
-  weighted by grapheme count (a Bengali conjunct counts once) with a short pause after `, ; . ! ? ।`
+  weighted by grapheme count (a letter with its vowel signs counts once) with a short pause after `, ; . ! ? ।`
 - **ASS / SSA**: `\k`, `\kf`, `\K`, `\ko` karaoke tags give exact word timings; other override tags,
   `\N` breaks and layered duplicate lines are handled
 - **CapCut project files** (`draft_content.json` / `draft_info.json` from the CapCut desktop project
