@@ -1,0 +1,48 @@
+/* Bundled with the extension (OFL), so Bengali and Hindi labels render on systems without those fonts. */
+@font-face { font-family: 'Noto Sans Bengali'; src: url('/fonts/noto-sans-bengali-bengali-400-normal.woff2') format('woff2'); font-weight: 100 549; font-display: swap; unicode-range: U+0951-0952, U+0964-0965, U+0980-09FE, U+1CD0, U+1CD2, U+1CD5-1CD6, U+1CD8, U+1CE1, U+1CEA, U+1CED, U+1CF2, U+1CF5-1CF7, U+200C-200D, U+20B9, U+25CC, U+A8F1; }
+@font-face { font-family: 'Noto Sans Bengali'; src: url('/fonts/noto-sans-bengali-bengali-700-normal.woff2') format('woff2'); font-weight: 550 900; font-display: swap; unicode-range: U+0951-0952, U+0964-0965, U+0980-09FE, U+1CD0, U+1CD2, U+1CD5-1CD6, U+1CD8, U+1CE1, U+1CEA, U+1CED, U+1CF2, U+1CF5-1CF7, U+200C-200D, U+20B9, U+25CC, U+A8F1; }
+@font-face { font-family: 'Noto Sans Devanagari'; src: url('/fonts/noto-sans-devanagari-devanagari-400-normal.woff2') format('woff2'); font-weight: 100 549; font-display: swap; unicode-range: U+0900-097F, U+1CD0-1CF9, U+200C-200D, U+20A8, U+20B9, U+20F0, U+25CC, U+A830-A839, U+A8E0-A8FF, U+11B00-11B09; }
+@font-face { font-family: 'Noto Sans Devanagari'; src: url('/fonts/noto-sans-devanagari-devanagari-700-normal.woff2') format('woff2'); font-weight: 550 900; font-display: swap; unicode-range: U+0900-097F, U+1CD0-1CF9, U+200C-200D, U+20A8, U+20B9, U+20F0, U+25CC, U+A830-A839, U+A8E0-A8FF, U+11B00-11B09; }
+:root {
+  color-scheme: dark light;
+  --bg: #0b0b12;
+  --panel: #15131f;
+  --text: #f4f2ff;
+  --muted: #b9b4cc;
+  --line: #2c2840;
+  --accent: #7c3aed;
+  --accent-text: #ffffff;
+  --focus: #fbbf24;
+}
+@media (prefers-color-scheme: light) {
+  :root { --bg: #ffffff; --panel: #f5f3ff; --text: #17142a; --muted: #4c4766; --line: #d9d4ee; --accent: #6d28d9; --focus: #b45309; }
+}
+* { box-sizing: border-box; }
+/* On body, not :root: Chrome gives extension pages a default body font that would win over inheritance.
+   The bundled Indic faces come first; their unicode-range keeps Latin text on the system font. */
+body {
+  margin: 0; background: var(--bg); color: var(--text); width: 360px;
+  font: 14px/1.45 'Noto Sans Bengali', 'Noto Sans Devanagari', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+main { padding: 16px; display: grid; gap: 12px; }
+header { display: flex; align-items: center; gap: 10px; }
+h1 { font-size: 16px; margin: 0; }
+h2 { font-size: 13px; margin: 0 0 4px; }
+.status { margin: 0; min-height: 1.45em; color: var(--muted); }
+.status[data-state='error'] { color: #fca5a5; }
+@media (prefers-color-scheme: light) { .status[data-state='error'] { color: #b91c1c; } }
+button, select { font: inherit; color: inherit; }
+button { border-radius: 10px; border: 1px solid var(--line); background: var(--panel); padding: 8px 12px; cursor: pointer; min-height: 36px; }
+button:disabled { opacity: 0.55; cursor: not-allowed; }
+button.primary { background: var(--accent); color: var(--accent-text); border-color: transparent; font-weight: 700; min-height: 42px; }
+button.primary[aria-pressed='true'] { background: #be123c; }
+.grid { display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px 10px; align-items: center; }
+.grid label { color: var(--muted); }
+select { width: 100%; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; min-height: 34px; }
+.hint { grid-column: 1 / -1; margin: 0; font-size: 12px; color: var(--muted); }
+.row { display: flex; gap: 8px; flex-wrap: wrap; }
+.muted { color: var(--muted); margin: 0 0 6px; }
+.privacy { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+.privacy p { margin: 0 0 6px; font-size: 12.5px; color: var(--muted); }
+a { color: var(--text); text-underline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }

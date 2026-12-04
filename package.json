@@ -41,6 +41,8 @@
     "test:cli": "vitest run -c packages/cli/vitest.config.ts",
     "build:cli": "node packages/cli/build.mjs",
     "cli": "node packages/cli/dist/cli.mjs",
+    "build:extension": "node packages/extension/build.mjs",
+    "test:extension:e2e": "playwright test -c packages/extension/playwright.config.ts",
     "mcp": "node packages/cli/dist/mcp.mjs",
     "sample": "node scripts/make-sample.mjs",
     "screenshots": "node scripts/screenshots.mjs",

@@ -1,0 +1,12 @@
+{
+  "name": "@opencaptions/extension",
+  "private": true,
+  "version": "0.1.0",
+  "description": "OpenCaptions Chrome extension: live on-device captions for any video in a tab.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "vitest run -c vitest.config.ts"
+  }
+}

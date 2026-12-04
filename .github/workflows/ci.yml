@@ -59,3 +59,14 @@ jobs:
           name: dist
           path: dist
           retention-days: 7
+
+      # Chrome extension: build the unpacked folder + zip (never published from CI).
+      - name: Build Chrome extension
+        run: npm run build:extension
+
+      - name: Upload Chrome extension zip
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: opencaptions-extension
+          path: packages/extension/dist/*.zip
+          retention-days: 7
