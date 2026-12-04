@@ -7,7 +7,7 @@ import { detectSilences } from '../../../src/engine/silence'
 import type { TimeRange, Transcript } from '../../../src/engine/types'
 import { findBadTakes, type BadTake } from '../../../src/textedit/badtakes'
 import { captionWords, keptRanges, removedRanges, type EditorWord } from '../../../src/timeline/edit'
-import { ffmpegBin, probe, rangesExpr, run } from './media'
+import { ffmpegBin, probe, run } from './media'
 
 export interface CutOptions {
   /** Remove pauses between words (default true). */
@@ -83,11 +83,22 @@ export function liveWords(plan: Pick<CutPlan, 'removed' | 'words'>): EditorWord[
 export async function cutMedia(input: string, output: string, kept: readonly TimeRange[], opts: { crf?: number } = {}): Promise<void> {
   if (!kept.length) throw new Error('Nothing left to keep after cutting')
   const info = await probe(input)
-  const expr = rangesExpr(kept)
   const args = ['-v', 'error', '-nostdin', '-y', '-i', input]
+  // trim/atrim per kept range + concat: timestamps are rebuilt explicitly, which behaves the same
+  // on every ffmpeg (select/aselect + setpts=N/FRAME_RATE/TB kept the full length on ffmpeg 8.0).
+  const n = kept.length
   const filters: string[] = []
-  if (info.hasVideo) filters.push(`[0:v]select='${expr}',setpts=N/FRAME_RATE/TB[v]`)
-  if (info.hasAudio) filters.push(`[0:a]aselect='${expr}',asetpts=N/SR/TB[a]`)
+  const t = (x: number) => x.toFixed(3)
+  if (info.hasVideo) {
+    filters.push(`[0:v]split=${n}${kept.map((_, i) => `[vs${i}]`).join('')}`)
+    kept.forEach((r, i) => filters.push(`[vs${i}]trim=start=${t(r.start)}:end=${t(r.end)},setpts=PTS-STARTPTS[v${i}]`))
+  }
+  if (info.hasAudio) {
+    filters.push(`[0:a]asplit=${n}${kept.map((_, i) => `[as${i}]`).join('')}`)
+    kept.forEach((r, i) => filters.push(`[as${i}]atrim=start=${t(r.start)}:end=${t(r.end)},asetpts=PTS-STARTPTS[a${i}]`))
+  }
+  const ins = kept.map((_, i) => `${info.hasVideo ? `[v${i}]` : ''}${info.hasAudio ? `[a${i}]` : ''}`).join('')
+  filters.push(`${ins}concat=n=${n}:v=${info.hasVideo ? 1 : 0}:a=${info.hasAudio ? 1 : 0}${info.hasVideo ? '[v]' : ''}${info.hasAudio ? '[a]' : ''}`)
   args.push('-filter_complex', filters.join(';'))
   if (info.hasVideo) args.push('-map', '[v]', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', String(opts.crf ?? 20), '-pix_fmt', 'yuv420p')
   if (info.hasAudio) args.push('-map', '[a]', ...(info.hasVideo || /\.(m4a|mp4|aac)$/i.test(output) ? ['-c:a', 'aac', '-b:a', '160k'] : []))
