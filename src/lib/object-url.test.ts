@@ -22,6 +22,10 @@ describe('object URLs', () => {
     expect(v.getAttribute('src')).toBeNull()
     setMediaSource(v, 'blob:http://localhost/abc')
     expect(v.getAttribute('src')).toBe('blob:http://localhost/abc')
+    // Real object URLs pass through unchanged.
+    const real = 'blob:https://aniruddhaadak80.github.io/0b7c1b9e-3d1c-4f55-9e0a-6a3a9e4a1f7b'
+    setMediaSource(v, real)
+    expect(v.getAttribute('src')).toBe(real)
   })
 })
 

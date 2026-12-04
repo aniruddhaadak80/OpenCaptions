@@ -19,5 +19,7 @@ export function setMediaSource(el: HTMLMediaElement, url: string): void {
   if (typeof url !== 'string' || !url.startsWith('blob:') || /[<>"'`\s\\]/.test(url)) {
     throw new TypeError('Refusing to load a media source that is not an object URL')
   }
-  el.src = url
+  // A valid object URL (`blob:<ascii origin>/<uuid>`) is unchanged by encodeURI; serialising it
+  // anyway means no character of it can ever be read as markup by the media element.
+  el.src = encodeURI(url)
 }
