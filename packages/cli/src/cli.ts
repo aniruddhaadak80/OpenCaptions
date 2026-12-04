@@ -14,6 +14,7 @@ import { ASPECT_IDS, captionVideo } from './render'
 import { listStyles } from './styles'
 import { exportSubtitles, isSubtitleFormat, SUBTITLE_FORMATS } from './subtitles'
 import { getTranscript, type TranscribeFileOptions } from './transcript'
+import { applyScriptToTranscript, readScript } from './script'
 import { VERSION } from './version'
 import { romanizeTranscript } from './roman'
 import type { WhisperRunner } from '../../../src/engine/pipeline'
@@ -48,6 +49,7 @@ Common options
   -l, --language <code>       Spoken language, e.g. en, hi, bn (auto-detected by default)
   -s, --style <id>            Caption style id (default hormozi; see \`opencaptions styles\`)
       --roman                 Bengali / Hindi captions in Roman letters (Banglish / Hinglish)
+      --script <file>         Script you read (.txt): captions take its spelling, Whisper keeps the timing
       --json                  Machine-readable JSON on stdout (progress stays on stderr)
   -q, --quiet                 No progress output
   -h, --help / -v, --version
@@ -71,6 +73,7 @@ Examples
   opencaptions export talk.transcript.json -f srt -o talk.srt
   opencaptions caption vlog.mp4 -l bn --roman        # Banglish captions
   opencaptions transcribe reel.mp4 -m hinglish       # Hinglish transcript
+  opencaptions export talk.mp4 --script talk-script.txt -f srt
   opencaptions cut talk.mp4 --dry-run --json
 `
 
@@ -80,6 +83,7 @@ const OPTIONS = {
   model: { type: 'string', short: 'm' },
   language: { type: 'string', short: 'l' },
   style: { type: 'string', short: 's' },
+  script: { type: 'string' },
   format: { type: 'string', short: 'f' },
   json: { type: 'boolean' },
   quiet: { type: 'boolean', short: 'q' },
@@ -175,7 +179,10 @@ export async function runCli(argv: readonly string[], io: CliIO = defaultIO): Pr
   }
   const load = async (media: string | undefined, transcript: string | undefined): Promise<Transcript> => {
     const t = await getTranscript(media, transcript, tOpts())
-    return o.roman ? romanizeTranscript(t) : t
+    if (!o.script) return o.roman ? romanizeTranscript(t) : t
+    const { transcript: aligned, stats } = applyScriptToTranscript(t, await readScript(o.script))
+    log(`script: matched ${stats.matched}/${stats.scriptTokens} words, ${stats.substituted} replaced, ${stats.inserted} added, ${stats.adlibs} ad-libs kept, ${stats.skipped} skipped\n`)
+    return o.roman ? romanizeTranscript(aligned) : aligned
   }
   const cutFlags = (): CutOptions | null => {
     const all = !!o['cut-all']

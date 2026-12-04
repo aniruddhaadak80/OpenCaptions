@@ -266,6 +266,23 @@ Switch Bengali and Hindi captions to **Roman letters** ("kemon acho", "kya scene
 
 </td>
 </tr>
+<tr>
+<td valign="top">
+
+### 📜 Captions from your script
+**Paste the script you read** and captions take its exact spelling and punctuation while keeping Whisper's word timing. Works across English, Bengali and Hindi (even a romanised script on Devanagari speech); ad-libs stay as spoken and doubtful words are marked for review. Also `--script` in the CLI.
+
+</td>
+<td valign="top">
+
+### 📱 Platform safe zones
+Toggle **TikTok, Reels, Shorts** or an all-platforms box over the preview (never in the export) and press **Auto-place** to move captions and the hook title out of the app buttons and off faces.
+
+</td>
+<td valign="top">
+
+</td>
+</tr>
 </table>
 
 <p align="center"><img src="docs/assets/divider.svg" width="100%" alt=""/></p>

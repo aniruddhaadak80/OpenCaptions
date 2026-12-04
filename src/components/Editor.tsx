@@ -3,6 +3,7 @@ import {
   ArrowLeft,
   Captions,
   Download,
+  FileText,
   Pause,
   Play,
   Redo2,
@@ -40,6 +41,7 @@ import { TopControls } from './TopControls'
 import { TranscribeDialog } from './TranscribeDialog'
 import { TranscriptEditor } from './TranscriptEditor'
 import { TextEditPanel } from '../textedit/TextEditPanel'
+import { ScriptDialog } from '../script-align/ScriptDialog'
 import { useTranscriptMode } from '../textedit/mode'
 import { Onboarding } from './Onboarding'
 import { MobileEditor } from './layout/MobileEditor'
@@ -145,6 +147,7 @@ export function Editor() {
         )}
       </div>
       <TranscribeDialog />
+      <ScriptDialog />
       <ExportDialog />
       <ShortcutsDialog />
       <Onboarding />
@@ -204,6 +207,11 @@ function TranscriptHeader({ onImport, onTranscribe }: { onImport: () => void; on
       )}
       <div className="ms-auto flex shrink-0 items-center">
         {count > 0 && <TranscriptModeSwitch />}
+        {count > 0 && (
+          <IconButton label={t('script.open')} onClick={() => setUi({ dialog: 'script' })} data-testid="open-script">
+            <FileText className="size-4" />
+          </IconButton>
+        )}
         <IconButton label={t('editor.import')} onClick={onImport} data-testid="transcript-import">
           <Upload className="size-4" />
         </IconButton>

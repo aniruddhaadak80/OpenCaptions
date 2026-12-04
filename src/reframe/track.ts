@@ -27,6 +27,8 @@ export interface FaceTrack {
   coverage: number
   /** Sampling rate used for analysis. */
   fps: number
+  /** Confident raw detections (centre + size), used to keep captions off faces. Older projects lack it. */
+  faces?: FaceSample[]
 }
 
 export interface SmoothOptions {
@@ -112,7 +114,8 @@ export function smoothTrack(samples: readonly FaceSample[], opts: SmoothOptions 
     }
   }
   const points = smooth.map((p) => ({ t: round(p.t), x: round(clamp01(p.x)), y: round(clamp01(p.y)) }))
-  return { points, coverage, fps }
+  const faces = hits.map((s) => ({ t: round(s.t), x: round(s.x), y: round(s.y), size: round(s.size), score: round(s.score) }))
+  return { points, coverage, fps, faces }
 }
 
 const round = (v: number) => Math.round(v * 1e4) / 1e4

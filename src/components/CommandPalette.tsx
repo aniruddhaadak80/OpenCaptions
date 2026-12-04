@@ -22,8 +22,10 @@ import {
   Play,
   Redo2,
   Replace,
+  ScanFace,
   Search,
   ShieldAlert,
+  Smartphone,
   Sparkles,
   Star,
   Sun,
@@ -38,6 +40,7 @@ import { MOD, score, setPaletteOpen, usePaletteOpen } from '../app/palette'
 import { togglePlay } from '../app/player'
 import { setThemePref } from '../app/theme'
 import { toast } from '../app/toast'
+import { autoPlaceWithToast, setSafeOverlay } from '../app/safe-zone-actions'
 import { LOCALES, setLocale, useT, type MessageKey } from '../i18n'
 import { cx } from '../lib/cx'
 import { listProjects, type ProjectSummary } from '../state/persist'
@@ -291,6 +294,30 @@ export function CommandPalette() {
             setStyleTab('styles')
             toast(roman ? t('roman.on') : t('roman.off'), { kind: 'success', action: { label: t('common.undo'), run: undo } })
           },
+        },
+        {
+          id: 'script',
+          label: t('palette.script'),
+          group: g.actions,
+          icon: FileText,
+          keywords: 'script paste align transcript accuracy correct spelling teleprompter',
+          run: () => setUi({ dialog: 'script' }),
+        },
+        {
+          id: 'safe-zones',
+          label: t('palette.safeZones'),
+          group: g.actions,
+          icon: Smartphone,
+          keywords: 'safe zone tiktok reels shorts overlay guide ui',
+          run: () => setSafeOverlay(!getProject()?.brand.showSafeZone),
+        },
+        {
+          id: 'auto-place',
+          label: t('palette.autoPlace'),
+          group: g.actions,
+          icon: ScanFace,
+          keywords: 'auto place position captions safe zone face hook title move',
+          run: () => autoPlaceWithToast(t),
         },
         { id: 'shortcuts', label: t('nav.shortcuts'), group: g.nav, icon: Keyboard, keys: ['?'], run: () => setUi({ dialog: 'shortcuts' }) },
         { id: 'home', label: t('palette.home'), group: g.nav, icon: ArrowLeft, keywords: 'projects dashboard close', run: closeProject },

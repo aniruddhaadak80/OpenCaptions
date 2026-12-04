@@ -1,4 +1,4 @@
-import { existsSync, rmSync } from 'node:fs'
+import { existsSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
@@ -67,6 +67,17 @@ describe('MCP server', () => {
     expect(cut.data.content.match(/So/g)).toHaveLength(1)
     expect(cut.data.content).not.toContain('um')
     expect(existsSync(join(dir, 'x.vtt'))).toBe(true)
+  })
+
+  it('export_subtitles takes a script for exact spelling', async () => {
+    const script = join(dir, 'mcp-script.txt')
+    writeFileSync(script, 'So, today I want to show you THIS!')
+    const r = await call('export_subtitles', { transcript: FIXTURE_TRANSCRIPT, format: 'srt', script })
+    expect(r.isError, r.content[0]?.text).toBeFalsy()
+    expect(r.data.content).toContain('THIS!')
+    expect(r.data.content).toContain('um')
+    const { tools } = await client.listTools()
+    for (const name of ['transcribe', 'caption_video', 'export_subtitles']) expect(Object.keys(tools.find((t) => t.name === name)!.inputSchema.properties ?? {})).toContain('script')
   })
 
   it('cut_silences dry run returns the bad takes', async () => {

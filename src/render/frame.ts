@@ -81,12 +81,17 @@ export interface SafeRect {
   right: number
 }
 
-/** Fractions of the frame covered by each platform's UI (portrait). */
+/**
+ * Fractions of the frame the caption renderer keeps clear (portrait). These are the hard limits
+ * the renderer clamps to; the precise per-platform guidance (preview overlay and Auto-place) lives
+ * in ./safe-zones.
+ */
 export const SAFE_ZONES: Record<SafeZoneId, SafeRect> = {
   none: { top: 0.05, bottom: 0.05, left: 0.06, right: 0.06 },
   tiktok: { top: 0.12, bottom: 0.2, left: 0.06, right: 0.15 },
   reels: { top: 0.13, bottom: 0.24, left: 0.06, right: 0.14 },
   shorts: { top: 0.1, bottom: 0.19, left: 0.06, right: 0.14 },
+  universal: { top: 0.13, bottom: 0.24, left: 0.06, right: 0.15 },
 }
 
 /** Safe area in pixels. Platform zones only apply to portrait frames. */

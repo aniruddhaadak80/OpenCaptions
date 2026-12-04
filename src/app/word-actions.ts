@@ -15,13 +15,13 @@ export function editWordText(id: string, text: string): void {
     if (tokens.length === 0) return { ...p, words: p.words.filter((x) => x.id !== id) }
     if (tokens.length === 1) {
       if (tokens[0] === w.text) return p
-      return { ...p, words: p.words.map((x) => (x.id === id ? { ...x, text: tokens[0], isFiller: false } : x)) }
+      return { ...p, words: p.words.map((x) => (x.id === id ? { ...x, text: tokens[0], isFiller: false, script: undefined } : x)) }
     }
     const total = tokens.reduce((s, tk) => s + tk.length + 1, 0)
     let t = w.start
     const parts: EditorWord[] = tokens.map((tk, k) => {
       const dur = ((w.end - w.start) * (tk.length + 1)) / total
-      const part = { ...w, id: k === 0 ? w.id : `${w.id}.${k}.${Date.now().toString(36)}`, text: tk, start: t, end: t + dur, isFiller: false }
+      const part = { ...w, id: k === 0 ? w.id : `${w.id}.${k}.${Date.now().toString(36)}`, text: tk, start: t, end: t + dur, isFiller: false, script: undefined }
       t += dur
       return part
     })

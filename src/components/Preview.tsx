@@ -27,6 +27,8 @@ import { drawBrollGuides } from '../broll/guides'
 import { CensorPreview } from '../censor/preview'
 import { ensureCaptionScripts } from '../captions/script-fonts'
 import { audioEffect, censorRanges } from '../censor'
+import { facesAt } from '../app/auto-place'
+import { SafeZoneControls } from './SafeZoneControls'
 
 /**
  * Live preview: the <video> plays hidden, and every animation frame is composed onto a
@@ -206,7 +208,7 @@ export function Preview({ skipCuts }: { skipCuts: boolean }) {
             settled: !v || v.paused,
           })
         }
-        if (p.brand.showSafeZone && H > W) drawSafeGuides(ctx, p.brand.safeZone, W, H)
+        if (p.brand.showSafeZone && H > W) drawSafeGuides(ctx, p.brand.safeZone, W, H, { faces: facesAt(p, fxRef.current.plan, time, W, H) })
         // Editor-only: B-roll placeholders and the selected picture-in-picture handles (never exported).
         if (broll.clips.length) drawBrollGuides(ctx, { broll, time, width: W, height: H, selectedId: uiStore.get().brollId, label: brollLabel.current })
         const drag = dragRef.current
@@ -384,6 +386,7 @@ export function Preview({ skipCuts }: { skipCuts: boolean }) {
         <div className="pointer-events-none absolute top-2.5 start-2.5 rounded-full bg-black/55 backdrop-blur px-2 py-0.5 font-mono text-[10px] text-white/80">
           {out.width}×{out.height}
         </div>
+        <SafeZoneControls portrait={out.height > out.width} />
       </div>
     </div>
   )
