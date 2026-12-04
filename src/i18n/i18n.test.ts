@@ -13,6 +13,7 @@ async function all(): Promise<[Locale, Partial<Messages>][]> {
 
 // Strings that are identical in every language: formats, units, product names.
 const TECHNICAL = new Set<keyof Messages>([
+  'agents.tab.cli',
   'export.format.mp4',
   'export.format.gif',
   'export.preset.social-30',
