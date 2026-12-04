@@ -1,6 +1,7 @@
 import type { TimeRange } from '../engine'
 import type { SubCue } from '../ai/translate'
 import type { AiFx } from '../ai/fx'
+import type { AudioPro } from '../audio/settings'
 import { DEFAULT_STYLE_ID } from '../captions/presets'
 import { DEFAULT_BRAND, type BrandKit, type WordMeta } from '../captions/types'
 import type { Overlays } from '../captions/overlays'
@@ -44,6 +45,8 @@ export interface Project {
   overlays?: Overlays
   /** AI motion & sound: auto-zoom, face-tracking reframe, auto SFX (AI panel). */
   fx?: AiFx
+  /** Pro audio: noise removal, loudness normalisation, music bed with auto-ducking (Audio panel). */
+  audio?: AudioPro
 }
 
 export const DEFAULT_CUTS: CutSettings = { silences: true, fillers: true, minGapSec: 0.5, padSec: 0.1 }
