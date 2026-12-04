@@ -50,6 +50,7 @@
     "og": "node scripts/render-og.mjs"
   },
   "dependencies": {
+    "@contentauth/c2pa-web": "^0.17.3",
     "@ffmpeg/core": "^0.12.10",
     "@ffmpeg/ffmpeg": "^0.12.15",
     "@fontsource-variable/bricolage-grotesque": "^5.3.0",
@@ -78,6 +79,7 @@
     "@huggingface/transformers": "^4.3.2",
     "@jitsi/rnnoise-wasm": "^0.2.1",
     "@mediapipe/tasks-vision": "^1.2.3",
+    "fflate": "^0.8.3",
     "gifenc": "^1.0.3",
     "idb-keyval": "^6.3.0",
     "lucide-react": "^1.87.0",

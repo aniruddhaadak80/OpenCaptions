@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Copy, Film, Pencil, Search, Trash } from 'lucide-react'
+import { Copy, FileDown, Film, Pencil, Search, Trash } from 'lucide-react'
 import { openStored } from '../../app/actions'
+import { downloadStoredProject } from '../../app/project-file'
 import { copyName, forgetThumbnail, thumbnailUrl } from '../../app/projects'
 import { toast } from '../../app/toast'
 import { getPreset } from '../../captions/presets'
@@ -153,6 +154,11 @@ export function Dashboard({ onError }: { onError: (msg: string) => void }) {
               }}
               onRename={(name) => void rename(p, name)}
               onDuplicate={() => void duplicate(p)}
+              onSaveFile={() =>
+                void downloadStoredProject(p.id, { includeMedia: true })
+                  .then((ok) => ok && toast(t('projfile.saved', { name: p.name }), { kind: 'success' }))
+                  .catch((e) => onError((e as Error).message))
+              }
               onDelete={() => void remove(p)}
             />
           ))}
@@ -167,12 +173,14 @@ function ProjectCard({
   onOpen,
   onRename,
   onDuplicate,
+  onSaveFile,
   onDelete,
 }: {
   p: ProjectSummary
   onOpen: () => void
   onRename: (name: string) => void
   onDuplicate: () => void
+  onSaveFile: () => void
   onDelete: () => void
 }) {
   const t = useT()
@@ -246,6 +254,9 @@ function ProjectCard({
           </CardAction>
           <CardAction label={`${t('dash.duplicate')}: ${p.name}`} onClick={onDuplicate} testId="project-duplicate">
             <Copy className="size-3.5" />
+          </CardAction>
+          <CardAction label={`${t('dash.saveFile')}: ${p.name}`} onClick={onSaveFile} testId="project-save-file">
+            <FileDown className="size-3.5" />
           </CardAction>
           <CardAction label={`${t('common.delete')}: ${p.name}`} onClick={onDelete} testId="project-delete" danger>
             <Trash className="size-3.5" />

@@ -150,6 +150,12 @@ export default defineConfig({
             options: { cacheName: 'oc-script-fonts', expiration: { maxEntries: 400, maxAgeSeconds: 60 * 60 * 24 * 365 } },
           },
           {
+            // Content Credentials (C2PA) SDK wasm (~9 MB): only fetched when the opt-in export signing runs.
+            urlPattern: ({ url }) => /\/assets\/c2pa[^/]*\.wasm$/.test(url.pathname),
+            handler: 'CacheFirst',
+            options: { cacheName: 'oc-c2pa', expiration: { maxEntries: 2 } },
+          },
+          {
             urlPattern: ({ url }) => url.pathname.includes('/sample/'),
             handler: 'CacheFirst',
             options: { cacheName: 'oc-sample', expiration: { maxEntries: 4 } },

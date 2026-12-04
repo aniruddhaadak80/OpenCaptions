@@ -69,6 +69,8 @@ export interface Project {
   speakers?: SpeakerSettings
   /** Template last applied from the Style panel's Templates gallery (highlights its card). */
   templateId?: string
+  /** What went into this edit, for Content Credentials on export (e.g. an AI voice or dub). */
+  provenance?: { aiVoice?: boolean }
 }
 
 export const DEFAULT_CUTS: CutSettings = { silences: true, fillers: true, minGapSec: 0.5, padSec: 0.1 }

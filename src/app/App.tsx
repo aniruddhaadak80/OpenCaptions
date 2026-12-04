@@ -7,12 +7,14 @@ import { Landing } from '../components/Landing'
 import { PwaToast } from '../components/PwaToast'
 import { Toaster } from '../components/Toaster'
 import { startAutosave } from '../state/persist'
+import { startSessionTracking } from './session'
 import { useHasProject } from '../state/store'
 
 /** `page` replaces the landing on the guide pages; opening a video shows the editor either way. */
 export function App({ page }: { page?: ReactNode } = {}) {
   const hasProject = useHasProject()
   useEffect(() => startAutosave(), [])
+  useEffect(() => startSessionTracking(), [])
   // Each view starts at the top (opening a project from far down the landing page).
   const first = useRef(true)
   const [switched, setSwitched] = useState(false)

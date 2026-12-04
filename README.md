@@ -317,6 +317,26 @@ Live captions on **any video in a Chrome tab** (YouTube, Instagram, X, lectures)
 
 </td>
 </tr>
+<tr>
+<td valign="top">
+
+### 📦 Project files
+Save a whole project (captions, cuts, styles, B-roll, music and optionally the video) as one **`.ocproj`** file and open it on any device. Autosave keeps every project in your browser, and a crashed or reloaded tab offers to **restore** where you left off.
+
+</td>
+<td valign="top">
+
+### 🔁 Import from Submagic & CapCut
+Bring captions over from other tools: **SRT, VTT, ASS/SSA** (karaoke tags give exact word timings) and **CapCut project files** (`draft_content.json`). Word timings are estimated per syllable-weighted word when the file has none.
+
+</td>
+<td valign="top">
+
+### 🛡️ Content Credentials
+Opt-in **C2PA** signing of MP4 exports: a tamper-evident record that the video was edited with OpenCaptions and whether an **AI voice or dub** was used. Signed on your device with a self-issued key, so checkers show the signer as *unknown* ([details](docs/CONTENT_CREDENTIALS.md)).
+
+</td>
+</tr>
 </table>
 
 <p align="center"><img src="docs/assets/divider.svg" width="100%" alt=""/></p>
@@ -609,6 +629,7 @@ Found a vulnerability? Please report it **privately** through [GitHub's private 
 - [x] Auto-zoom punch-ins and auto sound effects
 - [x] Beat sync: BPM detection, beat markers, caption pops / zoom punches / B-roll cuts on the beat, Beat Sync caption style
 - [x] Batch export of the top AI clips
+- [x] `.ocproj` project files, crash restore, caption import from Submagic / CapCut (SRT, VTT, ASS, CapCut drafts) and C2PA Content Credentials
 
 **Up next** (full list with priorities in [docs/ROADMAP.md](docs/ROADMAP.md)):
 
@@ -622,7 +643,6 @@ Found a vulnerability? Please report it **privately** through [GitHub's private 
 - [ ] 🎯 Bengali Whisper accuracy benchmark
 - [x] 📑 Auto chapters, YouTube description and thumbnail generator: [#8](https://github.com/aniruddhaadak80/OpenCaptions/issues/8)
 - [ ] ✨ Animated stickers + Lottie: [#9](https://github.com/aniruddhaadak80/OpenCaptions/issues/9) `good first issue`
-- [ ] 📦 `.ocproj` project files + import SRT/ASS from Submagic and CapCut: [#10](https://github.com/aniruddhaadak80/OpenCaptions/issues/10) `good first issue`
 
 Have an idea? [Open a feature request](https://github.com/aniruddhaadak80/OpenCaptions/issues/new?template=feature_request.yml) or [ask for a caption style](https://github.com/aniruddhaadak80/OpenCaptions/issues/new?template=style_request.yml).
 

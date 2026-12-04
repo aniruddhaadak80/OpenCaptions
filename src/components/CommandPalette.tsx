@@ -24,6 +24,7 @@ import {
   Redo2,
   Replace,
   ScanFace,
+  Save,
   Search,
   ShieldAlert,
   Smartphone,
@@ -135,7 +136,8 @@ export function CommandPalette() {
         { id: 'play', label: playing ? t('player.pause') : t('player.play'), group: g.actions, icon: playing ? Pause : Play, keys: ['Space'], run: togglePlay },
         { id: 'export', label: t('palette.export'), group: g.actions, icon: Download, keys: [MOD, 'E'], keywords: 'mp4 gif render download', run: () => setUi({ dialog: 'export' }) },
         { id: 'transcribe', label: t('editor.transcribe'), group: g.actions, icon: WandSparkles, keywords: 'whisper transcribe subtitles', run: () => setUi({ dialog: 'transcribe' }) },
-        { id: 'import', label: t('editor.import'), group: g.actions, icon: FileText, keywords: 'srt vtt json subtitles', run: () => clickTestId('import-captions') },
+        { id: 'import', label: t('editor.import'), group: g.actions, icon: FileText, keywords: 'srt vtt ass ssa json capcut submagic subtitles', run: () => clickTestId('import-captions') },
+        { id: 'save-project', label: t('projfile.save'), group: g.actions, icon: Save, keywords: 'ocproj project file backup share zip', run: () => setUi({ dialog: 'project' }) },
         { id: 'undo', label: t('common.undo'), group: g.actions, icon: Undo2, keys: [MOD, 'Z'], run: undo },
         { id: 'redo', label: t('common.redo'), group: g.actions, icon: Redo2, keys: [MOD, 'Shift', 'Z'], run: redo },
         ...PANELS.map((p, i) => ({

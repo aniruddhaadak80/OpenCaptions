@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Download, FileText, Film, RefreshCcw, ShieldCheck } from 'lucide-react'
+import { BadgeCheck, Download, ExternalLink, FileText, Film, RefreshCcw, ShieldCheck } from 'lucide-react'
 import {
   applyPreset,
   DEFAULT_EXPORT,
@@ -15,7 +15,8 @@ import { gifShortSide } from '../export/presets'
 import { useT, type MessageKey } from '../i18n'
 import { downloadBlob, formatBytes, safeFileName } from '../lib/media'
 import { getMedia } from '../state/media'
-import { getProject, setUi, useProject, useUi } from '../state/store'
+import { getProject, setUi, updateProject, useProject, useUi } from '../state/store'
+import { usesAiVoice } from '../app/project-file'
 import { outputSize } from '../render/frame'
 import { pause } from '../app/player'
 import { friendlyErrorKey } from '../app/errors'
@@ -24,7 +25,29 @@ import { Button, Dialog, SectionLabel, Segmented, Slider, Toggle } from './ui'
 import { Confetti } from './Confetti'
 import { toast } from '../app/toast'
 
-type Result = { url: string; blob: Blob; encoder: string; ms: number; format: ExportFormat; extension: string; dubbed?: boolean }
+type Result = {
+  url: string
+  blob: Blob
+  encoder: string
+  ms: number
+  format: ExportFormat
+  extension: string
+  dubbed?: boolean
+  /** Content Credentials were embedded. */
+  c2pa?: boolean
+  /** Signing was asked for but failed (the export itself is kept). */
+  c2paError?: string
+}
+
+const C2PA_KEY = 'oc:c2pa'
+const VERIFY_URL = 'https://contentcredentials.org/verify'
+function readC2paPref(): boolean {
+  try {
+    return localStorage.getItem(C2PA_KEY) === '1'
+  } catch {
+    return false
+  }
+}
 
 /** Platform presets shown as cards (GIF and overlay are formats, picked below). */
 const PLATFORM_PRESETS: ExportPresetId[] = ['social-30', 'social-60', 'square', 'landscape']
@@ -41,6 +64,16 @@ export function ExportDialog() {
   const media = useProject((p) => p.media)
   const aspect = useProject((p) => p.reframe.aspect)
   const hasWords = useProject((p) => p.words.length > 0)
+  const aiVoice = useProject((p) => usesAiVoice(p))
+  const [c2pa, setC2paState] = useState(readC2paPref)
+  const setC2pa = (v: boolean) => {
+    setC2paState(v)
+    try {
+      localStorage.setItem(C2PA_KEY, v ? '1' : '0')
+    } catch {
+      /* ignore */
+    }
+  }
   const [opts, setOpts] = useState<ExportOptions>(DEFAULT_EXPORT)
   const [preset, setPreset] = useState<ExportPresetId | null>(null)
   const format: ExportFormat = opts.format ?? 'mp4'
@@ -97,8 +130,28 @@ export function ExportDialog() {
     setStartedAt(t0)
     setNow(t0)
     try {
-      const { blob, encoder, format: f, extension, dubbed } = await exportVideo(p, m.blob, opts, setProgress, abort.current.signal)
-      setResult({ blob, encoder, format: f, extension, dubbed, url: URL.createObjectURL(blob), ms: performance.now() - t0 })
+      const out = await exportVideo(p, m.blob, opts, setProgress, abort.current.signal)
+      const { encoder, format: f, extension, dubbed } = out
+      let blob = out.blob
+      let signed: Pick<Result, 'c2pa' | 'c2paError'> = {}
+      if (c2pa && f === 'mp4') {
+        setProgress({ phase: 'finalize', progress: 0.5, detail: t('c2pa.phase') })
+        try {
+          const { signMp4 } = await import('../c2pa/sign')
+          blob = await signMp4(blob, {
+            title: `${safeFileName(p.name)}.${extension}`,
+            source: p.media ? { name: p.media.name, type: p.media.type } : null,
+            captions: opts.captions,
+            cuts: p.autoCuts.length > 0 || p.words.some((w) => w.cut),
+            aiVoice: usesAiVoice(p),
+          })
+          signed = { c2pa: true }
+        } catch (err) {
+          signed = { c2paError: (err as Error)?.message ?? String(err) }
+        }
+        if (abort.current.signal.aborted) throw new DOMException('Export cancelled', 'AbortError')
+      }
+      setResult({ blob, encoder, format: f, extension, dubbed, url: URL.createObjectURL(blob), ms: performance.now() - t0, ...signed })
       setCelebrate((n) => n + 1)
       toast(t('export.toast', { size: formatBytes(blob.size), s: ((performance.now() - t0) / 1000).toFixed(1) }), { kind: 'success' })
     } catch (e) {
@@ -197,6 +250,23 @@ export function ExportDialog() {
               {t('dub.export.note')}
             </p>
           )}
+          {result.c2pa && (
+            <div className="flex items-start gap-3 rounded-2xl border border-line bg-raised/60 px-4 py-3" data-testid="c2pa-added">
+              <BadgeCheck className="mt-0.5 size-5 shrink-0 text-sun" aria-hidden />
+              <div className="text-sm">
+                <div className="font-medium">{t('c2pa.added')}</div>
+                <p className="text-xs text-muted">{t('c2pa.added.d')}</p>
+                <a href={VERIFY_URL} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex items-center gap-1 text-xs font-medium underline underline-offset-2">
+                  {t('c2pa.verify')} <ExternalLink className="size-3" aria-hidden />
+                </a>
+              </div>
+            </div>
+          )}
+          {result.c2paError && (
+            <p role="alert" className="rounded-xl bg-cut/10 px-3 py-2 text-sm text-cut" data-testid="c2pa-failed">
+              {t('c2pa.failed', { message: result.c2paError })}
+            </p>
+          )}
           <div className="flex flex-wrap gap-2">
             <Button variant="primary" size="lg" onClick={() => downloadBlob(result.blob, `${safeFileName(name)}${result.dubbed ? '-ai-dubbed' : ''}.${result.extension}`)} data-testid="download-mp4">
               <Download className="size-4" /> {t('export.download', { format: result.extension.toUpperCase() })}
@@ -290,6 +360,28 @@ export function ExportDialog() {
                 {format === 'gif' && <p className="mt-1 text-[11px] text-muted">{t('export.sizeGif')}</p>}
               </div>
               {format !== 'webm-overlay' && <Toggle label={t('export.burn')} checked={opts.captions} onChange={(v) => change({ captions: v })} />}
+              {format === 'mp4' ? (
+                <div className="space-y-1 rounded-2xl border border-line px-3 py-2" data-testid="c2pa-section">
+                  <Toggle label={t('c2pa.toggle')} checked={c2pa} onChange={setC2pa} hint={t('c2pa.toggle.d')} />
+                  {c2pa && (
+                    <label className="flex cursor-pointer items-center gap-2 py-1 text-sm">
+                      <input
+                        type="checkbox"
+                        className="size-4 accent-[var(--color-sun)]"
+                        checked={aiVoice}
+                        data-testid="c2pa-ai-voice"
+                        onChange={(e) => {
+                          const v = e.target.checked
+                          updateProject((p) => ({ ...p, provenance: { ...p.provenance, aiVoice: v } }), { undoable: false })
+                        }}
+                      />
+                      {t('c2pa.aiVoice')}
+                    </label>
+                  )}
+                </div>
+              ) : (
+                c2pa && <p className="text-xs text-muted">{t('c2pa.mp4Only')}</p>
+              )}
               {format !== 'gif' && (
                 <div>
                   <div className="mb-1.5 text-[13px] text-muted">{t('export.encoder')}</div>
