@@ -137,7 +137,12 @@ for (const vp of VIEWPORTS) {
           await expect(page.getByTestId('panel-style')).toContainText(loc.dict['editor.panel.style'])
           // The timeline keeps the video's left-to-right clock in every language.
           await expect(page.locator('[role="slider"]').first().locator('xpath=ancestor::*[@dir="ltr"][1]')).toHaveCount(1)
+          // Style descriptions in the gallery are translated too.
+          await expect(page.getByTestId('style-hormozi')).toContainText(loc.dict['style.tagline.hormozi'])
+          await expect(page.getByTestId('style-hormozi')).not.toContainText(en['style.tagline.hormozi'])
         }
+        // Back / play / forward and the clock read left to right in every language.
+        await expect(page.getByTestId('player-bar')).toHaveAttribute('dir', 'ltr')
         // The (English) transcript keeps its own direction inside an RTL UI.
         await expect(page.getByTestId('transcript')).toHaveAttribute('dir', 'ltr')
         await page.evaluate(() => document.fonts.ready)
