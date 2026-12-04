@@ -12,6 +12,7 @@ import { cx } from '../lib/cx'
 import { setUi, useUi } from '../state/store'
 import { moveClip, removeClip } from '../broll/actions'
 import { resolveBroll, type BrollAsset, type BrollClip } from '../broll/types'
+import { ensureScriptFonts, MONO_FONT_STACK, UI_FONT_STACK } from '../lib/script-fonts'
 
 const HEIGHT = 112
 /** B-roll lane under the caption blocks (only shown when the project has B-roll). */
@@ -32,6 +33,21 @@ export function Timeline() {
   const theme = useTheme()
   const broll = resolveBroll(useProject((p) => p.broll))
   const lane = broll.clips.length ? LANE : 0
+  // Bumped when a Bengali / Devanagari face finishes loading, so the canvas redraws with it.
+  const [fontsLoaded, setFontsLoaded] = useState(0)
+  const pagesText = edit.pages.map((p) => p.text).join(' ')
+
+  // The canvas never downloads a web font by itself: load the Indic faces the chips need first,
+  // otherwise Hindi / Bengali words draw as empty boxes on systems without an Indic font.
+  useEffect(() => {
+    let live = true
+    void ensureScriptFonts(pagesText, 600).then((loaded) => {
+      if (live && loaded) setFontsLoaded((n) => n + 1)
+    })
+    return () => {
+      live = false
+    }
+  }, [pagesText])
 
   useEffect(() => {
     const el = scrollRef.current
@@ -60,7 +76,7 @@ export function Timeline() {
 
     // ticks
     ctx.fillStyle = `${fg}0.35)`
-    ctx.font = '10px "Geist Mono Variable", monospace'
+    ctx.font = `10px ${MONO_FONT_STACK}`
     const step = pickStep(pps)
     for (let s = 0; s <= duration; s += step) {
       const x = s * pps
@@ -88,7 +104,7 @@ export function Timeline() {
 
     // caption pages
     const pTop = 76
-    ctx.font = '600 11px "Geist Variable", sans-serif'
+    ctx.font = `600 11px ${UI_FONT_STACK}`
     for (const pg of edit.pages) {
       const x = pg.start * pps
       const w = Math.max(2, (pg.end - pg.start) * pps - 2)
@@ -128,7 +144,7 @@ export function Timeline() {
       }
       ctx.restore()
     }
-  }, [innerW, pps, duration, peaks, edit, theme])
+  }, [innerW, pps, duration, peaks, edit, theme, fontsLoaded])
 
   // Playhead follows the UI store without re-rendering.
   useEffect(() => {

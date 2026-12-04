@@ -1,5 +1,6 @@
 import { clipActive, pipRect, splitRects } from './timing'
 import type { Broll } from './types'
+import { ensureScriptFonts, UI_FONT_STACK } from '../lib/script-fonts'
 
 type Ctx = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D
 
@@ -33,11 +34,14 @@ export function drawBrollGuides(
       ctx.strokeRect(r.x, r.y, r.w, r.h)
       ctx.setLineDash([])
       const size = Math.max(11, Math.min(r.w / 14, unit * 0.04))
-      ctx.font = `600 ${Math.round(size)}px "Geist Variable", system-ui, sans-serif`
+      const label = o.label(c.keyword ?? '')
+      // A Bengali / Hindi keyword needs the bundled Noto face; it is drawn on the next frame once loaded.
+      void ensureScriptFonts(label, 600)
+      ctx.font = `600 ${Math.round(size)}px ${UI_FONT_STACK}`
       ctx.textAlign = 'center'
       ctx.textBaseline = 'middle'
       ctx.fillStyle = '#FACC15'
-      ctx.fillText(o.label(c.keyword ?? ''), r.x + r.w / 2, r.y + r.h / 2, r.w * 0.9)
+      ctx.fillText(label, r.x + r.w / 2, r.y + r.h / 2, r.w * 0.9)
     } else if (c.id === o.selectedId && c.mode === 'pip') {
       const handle = Math.max(10, unit * 0.035)
       ctx.lineWidth = Math.max(2, unit * 0.004)

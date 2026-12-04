@@ -5,3 +5,6 @@
 - `face.jpg`: Abraham Lincoln, Alexander Gardner, 1863 (public domain, via Wikimedia Commons), cropped
   and downscaled. Used to build a moving-face clip for the auto-reframe test.
 - `bangla.srt` / `hindi.srt`: Bengali and Hindi captions mixed with English words, for the Roman-script (Banglish / Hinglish) tests.
+- `indic.srt`: two Hindi and two Bengali one-word cues for the tofu check in `indic-fonts.spec.ts`.
+  Each pair has the same number of code points, so as missing-glyph boxes the two chips would
+  look identical; with the bundled Noto faces they differ.
