@@ -25,6 +25,18 @@ A manual-plus-scripted pass over the Pages build (`npm run build:pages`, served 
 - #19 GIF frame delays are spread so the GIF length matches the video within 10 ms.
 - #20 auto-cut only removes the edges of a clip (before the first word, after the last) where the audio is actually quiet (`guardEdgeGaps`), so speech Whisper missed stays in the video. Re-transcribing a voiced tail that Whisper skipped is still open as an idea in the issue.
 
-## Not covered this round
+## Re-run after the fixes (rebased on main)
 
-The B-roll, censor, brand kit, overlays, full-chain export, autosave/restore, bn/hi stray-English and phone-layout scripts were cut short by a sandbox restart; see the PR description for what was re-run.
+| Area | Checks | Result |
+| --- | --- | --- |
+| B-roll, censor, brand kit, overlays | suggest + drop image + PiP, auto-censor + bleep, save/export/import kit, sticker + title card | pass |
+| Full-chain export | MP4 with AI zoom + SFX + reframe + translation + audio + B-roll + censor + overlays (720×1280, 15.8 s, Opus) | pass |
+| Project | autosave + restore after reload from the dashboard | pass |
+| i18n | bn and hi editor panels: remaining Latin text is user content and format names only | pass |
+| Theme, PWA | system/light/dark cycle; manifest, service worker, offline reload | pass |
+| Phone (390 px) | landing and editor without horizontal overflow, every bottom sheet (preview stays visible), palette, export dialog + SRT | pass |
+| Console | face-tracking reframe logs one `console.error` from MediaPipe ("INFO: Created TensorFlow Lite XNNPACK delegate") | filed as [#28](https://github.com/aniruddhaadak80/OpenCaptions/issues/28) |
+
+Harness-only failures, not app bugs: the phone "Transcript" tab closes the sheet by design (the transcript is the main view), and the phone editor has no language select in its header (language is in the command palette), so the script's selectors did not apply.
+
+Small tap targets reported on phone sheets are colour and range inputs under 24 px in one dimension; worth a look in a design pass but not filed.
