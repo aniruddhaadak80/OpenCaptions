@@ -30,12 +30,22 @@
   <a href="https://github.com/aniruddhaadak80/OpenCaptions/network/members"><img src="https://img.shields.io/github/forks/aniruddhaadak80/OpenCaptions?style=flat-square&logo=github&color=F97316&labelColor=0B0B12" alt="Forks"/></a>
   <a href="https://github.com/aniruddhaadak80/OpenCaptions/issues"><img src="https://img.shields.io/github/issues/aniruddhaadak80/OpenCaptions?style=flat-square&color=22D3EE&labelColor=0B0B12" alt="Open issues"/></a>
   <a href="https://github.com/aniruddhaadak80/OpenCaptions/commits/main"><img src="https://img.shields.io/github/last-commit/aniruddhaadak80/OpenCaptions?style=flat-square&color=10B981&labelColor=0B0B12" alt="Last commit"/></a>
+  <a href="https://github.com/aniruddhaadak80/OpenCaptions/labels/good%20first%20issue"><img src="https://img.shields.io/github/issues/aniruddhaadak80/OpenCaptions/good%20first%20issue?style=flat-square&label=good%20first%20issues&color=7057FF&labelColor=0B0B12" alt="Good first issues"/></a>
+  <a href="CONTRIBUTING.md"><img src="https://img.shields.io/badge/PRs-welcome-EC4899?style=flat-square&labelColor=0B0B12" alt="PRs welcome"/></a>
+  <a href="https://github.com/sponsors/aniruddhaadak80"><img src="https://img.shields.io/badge/sponsor-♥-EC4899?style=flat-square&logo=githubsponsors&logoColor=EC4899&labelColor=0B0B12" alt="Sponsor"/></a>
 </p>
 
 <p align="center">
   <b>A free, open-source alternative to Submagic and OpusClip.</b><br/>
   37 animated caption styles, edit the video by editing its text, auto-cut silences and filler words, AI auto-zoom and face-tracking reframe to 9:16, overlays and brand kits, and export an MP4 with burned-in captions.<br/>
   Everything runs <b>inside your browser tab</b>. No uploads. No sign-up. No watermark. No monthly bill.
+</p>
+
+<p align="center">
+  <a href="https://aniruddhaadak80.github.io/OpenCaptions/">
+    <img src="docs/assets/demo.gif" width="92%" alt="Animated walkthrough: opening a sample clip, switching between the Hormozi, Beast, Neon and Highlight caption styles, auto-cutting silences, reframing to 9:16 and opening the TikTok / Reels / Shorts export"/>
+  </a>
+  <br/><sub>Recorded from the real app with <code>node scripts/demo-gif.mjs</code>. Nothing in this clip touched a server.</sub>
 </p>
 
 <p align="center">
@@ -69,6 +79,7 @@
 - [🤝 Contributing](#-contributing)
 - [❓ FAQ](#-faq)
 - [👤 Built by](#-built-by)
+- [📚 Citing](#-citing)
 - [📄 License](#-license)
 
 </details>
@@ -239,18 +250,23 @@ On a phone the editor gets a **bottom tab bar** and draggable **bottom sheets** 
 
 <p align="center"><img src="docs/assets/comparison.svg" width="100%" alt="Monthly price comparison: OpusClip Pro $29, Descript $24, Submagic $19, OpusClip Starter $15, OpenCaptions $0"/></p>
 
-| | **OpenCaptions** | Submagic | OpusClip | Descript |
-|---|:-:|:-:|:-:|:-:|
-| Price (billed monthly) | 🟢 **$0** | $19/mo | Starter $15/mo · Pro $29/mo | $24/mo |
-| Price (billed yearly) | 🟢 **$0** | $12/mo | see site | $16/mo |
-| Usage limits | 🟢 **Unlimited** | 15 videos/mo up to 2 min (entry plan) | Monthly quota | Monthly quota |
-| Watermark | 🟢 Never | — | — | — |
-| Account required | 🟢 Never | Yes | Yes | Yes |
-| Where your video is processed | 🟢 **Your device** | Their cloud | Their cloud | Their cloud |
-| Works offline | 🟢 Yes (PWA) | No | No | Partly (desktop app) |
-| Open source and self-hostable | 🟢 MIT | No | No | No |
+### 💸 What a year of captions costs
 
-<sub>Prices are US list prices checked on 2026-12-03 from <a href="https://www.submagic.co/pricing">submagic.co/pricing</a>, <a href="https://www.opus.pro/pricing">opus.pro/pricing</a> and <a href="https://www.descript.com/pricing">descript.com/pricing</a>. Competitor plans, quotas and watermark rules change often and are left as “—” where they vary by plan; check their sites before you decide. Paid tools also do things OpenCaptions does not (AI clip-finding from long videos, B-roll libraries, team workspaces). If you need those, they are worth the money. If you need great captions on your own clips, you do not need a subscription.</sub>
+| | **OpenCaptions** | Submagic | OpusClip | Descript | Captions |
+|---|:-:|:-:|:-:|:-:|:-:|
+| **Cheapest plan, per year** | 🟢 **$0** | $144<br/><sub>Starter, billed yearly</sub> | $174<br/><sub>Pro, billed yearly</sub> | $192<br/><sub>Hobbyist, billed yearly</sub> | ~$360<br/><sub>Max, $29.99/mo</sub> |
+| **What the free tier really gives you** | 🟢 Everything | Trial: SRT only, **video export is paid** | Watermark, **exports expire in 3 days** | 60 min/mo, 720p, watermark | 1 caption template |
+| Watermark | 🟢 Never | – (free trial can't export video) | On the free tier | On the free tier | – |
+| Length / usage caps | 🟢 **None** (your device's memory) | 2 / 5 / 30 min per video by plan | Monthly credits | Monthly media minutes | AI credits |
+| Account required | 🟢 Never | Yes | Yes | Yes | Yes |
+| Where your video is processed | 🟢 **Your device** | Their cloud | Their cloud | Their cloud | Their cloud |
+| Works offline | 🟢 Yes (PWA) | No | No | Partly (desktop app; AI tools need the cloud) | No |
+| Subtitle files | 🟢 SRT · VTT · ASS · JSON | SRT | – | ✔ | Transcript |
+| Transparent caption overlay | 🟢 WebM with alpha | – | XML (Pro) | Timeline export (paid) | – |
+| Bengali & Hindi interface | 🟢 Yes | – | – | – | – |
+| Open source, self-hostable | 🟢 MIT | No | No | No | No |
+
+<sub>US list prices read on the vendors' own pricing pages on 2026-12-04: <a href="https://www.submagic.co/pricing">submagic.co/pricing</a>, <a href="https://www.opus.pro/pricing">opus.pro/pricing</a>, <a href="https://www.descript.com/pricing">descript.com/pricing</a>, <a href="https://www.captions.ai/pricing">captions.ai/pricing</a> (Captions' page lists its Max plan as iOS-only). Vendors change plans and A/B-test prices, and prices in your country may differ; check their sites before you decide. Paid tools also do things OpenCaptions doesn't yet (voice dubbing, eye-contact fix, stock B-roll libraries, team workspaces). If you need those, they're worth the money. If you need great captions on your own clips, you don't need a subscription.</sub>
 
 <p align="center"><img src="docs/assets/divider.svg" width="100%" alt=""/></p>
 
@@ -404,9 +420,12 @@ OpenCaptions/
 │   ├── ai/  reframe/  sfx/   # On-device AI: clips, translation, auto-zoom, face tracking, sound effects
 │   ├── export/          # Worker render pipeline (WebCodecs + Mediabunny, ffmpeg.wasm fallback)
 │   └── ...              # React UI: editor, landing, dashboard, command palette, mobile sheets
-├── public/              # Icons, favicon, PWA assets
+├── public/              # Icons, favicon, PWA assets, robots.txt, sitemap.xml
+├── scripts/             # Sample media, screenshots and demo GIF generators
 ├── docs/
 │   ├── assets/          # Hero, logo, comparison art, social preview, screenshots
+│   ├── ARCHITECTURE.md  # How the pieces fit, with a diagram
+│   ├── ROADMAP.md       # What's next, linked to issues
 │   ├── LAUNCH.md        # Launch copy (X, Product Hunt, Reddit, DEV)
 │   └── SELF_HOSTING.md
 ├── .github/             # CI, Pages deploy, CodeQL, releases, templates
@@ -427,9 +446,21 @@ OpenCaptions/
 
 ## 🔐 Privacy and security
 
-- **No uploads, no analytics, no accounts.** Your media stays in memory and IndexedDB on your device.
-- Model weights are public files fetched from the Hugging Face hub and cached locally.
-- Found a vulnerability? Please report it privately, see [SECURITY.md](SECURITY.md).
+OpenCaptions is private by architecture, not by policy: there is no server that could receive your video.
+
+| | |
+|---|---|
+| 🎥 **Your media** | Read from disk into memory, processed in Web Workers, saved only in your browser's IndexedDB. Never uploaded. |
+| 🧠 **AI models** | Whisper, translation, the small LLM and the face detector run on your CPU/GPU. Weights are public files from the Hugging Face hub, downloaded once on first use and cached. |
+| 🌐 **Network** | Only two kinds of request: the app's own static files, and those public model weights. Check it yourself in DevTools → Network. |
+| 📊 **Tracking** | None. No analytics, no cookies, no fingerprinting, no third-party scripts. |
+| 👤 **Accounts** | None. Nothing to sign up for, nothing to leak. |
+| 🗑️ **Deleting** | Delete a project from the dashboard, or clear site data in your browser, and it's gone. |
+| 🛡️ **Supply chain** | ONNX Runtime, ffmpeg.wasm, MediaPipe and fonts are self-hosted with the app. CodeQL and Dependabot run on every change. |
+
+That makes OpenCaptions a safe choice for client work under NDA, classroom recordings, journalism, and anyone who would rather not hand their face and voice to a cloud service.
+
+Found a vulnerability? Please report it **privately** through [GitHub's private vulnerability reporting](https://github.com/aniruddhaadak80/OpenCaptions/security/advisories/new). See [SECURITY.md](SECURITY.md).
 
 ## 🗺️ Roadmap
 
@@ -448,18 +479,34 @@ OpenCaptions/
 - [x] Overlays (stickers, progress bar, title card), custom fonts and shareable brand kits
 - [x] Auto-zoom punch-ins and auto sound effects
 - [x] Batch export of the top AI clips
-- [ ] Custom style builder
-- [ ] Batch mode for a folder of clips
 
-Have an idea? [Open a feature request](https://github.com/aniruddhaadak80/OpenCaptions/issues/new?template=feature_request.yml).
+**Up next** (full list with priorities in [docs/ROADMAP.md](docs/ROADMAP.md)):
+
+- [ ] 🔊 Noise removal, −14 LUFS loudness and music with auto-ducking *(in progress)*
+- [ ] 🖼️ B-roll / image / GIF overlay track and auto profanity censor *(in progress)*
+- [ ] 🤖 MCP server and `npx opencaptions` CLI for AI agents, bad-take removal *(in progress)*
+- [ ] 🗣️ On-device speaker diarization with per-speaker colours: [#3](https://github.com/aniruddhaadak80/OpenCaptions/issues/3)
+- [ ] 🧠 Bigger on-device LLM (~1.5B, WebGPU) for clip scoring and hook titles: [#4](https://github.com/aniruddhaadak80/OpenCaptions/issues/4)
+- [ ] 🎨 Templates gallery: one-click looks per niche: [#5](https://github.com/aniruddhaadak80/OpenCaptions/issues/5)
+- [ ] ⚡ Long-video performance and OOM-safe 60 fps export: [#6](https://github.com/aniruddhaadak80/OpenCaptions/issues/6)
+- [ ] 🌍 More UI languages (es, pt, id, ar, ta, te, mr) + Bengali accuracy benchmark: [#7](https://github.com/aniruddhaadak80/OpenCaptions/issues/7) `good first issue`
+- [ ] 📑 Auto chapters, YouTube description and thumbnail generator: [#8](https://github.com/aniruddhaadak80/OpenCaptions/issues/8)
+- [ ] ✨ Animated stickers + Lottie: [#9](https://github.com/aniruddhaadak80/OpenCaptions/issues/9) `good first issue`
+- [ ] 📦 `.ocproj` project files + import SRT/ASS from Submagic and CapCut: [#10](https://github.com/aniruddhaadak80/OpenCaptions/issues/10) `good first issue`
+
+Have an idea? [Open a feature request](https://github.com/aniruddhaadak80/OpenCaptions/issues/new?template=feature_request.yml) or [ask for a caption style](https://github.com/aniruddhaadak80/OpenCaptions/issues/new?template=style_request.yml).
 
 ## 🤝 Contributing
 
 Contributions of every size are welcome: a new caption style, a bug fix, a translation, a better README sentence.
 
-1. Read [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md).
-2. Look for [`good first issue`](https://github.com/aniruddhaadak80/OpenCaptions/labels/good%20first%20issue) labels.
-3. Fork, branch, `npm run lint && npm test`, open a PR.
+1. Read [CONTRIBUTING.md](CONTRIBUTING.md), the [Code of Conduct](CODE_OF_CONDUCT.md) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (a 5-minute tour of the code).
+2. Pick a [`good first issue`](https://github.com/aniruddhaadak80/OpenCaptions/labels/good%20first%20issue) or something from the [roadmap](docs/ROADMAP.md), and comment that you're on it.
+3. Fork, branch, `npm run lint && npm run typecheck && npm test`, open a PR.
+
+Need help? See [SUPPORT.md](SUPPORT.md) or start a [Discussion](https://github.com/aniruddhaadak80/OpenCaptions/discussions).
+
+<a href="https://github.com/aniruddhaadak80/OpenCaptions/graphs/contributors"><img src="https://contrib.rocks/image?repo=aniruddhaadak80/OpenCaptions" alt="Contributors"/></a>
 
 ## ❓ FAQ
 
@@ -496,7 +543,7 @@ Yes. Your videos are yours. No watermark, no attribution required.
 <details>
 <summary><b>Does it find viral clips in long videos like OpusClip?</b></summary>
 <br/>
-Not yet. OpenCaptions focuses on captioning and tightening clips you already have. Clip-finding is on the roadmap discussion list.
+Yes, on-device. Open the <b>AI</b> panel and run <b>AI Clips</b>: it scores 15–60 s moments by hook, complete thought, keywords, vocal energy and pace, gives each a virality score with a breakdown, writes hook titles and hashtags, and can batch-export the top clips. A bigger on-device model for even better titles is tracked in <a href="https://github.com/aniruddhaadak80/OpenCaptions/issues/4">#4</a>.
 </details>
 
 ## 👤 Built by
@@ -522,7 +569,11 @@ Not yet. OpenCaptions focuses on captioning and tightening clips you already hav
 
 ## 🙏 Credits
 
-[OpenAI Whisper](https://github.com/openai/whisper) · [Transformers.js](https://huggingface.co/docs/transformers.js) · [ONNX Runtime Web](https://onnxruntime.ai) · [ffmpeg.wasm](https://ffmpegwasm.netlify.app) · [mp4-muxer](https://github.com/Vanilagy/mp4-muxer) · [Vite](https://vite.dev) · [React](https://react.dev) · [Tailwind CSS](https://tailwindcss.com).
+[OpenAI Whisper](https://github.com/openai/whisper) · [Transformers.js](https://huggingface.co/docs/transformers.js) · [ONNX Runtime Web](https://onnxruntime.ai) · [ffmpeg.wasm](https://ffmpegwasm.netlify.app) · [Mediabunny](https://mediabunny.dev) · [MediaPipe](https://ai.google.dev/edge/mediapipe) · [Vite](https://vite.dev) · [React](https://react.dev) · [Tailwind CSS](https://tailwindcss.com).
+
+## 📚 Citing
+
+If OpenCaptions helps your research or teaching, GitHub's **Cite this repository** button uses [CITATION.cff](CITATION.cff).
 
 ## 📄 License
 

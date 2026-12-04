@@ -18,6 +18,7 @@
     <meta property="og:title" content="OpenCaptions — animated captions, free forever" />
     <meta property="og:description" content="The open-source Submagic / OpusClip alternative that runs 100% in your browser. Word-by-word captions, silence cutting, 9:16 reframing. No uploads, no watermark." />
     <meta property="og:image" content="https://aniruddhaadak80.github.io/OpenCaptions/og.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
     <meta property="og:image:width" content="1280" />
     <meta property="og:image:height" content="640" />
     <meta property="og:image:alt" content="OpenCaptions: animated word-by-word captions made in the browser" />
@@ -28,32 +29,68 @@
     <meta name="twitter:title" content="OpenCaptions — animated captions, free forever" />
     <meta name="twitter:description" content="Open-source Submagic / OpusClip alternative that runs in your browser. No uploads, no sign-up, no watermark." />
     <meta name="twitter:image" content="https://aniruddhaadak80.github.io/OpenCaptions/og.jpg" />
+    <meta name="twitter:image:alt" content="OpenCaptions: animated word-by-word captions made in the browser" />
+    <meta name="keywords" content="free captions, animated captions, auto subtitles, Submagic alternative, OpusClip alternative, CapCut captions, Whisper, WebGPU, Shorts, Reels, TikTok, Bengali captions, Hindi captions" />
+    <meta name="application-name" content="OpenCaptions" />
+    <meta name="apple-mobile-web-app-title" content="OpenCaptions" />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": "WebApplication",
+        "@type": [
+          "SoftwareApplication",
+          "WebApplication"
+        ],
         "name": "OpenCaptions",
+        "alternateName": "OpenCaptions: free animated captions",
         "url": "https://aniruddhaadak80.github.io/OpenCaptions/",
         "image": "https://aniruddhaadak80.github.io/OpenCaptions/og.jpg",
-        "description": "Free, open-source animated captions in your browser: word-by-word styles, silence and filler cutting, 9:16 reframing and MP4 export. No uploads, no sign-up, no watermark.",
+        "screenshot": "https://raw.githubusercontent.com/aniruddhaadak80/OpenCaptions/main/docs/assets/screenshots/editor-dark.png",
+        "description": "Free, open-source animated captions in your browser: 37 word-by-word styles, edit by text, silence and filler cutting, face-tracking 9:16 reframing, on-device AI clips and MP4 export. No uploads, no sign-up, no watermark.",
         "applicationCategory": "MultimediaApplication",
-        "operatingSystem": "Any (modern web browser)",
+        "applicationSubCategory": "Video editing, captions and subtitles",
+        "operatingSystem": "Windows, macOS, Linux, ChromeOS, Android, iOS (any modern web browser)",
         "browserRequirements": "Requires JavaScript. WebGPU recommended; WebAssembly fallback.",
-        "inLanguage": ["en", "bn", "hi"],
+        "softwareVersion": "0.3.0",
+        "inLanguage": [
+          "en",
+          "bn",
+          "hi"
+        ],
         "isAccessibleForFree": true,
         "license": "https://opensource.org/licenses/MIT",
-        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "codeRepository": "https://github.com/aniruddhaadak80/OpenCaptions",
+        "downloadUrl": "https://github.com/aniruddhaadak80/OpenCaptions/releases",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD",
+          "availability": "https://schema.org/InStock"
+        },
         "featureList": [
-          "Word-by-word animated captions with on-device Whisper",
-          "14 caption styles",
+          "Word-by-word animated captions with on-device Whisper (90+ languages)",
+          "37 animated caption styles, custom fonts and brand kits",
+          "Edit the video by editing the transcript",
           "Silence and filler-word cutting",
-          "Reframe to 9:16, 1:1 and 16:9",
-          "MP4 export with no watermark",
+          "Face-tracking reframe to 9:16, 1:1 and 16:9 with auto-zoom",
+          "On-device AI clip finder with virality scores, hook titles and hashtags",
+          "On-device caption translation (dual-line subtitles)",
+          "MP4, GIF and transparent WebM overlay export with no watermark",
           "SRT, VTT, ASS and JSON subtitle export",
-          "Works offline as an installable app"
+          "English, Bengali and Hindi interface",
+          "Works offline as an installable app (PWA)"
         ],
-        "author": { "@type": "Person", "name": "Aniruddha Adak", "url": "https://github.com/aniruddhaadak80" },
-        "sameAs": ["https://github.com/aniruddhaadak80/OpenCaptions"]
+        "keywords": "free captions, animated subtitles, Submagic alternative, OpusClip alternative, auto captions, Whisper, WebGPU, Shorts, Reels, TikTok",
+        "author": {
+          "@type": "Person",
+          "name": "Aniruddha Adak",
+          "url": "https://github.com/aniruddhaadak80",
+          "sameAs": [
+            "https://dev.to/aniruddhaadak"
+          ]
+        },
+        "sameAs": [
+          "https://github.com/aniruddhaadak80/OpenCaptions"
+        ]
       }
     </script>
     <script>

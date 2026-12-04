@@ -5,7 +5,9 @@
 ## Type
 
 - [ ] 🐛 Fix
-- [ ] ✨ Feature (new style, export option, ...)
+- [ ] ✨ Feature (export option, AI tool, ...)
+- [ ] 🎨 Caption style / template
+- [ ] 🌍 Translation
 - [ ] 📝 Docs
 - [ ] ♻️ Refactor / chore
 
