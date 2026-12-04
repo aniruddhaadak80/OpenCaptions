@@ -28,14 +28,14 @@ function homeOf(locale: SeoLocale): SeoRoute {
 
 /** The landing FAQ in the page's language, straight from the interface dictionaries. */
 function landingFaq(locale: SeoLocale): { q: string; a: string }[] {
-  const dict = dictionaries[locale] ?? {}
-  const en = dictionaries.en ?? {}
+  const dict: Partial<Record<MessageKey, string>> = dictionaries[locale] ?? {}
+  const en: Partial<Record<MessageKey, string>> = dictionaries.en ?? {}
   const out: { q: string; a: string }[] = []
   for (let n = 1; ; n++) {
     const q = `faq.${n}.q` as MessageKey
     const a = `faq.${n}.a` as MessageKey
     if (!en[q]) break
-    out.push({ q: dict[q] ?? en[q]!, a: dict[a] ?? en[a]! })
+    out.push({ q: dict[q] ?? en[q] ?? '', a: dict[a] ?? en[a] ?? '' })
   }
   return out
 }

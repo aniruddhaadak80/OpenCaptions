@@ -725,7 +725,7 @@ export const fr: Messages = {
   'style.tagline.drop': 'Les pages tombent avec le mot prononcé en rouge',
   'seo.updated': 'Mis à jour {date}',
   'seo.breadcrumb': 'Fil d’Ariane',
-  'seo.guides': 'Guides',
+  'seo.guides': 'Guides pratiques',
   'seo.openApp': 'Ouvrir l’éditeur',
   'seo.sources': 'Sources (pages de tarifs publiques, USD), consultées le {date} :',
   'seo.related': 'Guides associés',
