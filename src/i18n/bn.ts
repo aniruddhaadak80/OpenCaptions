@@ -1,6 +1,7 @@
 import type { Messages } from './en'
 import { templatesBn } from './templates'
 import { llmBn } from './llm'
+import { wordfixBn } from './wordfix'
 
 /** বাংলা (Bengali). Missing keys fall back to English at runtime; src/i18n/i18n.test.ts fails until every key is translated. */
 export const bn: Partial<Messages> = {
@@ -1259,4 +1260,5 @@ export const bn: Partial<Messages> = {
   'sticker.import.error.not-json': 'ফাইলটি JSON নয়। অ্যানিমেশনটি Lottie JSON হিসেবে এক্সপোর্ট করুন।',
   'sticker.import.error.not-lottie': 'এই JSON কোনো Lottie অ্যানিমেশন নয়।',
   'sticker.import.error.external-assets': 'এই Lottie ফাইল বাইরের ছবির লিংক ব্যবহার করে। ছবি ভেতরে রেখে আবার এক্সপোর্ট করুন।',
+  ...wordfixBn,
 }

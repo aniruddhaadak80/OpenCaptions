@@ -41,6 +41,7 @@ import { withBeatBroll } from '../beat/apply'
 import { usePreviewArt } from '../stickers/usePreviewArt'
 import { drawStickerGuides, hitHandle, rotationFromPoint, sizeFromPoint } from '../stickers/handles'
 import type { Sticker } from '../captions/overlays'
+import { WordFixPreview } from '../wordfix/preview'
 
 /**
  * Live preview: the <video> plays hidden, and every animation frame is composed onto a
@@ -65,6 +66,7 @@ export function Preview({ skipCuts }: { skipCuts: boolean }) {
   // B-roll media for the preview, and the live bleep/mute.
   const brollFrames = useRef<PreviewBroll | null>(null)
   const censor = useRef<CensorPreview | null>(null)
+  const wordFix = useRef<WordFixPreview | null>(null)
   const brollState = useProject((p) => p.broll)
   const dubOn = useProject((p) => !!p.dub && dubActive(dubOf(p)))
   useEffect(() => {
@@ -76,9 +78,21 @@ export function Preview({ skipCuts }: { skipCuts: boolean }) {
       brollFrames.current = null
       censor.current?.dispose()
       censor.current = null
+      wordFix.current?.dispose()
+      wordFix.current = null
     },
     [],
   )
+  // AI word fixes: the stored patch plays over the faded original, as in the export.
+  const wordFixes = useProject((p) => p.wordFixes)
+  useEffect(() => {
+    const list = wordFixes ?? []
+    if (list.length) wordFix.current ??= new WordFixPreview()
+    if (wordFix.current) {
+      wordFix.current.fixes = list
+      wordFix.current.prune()
+    }
+  }, [wordFixes])
 
   const out = media ? outputSize(reframe.aspect, media.width, media.height, 1080) : { width: 1080, height: 1920 }
   const ratio = out.width / out.height
@@ -210,10 +224,11 @@ export function Preview({ skipCuts }: { skipCuts: boolean }) {
         drawVideoFrame(ctx, vf.image, vf.w, vf.h, W, H, reframe)
         sfx.current?.tick(time, !!v && !v.paused)
         censor.current?.tick(time, v, !!v && !v.paused)
+        wordFix.current?.tick(time, v, !!v && !v.paused)
         if (pro.current) {
           pro.current.bypass = getAudioStatus().bypass
           // Censored spans also silence the processed voice that WebAudio plays.
-          pro.current.gate = !!censor.current?.effect && censor.current.ranges.some((r) => time >= r.start && time < r.end)
+          pro.current.gate = (!!censor.current?.effect && censor.current.ranges.some((r) => time >= r.start && time < r.end)) || !!wordFix.current?.at(time)
           pro.current.tick(time, v)
         }
         const dub = p.dub ? dubOf(p) : null
