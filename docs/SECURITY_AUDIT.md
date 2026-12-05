@@ -1,6 +1,7 @@
 # Security audit (December 2026)
 
-An edge-by-edge review of `main` at `49e90af` (after the speaker-diarization merge): every place
+An edge-by-edge review of `main` at `49e90af` (after the speaker-diarization merge), re-checked on
+`fc2425a` after the templates (#39) and `.ocproj` / Submagic / CapCut import (#40) merges: every place
 untrusted data enters the web app, the workers, the Chrome extension, the live-captions relay,
 the CLI and the MCP server, plus the build, CI and supply chain. Each finding below lists what was
 wrong, what changed, how it is tested, and what risk remains.
@@ -125,8 +126,10 @@ Projects were loaded from IndexedDB as-is, the saved brand kit was spread straig
 `JSON.parse`, stored "media" was not checked to be a `Blob`, and B-roll asset ids were used as
 object keys (`__proto__` would have replaced the result object's prototype).
 
-**Fix** (`src/state/restore.ts`, `src/state/persist.ts`, `src/state/brand.ts`):
-`sanitizeStoredProject` checks the id pattern, rebuilds every word with clamped times, rebuilds
+**Fix** (`src/state/restore.ts`, `src/state/persist.ts`, `src/state/brand.ts`): a stored project
+first goes through the same zod schema as an imported `.ocproj` (`validateProject`, loaded lazily);
+if an older project fails it, the lenient `sanitizeStoredProject` still opens it safely. That
+fallback checks the id pattern, rebuilds every word with clamped times, rebuilds
 `meta` with `defineProperty` (a `__proto__` key stays a plain own key), validates cut settings,
 reframe, style id and brand (`sanitizeBrand`), and drops malformed optional blocks.
 `sanitizeSummaries` does the same for the project list; only real `Blob`s are used as media,
@@ -137,12 +140,11 @@ thumbnails, music and assets; asset maps use `defineProperty`; the saved brand k
 `__proto__` / `constructor` payloads, asserting no `Object.prototype` pollution; e2e
 `malicious.spec.ts` plants hostile `localStorage` and IndexedDB records and reloads.
 
-**Residual**: optional feature blocks (overlays, audio, B-roll, …) are kept when they are objects
-and rely on each feature's own defaults; a deep schema per feature is future work (tracked in an
-issue). A small set of boolean opt-ins in `localStorage` (for example, consent to download a
+**Residual**: in the lenient fallback, feature blocks the schema does not know are kept as plain
+values under safe keys and rely on each feature's own defaults. A small set of boolean opt-ins in `localStorage` (for example, consent to download a
 non-commercial dubbing model) could be set by another same-origin page; the consequence is a
 model download, never code execution. Moving the app to its own origin (custom domain) removes
-this whole class.
+this whole class: [#47](https://github.com/aniruddhaadak80/OpenCaptions/issues/47).
 
 ### F5 · Imported files had no size or numeric limits (low)
 
@@ -183,19 +185,32 @@ object-src 'none'; base-uri 'self'`, `Cross-Origin-Resource-Policy: same-origin`
   path it cannot be used for script.
 - Trusted Types are not enforced: MediaPipe and the ONNX/ffmpeg loaders create script and worker
   URLs without a policy, so `require-trusted-types-for 'script'` breaks face tracking and export.
-  Revisit when those libraries support Trusted Types.
+  Revisit when those libraries support Trusted Types: [#48](https://github.com/aniruddhaadak80/OpenCaptions/issues/48).
 - SRI: all third-party code is bundled or self-hosted, so there is nothing cross-origin to hash.
   Model weights from Hugging Face are pinned by repository and file, and voice / transliteration
   files by catalogue id and revision.
 
-### F9 · CI and Scorecard (info)
+### F9 · New import formats from #39 / #40 (low)
+
+The `.ocproj` reader is well hardened (path, size, ratio, overlap and CRC checks before inflating;
+zod schema). Three gaps were closed:
+- `.ass` / `.ssa` and CapCut draft times were not clamped (a CapCut `start` of `1e308` µs stayed
+  "finite"); they now go through the same 24 h clamp and 200,000-cue cap as SRT/VTT.
+- `.ocproj` asset ids allow `_`, so an id of `__proto__` would have replaced the prototype of the
+  asset map; it is now set with `defineProperty`.
+- Blob types inside an `.ocproj` came from the archive; only `image/*`, `video/*` and `audio/*`
+  are kept now, so an archive cannot mint a `text/html` `blob:` URL on the app origin.
+
+Template files (`.octemplate.json`) were already size-capped and sanitised; no change.
+
+### F10 · CI and Scorecard (info)
 
 - Scorecard **SAST (#18)** and **CI-Tests (#30)** were below 10 because a few commits reached
   `main` by direct push, which never had a pull-request check run. CodeQL and CI already ran on
   every PR and push; they now also run on `merge_group`, and the fuzz workflow too. The remaining
   gap closes as those older commits age out of Scorecard's window, provided every change lands
   through a pull request (including integration merges).
-- New CI step: `node scripts/secret-scan.mjs` scans tracked files on every PR for 14 credential
+- New CI step: `node scripts/secret-scan.mjs` (single read per file, no stat-then-read race) scans tracked files on every PR for 14 credential
   formats (`--history` scans every blob in the repository).
 - Scorecard #16 (branch protection), #20 (code review), #21 (maintained) and #22 (CII badge) need
   repository settings or time and were left to the owner.
