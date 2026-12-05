@@ -37,7 +37,7 @@
 
 <p align="center">
   <b>A free, open-source alternative to Submagic and OpusClip.</b><br/>
-  37 animated caption styles, edit the video by editing its text, auto-cut silences and filler words, AI auto-zoom and face-tracking reframe to 9:16, overlays and brand kits, and export an MP4 with burned-in captions.<br/>
+  38 animated caption styles, edit the video by editing its text, auto-cut silences and filler words, AI auto-zoom and face-tracking reframe to 9:16, overlays and brand kits, and export an MP4 with burned-in captions.<br/>
   Everything runs <b>inside your browser tab</b>. No uploads. No sign-up. No watermark. No monthly bill.
 </p>
 
@@ -127,7 +127,7 @@
 <td width="33%" valign="top">
 
 ### 💬 Word-by-word captions
-**37 animated styles** built for short-form video, in a searchable gallery with favourites: 3D, gradient, neon glow, karaoke box, highlighter, lower-third, typewriter, stamp, wave and more. Tweak font, size, colours and words per line, colour or resize single words, and drag captions anywhere on the video.
+**38 animated styles** built for short-form video, in a searchable gallery with favourites: 3D, gradient, neon glow, karaoke box, highlighter, lower-third, typewriter, stamp, wave and more. Tweak font, size, colours and words per line, colour or resize single words, and drag captions anywhere on the video.
 
 </td>
 <td width="33%" valign="top">
@@ -247,7 +247,7 @@ On a phone the editor gets a **bottom tab bar** and draggable **bottom sheets** 
 <td valign="top">
 
 ### 🎙️ Pro audio
-On-device **noise removal** (RNNoise), **loudness normalisation** to −14 LUFS for Reels / Shorts / TikTok (or −16 for podcasts) with a true-peak limiter, and a **music bed** that ducks under your voice. Heard live in the preview, mixed into the export.
+On-device **noise removal** (RNNoise), **loudness normalisation** to −14 LUFS for Reels / Shorts / TikTok (or −16 for podcasts) with a true-peak limiter, and a **music bed** that ducks under your voice. Heard live in the preview, mixed into the export. **Beat sync** finds your song's BPM on-device and snaps caption pops, zoom punches and B-roll cuts to the beat, with beat markers on the timeline.
 
 </td>
 <td valign="top">
@@ -342,7 +342,7 @@ flowchart LR
         DEC["🎚️ Decode audio<br/>Web Audio · 16 kHz mono"]:::step --> ASR["🧠 Whisper (Transformers.js)<br/>WebGPU → WASM fallback<br/>word timestamps"]:::ai
         ASR --> TR["📝 Transcript<br/>words + timings"]:::step
         TR --> CUT["✂️ Silence & filler detection"]:::step
-        TR --> CAP["💬 Caption pages<br/>37 animated styles"]:::step
+        TR --> CAP["💬 Caption pages<br/>38 animated styles"]:::step
         CUT --> ED["✏️ Editor<br/>inline edits · reframe 9:16 / 1:1 / 16:9"]:::ui
         CAP --> ED
         ED --> ENC["🎞️ Render + encode<br/>Canvas · WebCodecs / ffmpeg.wasm"]:::ai
@@ -370,7 +370,7 @@ Short, honest guides on the website, each with step-by-step instructions, an FAQ
 
 - [Free Submagic alternative](https://aniruddhaadak80.github.io/OpenCaptions/free-submagic-alternative/): animated word-by-word captions without credits
 - [Free OpusClip alternative](https://aniruddhaadak80.github.io/OpenCaptions/free-opusclip-alternative/): turn long videos into captioned vertical clips on your device
-- [Free Captions.ai alternative](https://aniruddhaadak80.github.io/OpenCaptions/free-captions-ai-alternative/): 37 caption styles for $0
+- [Free Captions.ai alternative](https://aniruddhaadak80.github.io/OpenCaptions/free-captions-ai-alternative/): 38 caption styles for $0
 - [Auto captions in Bengali](https://aniruddhaadak80.github.io/OpenCaptions/auto-captions-bengali/) ([বাংলায়](https://aniruddhaadak80.github.io/OpenCaptions/bn/auto-captions-bengali/)): বাংলা subtitles with correct conjuncts
 - [Auto captions in Hindi and Hinglish](https://aniruddhaadak80.github.io/OpenCaptions/auto-captions-hindi-hinglish/) ([हिंदी में](https://aniruddhaadak80.github.io/OpenCaptions/hi/auto-captions-hindi-hinglish/))
 - [Free SRT / VTT subtitle generator](https://aniruddhaadak80.github.io/OpenCaptions/srt-vtt-subtitle-generator/): video to SRT, VTT, ASS or JSON
@@ -509,8 +509,9 @@ OpenCaptions/
 ├── src/
 │   ├── engine/          # Whisper transcription, word timing, silence/filler detection
 │   ├── textedit/        # Edit-by-text view, cleanup, find & replace, line edits
-│   ├── captions/        # 37 style presets, overlays, custom fonts, brand kits
+│   ├── captions/        # 38 style presets, overlays, custom fonts, brand kits
 │   ├── ai/  reframe/  sfx/   # On-device AI: clips, translation, auto-zoom, face tracking, sound effects
+│   ├── beat/            # Beat sync: spectral-flux BPM/onset detection (worker), snapping, beat plan
 │   ├── export/          # Worker render pipeline (WebCodecs + Mediabunny, ffmpeg.wasm fallback)
 │   └── ...              # React UI: editor, landing, dashboard, command palette, mobile sheets
 ├── packages/cli/        # `opencaptions` CLI + MCP server (Node: Whisper, ffmpeg, @napi-rs/canvas)
@@ -559,7 +560,7 @@ Found a vulnerability? Please report it **privately** through [GitHub's private 
 
 ## 🗺️ Roadmap
 
-- [x] Word-by-word animated captions, 37 styles
+- [x] Word-by-word animated captions, 38 styles
 - [x] Silence and filler-word cutting
 - [x] 9:16 / 1:1 / 16:9 reframing
 - [x] MP4 export with burned captions, SRT / VTT / ASS / JSON
@@ -574,6 +575,7 @@ Found a vulnerability? Please report it **privately** through [GitHub's private 
 - [x] Edit the video by editing the transcript text
 - [x] Overlays (stickers, progress bar, title card), custom fonts and shareable brand kits
 - [x] Auto-zoom punch-ins and auto sound effects
+- [x] Beat sync: BPM detection, beat markers, caption pops / zoom punches / B-roll cuts on the beat, Beat Sync caption style
 - [x] Batch export of the top AI clips
 
 **Up next** (full list with priorities in [docs/ROADMAP.md](docs/ROADMAP.md)):

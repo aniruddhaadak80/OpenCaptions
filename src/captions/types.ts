@@ -16,6 +16,7 @@ export type WordAnimation =
   | 'wave' // every word bobs on a sine wave, active word lifts highest
   | 'fill' // a box fills behind each word in time with speech (karaoke box)
   | 'shake' // active word jitters with energy
+  | 'beat' // active word pops on the music's beat and punches with every beat after
 
 /** How a whole caption page enters. */
 export type PageAnimation = 'none' | 'pop' | 'slide' | 'fade' | 'zoom' | 'blur' | 'drop' | 'flip'

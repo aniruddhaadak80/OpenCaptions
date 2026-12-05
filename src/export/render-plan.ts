@@ -11,6 +11,7 @@ import { reframeAt, type FxPlan } from '../ai/fx'
 import { drawBroll, type BrollFrameSource } from '../broll/render'
 import type { Broll } from '../broll/types'
 import { drawAiLabel } from '../dub/label'
+import type { CaptionBeats } from '../beat/sync'
 
 /** Everything needed to render the final video, independent of the UI. */
 export interface RenderPlan {
@@ -39,6 +40,8 @@ export interface RenderPlan {
   broll?: Broll
   /** Disclosure burned into every frame when the audio carries an AI dub ("AI dubbed"). */
   aiLabel?: string
+  /** Beat sync: source-time beats the caption words pop and pulse on. */
+  beats?: CaptionBeats
 }
 
 export function planDuration(plan: RenderPlan): number {
@@ -89,6 +92,7 @@ export function composeFrame(
       width: plan.width,
       height: plan.height,
       language: plan.language,
+      beats: plan.beats,
     })
     if (plan.subtitles?.length)
       drawSubline(ctx, { cues: plan.subtitles, time: sourceTime, style: plan.style, brand: plan.brand, width: plan.width, height: plan.height })

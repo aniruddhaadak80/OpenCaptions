@@ -117,7 +117,7 @@ export const ROUTES: SeoRoute[] = [
     kind: 'guide',
     title: 'Free Captions.ai Alternative for Animated Captions | OpenCaptions',
     description:
-      'Need animated captions but not AI avatars? OpenCaptions gives you 37 caption styles, 99 languages and MP4 export for free, in the browser. Compared with Captions.ai.',
+      'Need animated captions but not AI avatars? OpenCaptions gives you 38 caption styles, 99 languages and MP4 export for free, in the browser. Compared with Captions.ai.',
     name: 'Free Captions.ai alternative',
     ogTitle: 'A free Captions.ai alternative for animated captions',
     ogImage: 'captions-ai.png',
@@ -207,7 +207,7 @@ export const ROUTES: SeoRoute[] = [
     kind: 'guide',
     title: 'Add Captions to Video Online Free, No Watermark | OpenCaptions',
     description:
-      'Add captions to any video online for free, with no watermark and no sign-up. Auto captions with Whisper, 37 animated styles and an MP4 export made on your device.',
+      'Add captions to any video online for free, with no watermark and no sign-up. Auto captions with Whisper, 38 animated styles and an MP4 export made on your device.',
     name: 'Add captions to video, no watermark',
     ogTitle: 'Add captions to a video for free, with no watermark',
     ogImage: 'no-watermark.png',

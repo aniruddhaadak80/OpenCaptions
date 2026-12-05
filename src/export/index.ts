@@ -28,6 +28,8 @@ import { resolveBroll, type Broll } from '../broll/types'
 import { assetBlobsFor } from '../broll/assets'
 import { withDub } from '../dub/apply'
 import { AI_DUB_LABEL } from '../dub/settings'
+import { beatPlanFor, withBeatBroll, withBeatFx } from '../beat/apply'
+import { beatOf } from '../beat/settings'
 
 export type { ExportProgress, ExportProgressFn, ExportFormat, EncoderId } from './types'
 export { DEFAULT_EXPORT, DEFAULT_QUALITY, EXPORT_PRESETS, applyPreset, type ExportOptions, type ExportPreset, type ExportPresetId } from './presets'
@@ -64,13 +66,21 @@ export function deriveEdit(p: Project) {
   const style = getPreset(p.styleId)
   const words = censoredCaptionWords(p, removed)
   const pages = buildEditedPages(words, style, p.language ?? undefined)
-  const fx = buildFxPlan({ fx: fxOf(p), words, meta: p.meta, styleEmphasis: style.emphasis, spaced: isSpaced(p.language) })
-  return { removed, kept, style, pages, fx }
+  const beat = beatOf(p)
+  const plannedKept = kept.length ? kept : [{ start: 0, end: duration }]
+  const beats = beatPlanFor(p, plannedKept, keptDuration(plannedKept))
+  const fx = withBeatFx(
+    buildFxPlan({ fx: fxOf(p), words, meta: p.meta, styleEmphasis: style.emphasis, spaced: isSpaced(p.language) }),
+    beats,
+    beat,
+    plannedKept,
+  )
+  return { removed, kept, style, pages, fx, beats, beat }
 }
 
 export function buildPlan(p: Project, opts: ExportOptions): RenderPlan {
   if (!p.media) throw new Error('No video loaded')
-  const { kept, style, pages, fx } = deriveEdit(p)
+  const { kept, style, pages, fx, beats, beat } = deriveEdit(p)
   const format = opts.format ?? 'mp4'
   const aspect = opts.aspect ?? p.reframe.aspect
   const short = format === 'gif' ? gifShortSide(opts.quality) : opts.resolution
@@ -91,7 +101,8 @@ export function buildPlan(p: Project, opts: ExportOptions): RenderPlan {
     subtitles: scriptedSubtitles(p),
     overlays: hasOverlays(p.overlays) ? resolveOverlays(p.overlays) : undefined,
     fx: format === 'webm-overlay' ? undefined : fx,
-    broll: format === 'webm-overlay' ? undefined : planBroll(p),
+    broll: format === 'webm-overlay' ? undefined : withBeatBroll(planBroll(p), beats, beat, kept.length ? kept : [{ start: 0, end: p.media.duration }]),
+    beats: beats?.captions,
   }
 }
 

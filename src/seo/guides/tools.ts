@@ -29,7 +29,7 @@ export const srt: Guide = {
     {
       title: 'Convert or restyle subtitles you already have',
       paras: [
-        'With your video open, import an existing SRT or VTT file instead of transcribing. You can then fix the timing and text, export it again as SRT, VTT or ASS, or burn it into the video with any of the 37 animated styles.',
+        'With your video open, import an existing SRT or VTT file instead of transcribing. You can then fix the timing and text, export it again as SRT, VTT or ASS, or burn it into the video with any of the 38 animated styles.',
       ],
     },
     {
@@ -61,7 +61,7 @@ export const noWatermark: Guide = {
   steps: [
     { title: 'Drop your video', body: 'MP4, MOV and WebM all work. The file is opened in your browser, not uploaded.' },
     { title: 'Generate captions automatically', body: 'Whisper listens and writes every word with its timing. The first run downloads the speech model once.' },
-    { title: 'Edit and style', body: 'Correct words, pick one of 37 animated styles, adjust the font, colours and position, and drag the captions where you want them.' },
+    { title: 'Edit and style', body: 'Correct words, pick one of 38 animated styles, adjust the font, colours and position, and drag the captions where you want them.' },
     { title: 'Trim and reframe', body: 'Cut silences and filler words in one click, and reframe to 9:16 for TikTok, Reels and Shorts, 1:1 for feeds or 16:9 for YouTube.' },
     { title: 'Export without a watermark', body: 'Download an MP4 at 720p or 1080p and 24, 30 or 60 fps, a GIF, or a transparent caption overlay for another editor.' },
   ],

@@ -14,7 +14,7 @@ export const bengali: Guide = {
     { title: 'Open your video', body: 'Drop an MP4, MOV or WebM file. It stays on your device.' },
     { title: 'Choose Bengali and a model', body: 'Set the language to Bengali (auto-detect also works for clear speech). For Bengali, the small model is noticeably more accurate than tiny or base if your device can run it.' },
     { title: 'Fix words inline', body: 'Click any word to correct spelling or names. Find and replace helps with words the model repeatedly gets wrong.' },
-    { title: 'Style and cut', body: 'Pick one of 37 animated styles. Silence and filler cutting understands Bengali fillers such as মানে and আসলে as well as English ones.' },
+    { title: 'Style and cut', body: 'Pick one of 38 animated styles. Silence and filler cutting understands Bengali fillers such as মানে and আসলে as well as English ones.' },
     { title: 'Export', body: 'Download an MP4 with Bengali captions burned in, or an SRT, VTT or ASS file in UTF-8 for YouTube, Facebook or another editor.' },
   ],
   sections: [
@@ -59,7 +59,7 @@ export const bengaliBn: Guide = {
     { title: 'ভিডিও খুলুন', body: 'একটি MP4, MOV বা WebM ফাইল ড্রপ করুন। ফাইলটি আপনার ডিভাইসেই থাকে।' },
     { title: 'বাংলা ও মডেল বেছে নিন', body: 'ভাষা হিসেবে Bengali বেছে নিন (স্পষ্ট কথায় অটো-ডিটেক্টও কাজ করে)। আপনার ডিভাইস চালাতে পারলে বাংলার জন্য small মডেল tiny বা base-এর চেয়ে স্পষ্টভাবে বেশি নির্ভুল।' },
     { title: 'শব্দ ঠিক করুন', body: 'যেকোনো শব্দে ক্লিক করে বানান বা নাম ঠিক করুন। মডেল বারবার ভুল করলে Find and replace কাজে আসে।' },
-    { title: 'স্টাইল দিন ও কাটুন', body: '৩৭টি অ্যানিমেটেড স্টাইলের যেকোনো একটি বেছে নিন। নীরবতা ও ফিলার কাটার সময় মানে, আসলে-র মতো বাংলা ফিলারও চেনা যায়, ইংরেজিগুলোও।' },
+    { title: 'স্টাইল দিন ও কাটুন', body: '৩৮টি অ্যানিমেটেড স্টাইলের যেকোনো একটি বেছে নিন। নীরবতা ও ফিলার কাটার সময় মানে, আসলে-র মতো বাংলা ফিলারও চেনা যায়, ইংরেজিগুলোও।' },
     { title: 'এক্সপোর্ট করুন', body: 'বাংলা ক্যাপশনসহ MP4 ডাউনলোড করুন, অথবা YouTube, Facebook বা অন্য এডিটরের জন্য UTF-8 SRT, VTT বা ASS ফাইল নিন।' },
   ],
   sections: [
@@ -103,7 +103,7 @@ export const hindi: Guide = {
     { title: 'Open your video', body: 'Drop an MP4, MOV or WebM file. Nothing is uploaded.' },
     { title: 'Choose Hindi', body: 'Set the language to Hindi for Devanagari captions. The small model gives the best accuracy on a laptop; base is a good choice on phones.' },
     { title: 'Correct and clean up', body: 'Fix any word inline. Filler cutting knows Hindi and Hinglish fillers such as मतलब, matlab, toh and “kya bolte hain”, alongside English ones.' },
-    { title: 'Style', body: 'Choose one of 37 animated styles, highlight key words, add emoji and auto-zoom.' },
+    { title: 'Style', body: 'Choose one of 38 animated styles, highlight key words, add emoji and auto-zoom.' },
     { title: 'Export', body: 'Download a 9:16 MP4 with captions burned in, or SRT, VTT and ASS subtitle files.' },
   ],
   sections: [
@@ -150,7 +150,7 @@ export const hindiHi: Guide = {
     { title: 'वीडियो खोलें', body: 'MP4, MOV या WebM फ़ाइल ड्रॉप करें। कुछ भी अपलोड नहीं होता।' },
     { title: 'हिंदी चुनें', body: 'देवनागरी कैप्शन के लिए भाषा Hindi चुनें। लैपटॉप पर small मॉडल सबसे सटीक है; फ़ोन पर base अच्छा विकल्प है।' },
     { title: 'सुधारें और साफ़ करें', body: 'कोई भी शब्द वहीं ठीक करें। फ़िलर कटिंग मतलब, matlab, toh और “kya bolte hain” जैसे हिंदी और Hinglish फ़िलर पहचानती है, अंग्रेज़ी वाले भी।' },
-    { title: 'स्टाइल दें', body: '37 एनिमेटेड स्टाइल में से एक चुनें, अहम शब्द हाइलाइट करें, इमोजी और ऑटो-ज़ूम जोड़ें।' },
+    { title: 'स्टाइल दें', body: '38 एनिमेटेड स्टाइल में से एक चुनें, अहम शब्द हाइलाइट करें, इमोजी और ऑटो-ज़ूम जोड़ें।' },
     { title: 'एक्सपोर्ट करें', body: 'कैप्शन वाला 9:16 MP4 डाउनलोड करें, या SRT, VTT और ASS सबटाइटल फ़ाइलें लें।' },
   ],
   sections: [

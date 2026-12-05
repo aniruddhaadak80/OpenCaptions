@@ -48,7 +48,7 @@ export interface ZoomEvent {
   /** Small pan at the peak, in focus units (-..+). */
   panX: number
   panY: number
-  kind: 'emphasis' | 'hook'
+  kind: 'emphasis' | 'hook' | 'beat'
   /** Word / sentence that triggered it (for SFX and tests). */
   wordId: string
 }

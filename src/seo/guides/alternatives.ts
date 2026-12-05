@@ -24,7 +24,7 @@ export const submagic: Guide = {
   steps: [
     { title: 'Open your video', body: 'Drop an MP4, MOV or WebM file on this page or on the home page. There is no account to create.' },
     { title: 'Generate captions', body: 'Pick a Whisper model (tiny, base or small) and a language, or leave language on auto-detect. Captions arrive word by word with timings.' },
-    { title: 'Pick a style', body: 'Choose from 37 animated styles such as karaoke, highlighter, neon and bold pop. Change fonts, colours, size and position, or emphasise single words.' },
+    { title: 'Pick a style', body: 'Choose from 38 animated styles such as karaoke, highlighter, neon and bold pop. Change fonts, colours, size and position, or emphasise single words.' },
     { title: 'Cut the dead air', body: 'Remove silences and filler words in one click, and clear bad takes from the text view. Every cut stays reviewable on the timeline.' },
     { title: 'Export', body: 'Reframe to 9:16, 1:1 or 16:9 and export an MP4 at up to 1080p and 60 fps with the captions burned in, or download SRT, VTT or ASS subtitles.' },
   ],
@@ -88,7 +88,7 @@ export const opusclip: Guide = {
     { title: 'Open the full recording', body: 'Drop the long video (MP4, MOV or WebM). Longer recordings need more memory; a desktop browser handles much longer files than a phone.' },
     { title: 'Transcribe it', body: 'Whisper writes a word-by-word transcript on your device. You can fix words inline at any time.' },
     { title: 'Run AI Clips', body: 'In the AI panel, AI Clips scores 15 to 60 second moments on hook, complete thought, keywords, vocal energy and pace. Each gets a virality score with a breakdown, a hook title and hashtags.' },
-    { title: 'Reframe and style', body: 'Face tracking keeps the speaker centred in 9:16, 1:1 or 16:9, with optional auto-zoom. Pick one of 37 caption styles.' },
+    { title: 'Reframe and style', body: 'Face tracking keeps the speaker centred in 9:16, 1:1 or 16:9, with optional auto-zoom. Pick one of 38 caption styles.' },
     { title: 'Batch export', body: 'Export the top clips as MP4s with no watermark, or download their subtitles as SRT, VTT or ASS.' },
   ],
   comparison: {
@@ -140,7 +140,7 @@ export const captionsAi: Guide = {
   id: 'captions-ai',
   kicker: 'Captions.ai alternative',
   h1: 'A free Captions.ai alternative for animated captions',
-  lede: 'If you use Captions mainly for its captions, OpenCaptions gives you 37 animated caption styles, 99 speech languages and an MP4 export for free, in any modern browser, with nothing uploaded.',
+  lede: 'If you use Captions mainly for its captions, OpenCaptions gives you 38 animated caption styles, 99 speech languages and an MP4 export for free, in any modern browser, with nothing uploaded.',
   intro: [
     'Captions has grown into a generative video studio: AI avatars, a digital twin, lip-synced translation and AI B-roll. Its paid Max plan is $29.99 a month on iOS, and the free plan includes one caption template. If you only need great-looking captions on your own footage, that is a lot to pay for.',
   ],
@@ -148,7 +148,7 @@ export const captionsAi: Guide = {
   steps: [
     { title: 'Open your clip', body: 'Drop a video recorded on your phone or camera. It never leaves the browser tab.' },
     { title: 'Transcribe', body: 'Whisper recognises 99 languages and finds each word’s timing. Choose the language or let it detect it.' },
-    { title: 'Style the captions', body: 'Browse 37 animated styles, save favourites, upload your own font and set up a brand kit so every video looks the same.' },
+    { title: 'Style the captions', body: 'Browse 38 animated styles, save favourites, upload your own font and set up a brand kit so every video looks the same.' },
     { title: 'Polish', body: 'Add emoji and keyword highlights, auto-zoom on emphasis, sound effects, a progress bar or a title card.' },
     { title: 'Export', body: 'Download an MP4 with the captions burned in, a GIF, a transparent caption overlay to use in another editor, or subtitle files.' },
   ],
@@ -158,7 +158,7 @@ export const captionsAi: Guide = {
     them: 'Captions.ai',
     rows: [
       { label: 'Price', them: 'Max $29.99/mo; Frontier from $69.99/mo (iOS prices)', us: '$0, no plans' },
-      { label: 'Free plan', them: '1 caption template, no AI credits', us: 'All 37 caption styles and every feature' },
+      { label: 'Free plan', them: '1 caption template, no AI credits', us: 'All 38 caption styles and every feature' },
       { label: 'Caption languages', them: '100+', us: '99 (Whisper), plus on-device translation' },
       { label: 'AI avatars, twins and lip-sync dubbing', them: 'Yes, on paid plans', us: 'No' },
       { label: 'Where your video goes', them: 'Processed in Captions’ cloud', us: 'Stays on your device' },

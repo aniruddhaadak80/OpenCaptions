@@ -44,6 +44,8 @@ export function sfxEvents(kept: readonly TimeRange[], zooms: readonly ZoomEvent[
     edited += r.end - r.start
   }
   for (const z of zooms) {
+    // Beat-sync punches ride the music; a pop on every beat would drown it.
+    if (z.kind === 'beat') continue
     const t = sourceToEditedTime(z.start + Math.min(z.attack, 0.12), kept)
     if (t == null) continue
     // Never stack a pop on top of a whoosh.

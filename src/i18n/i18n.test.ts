@@ -85,6 +85,7 @@ describe('i18n registry', () => {
 const DESIGN_V5_PENDING = new Set([
   'editor.panel.dub',
   'palette.dub',
+  'style.tagline.beat-sync',
   'nav.themeMenu',
   'theme.midnight',
   'theme.sunset',
@@ -107,7 +108,7 @@ const DESIGN_V5_PENDING = new Set([
   'footer.mcp',
   'compare.freeTier.proLocked',
 ])
-const PENDING = (key: string) => key.startsWith('safe.') || key.startsWith('script.') || key.startsWith('roman.') || key.startsWith('transcribe.hinglish') || key === 'transcribe.model.hinglish' || key === 'palette.script' || key === 'palette.safeZones' || key === 'palette.autoPlace' || key === 'palette.roman' || DESIGN_V5_PENDING.has(key) || /^(langs|privacy|agents|dub)\./.test(key)
+const PENDING = (key: string) => key.startsWith('safe.') || key.startsWith('script.') || key.startsWith('roman.') || key.startsWith('transcribe.hinglish') || key === 'transcribe.model.hinglish' || key === 'palette.script' || key === 'palette.safeZones' || key === 'palette.autoPlace' || key === 'palette.roman' || DESIGN_V5_PENDING.has(key) || /^(langs|privacy|agents|dub|beat)\./.test(key)
 
 describe('dictionaries', () => {
   it('every locale has every key, non-empty, with the same variables and complete plural rules', async () => {

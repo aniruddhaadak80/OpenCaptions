@@ -32,6 +32,9 @@ import { SafeZoneControls } from './SafeZoneControls'
 import { drawAiLabel } from '../dub/label'
 import { AI_DUB_LABEL, dubActive, dubOf } from '../dub/settings'
 import { SystemVoicePreview } from '../dub/system-voice'
+import { useBeatPlan } from '../beat/useBeat'
+import { useBeatAnalysis } from '../beat/actions'
+import { withBeatBroll } from '../beat/apply'
 
 /**
  * Live preview: the <video> plays hidden, and every animation frame is composed onto a
@@ -140,6 +143,13 @@ export function Preview({ skipCuts }: { skipCuts: boolean }) {
       sfx.current.volume = fx.volume
     }
   }, [fx])
+  // Beat sync: keep the grid analysed, and hand the renderer the beats.
+  useBeatAnalysis()
+  const beat = useBeatPlan()
+  const beatRef = useRef(beat)
+  useEffect(() => {
+    beatRef.current = beat
+  }, [beat])
   // Pro audio (noise removal, loudness, music bed) through WebAudio, synced to the video.
   const mix = usePreviewMix()
   const pro = useRef<AudioProPreview | null>(null)
@@ -191,7 +201,8 @@ export function Preview({ skipCuts }: { skipCuts: boolean }) {
           systemVoice.current = null
         }
         const e = editRef.current
-        const broll = resolveBroll(p.broll)
+        const bp = beatRef.current
+        const broll = withBeatBroll(resolveBroll(p.broll), bp.plan, bp.beat, e.kept)
         if (broll.clips.length) {
           brollFrames.current ??= new PreviewBroll(getAssetBlob)
           brollFrames.current.sync(broll, time, e.kept, !!v && !v.paused)
@@ -207,6 +218,7 @@ export function Preview({ skipCuts }: { skipCuts: boolean }) {
           height: H,
           language: p.language ?? undefined,
           settled: !v || v.paused,
+          beats: bp.plan?.captions,
         })
         if (e.subtitles?.length) drawSubline(ctx, { cues: e.subtitles, time, style: e.style, brand: p.brand, width: W, height: H })
         if (hasOverlays(p.overlays)) {

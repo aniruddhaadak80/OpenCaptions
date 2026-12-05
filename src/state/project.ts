@@ -3,6 +3,7 @@ import type { SubCue } from '../ai/translate'
 import type { AiFx } from '../ai/fx'
 import type { AudioPro } from '../audio/settings'
 import type { DubSettings } from '../dub/settings'
+import type { BeatSync } from '../beat/settings'
 import { DEFAULT_STYLE_ID } from '../captions/presets'
 import { DEFAULT_BRAND, type BrandKit, type WordMeta } from '../captions/types'
 import type { Overlays } from '../captions/overlays'
@@ -61,6 +62,8 @@ export interface Project {
   script?: { text: string; lineBreaks?: boolean }
   /** On-device AI dubbing: translated voice-over with the original ducked (Dub panel). */
   dub?: DubSettings
+  /** Beat sync: caption pops, zoom punches and B-roll cuts on the music's beat (Audio panel). */
+  beat?: BeatSync
 }
 
 export const DEFAULT_CUTS: CutSettings = { silences: true, fillers: true, minGapSec: 0.5, padSec: 0.1 }
