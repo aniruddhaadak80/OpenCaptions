@@ -25,6 +25,7 @@ import { useT, type t as T } from '../../i18n'
 import { formatReason } from '../../ai/reason'
 import { BatchExport } from '../../ai/ui/BatchExport'
 import { FxSection } from '../../ai/ui/FxSection'
+import { SpeakersSection } from '../../speakers/ui/SpeakersSection'
 import { ViralityCard } from '../../ai/ui/ViralityCard'
 import type { JobKind, RunFn } from '../../ai/ui/types'
 import { Button, SectionLabel, Segmented, Slider, Toggle } from '../ui'
@@ -39,6 +40,8 @@ function stageLabel(t: typeof T, p: EngineProgress | null): string {
   if (p.stage === 'translate') return t('ai.stage.translate', { pct })
   if (p.stage === 'generate') return t('ai.stage.generate')
   if (p.stage === 'track') return t('ai.stage.track', { pct })
+  if (p.stage === 'speakers') return t('ai.stage.speakers', { pct })
+  if (p.stage === 'sync') return t('ai.stage.sync', { pct })
   if (p.stage === 'export') return t('ai.stage.export', { pct, clip: p.detail ?? '' })
   return t('ai.stage.progress', { pct })
 }
@@ -157,6 +160,8 @@ export function AiPanel() {
 
       {/* ── Motion & sound ── */}
       <FxSection busy={busy} run={run} onNote={setNote} />
+
+      <SpeakersSection busy={busy} run={run} onNote={setNote} />
 
       {/* ── Translate ── */}
       <section className="space-y-3">

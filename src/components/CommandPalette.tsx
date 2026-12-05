@@ -32,6 +32,7 @@ import {
   Wand2,
   WandSparkles,
   Mic2,
+  Users,
 } from 'lucide-react'
 import { closeProject, openSample, openStored } from '../app/actions'
 import { MOD, score, setPaletteOpen, usePaletteOpen } from '../app/palette'
@@ -266,6 +267,17 @@ export function CommandPalette() {
           run: () => {
             openPanel('broll')
             runSuggestBroll()
+          },
+        },
+        {
+          id: 'speakers',
+          label: t('palette.speakers'),
+          group: g.actions,
+          icon: Users,
+          keywords: 'speakers diarization who is speaking podcast interview multicam camera colour',
+          run: () => {
+            openPanel('ai')
+            setTimeout(() => document.querySelector('[data-testid="speakers"]')?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 50)
           },
         },
         {

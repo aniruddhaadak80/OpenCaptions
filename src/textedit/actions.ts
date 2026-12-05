@@ -4,13 +4,13 @@ import type { Project } from '../state/project'
 import { getProject, updateProject } from '../state/store'
 import { isRemoved, removedRanges } from '../timeline/edit'
 import { badTakeIndices, findBadTakes } from './badtakes'
+import { renameSpeakerEverywhere } from '../speakers/rename'
 import {
   cutSpan,
   findFillers,
   findPauses,
   findRepeats,
   nudgeWord,
-  renameSpeaker,
   replaceAll,
   replaceMatch,
   replaceSpan,
@@ -140,5 +140,6 @@ export function joinAt(i: number): void {
 }
 
 export function renameSpeakerAll(from: string, to: string): void {
-  updateProject((p) => ({ ...p, words: renameSpeaker(p.words, from, to) }))
+  // Words and the speaker's look / seat / camera move together.
+  updateProject((p) => renameSpeakerEverywhere(p, from, to))
 }

@@ -11,7 +11,10 @@ import { drawVideoFrame, outputSize, safeArea } from '../render/frame'
 import { useMediaUrl } from './useMedia'
 import { getProject, setUi, uiStore, updateProject, useProject } from '../state/store'
 import { useT } from '../i18n'
-import { reframeAt } from '../ai/fx'
+import { videoForFrame } from '../export/render-plan'
+import { captionLook } from '../speakers/plan'
+import { PreviewCam } from '../speakers/preview-cam'
+import { useSpeakerPlan } from '../speakers/useSpeakerPlan'
 import { useFxPlan } from '../ai/useFx'
 import { SfxPreview } from '../sfx/preview'
 import { AudioProPreview } from '../audio/preview'
@@ -150,6 +153,20 @@ export function Preview({ skipCuts }: { skipCuts: boolean }) {
   useEffect(() => {
     beatRef.current = beat
   }, [beat])
+  // Speaker colours / styles and podcast multicam, shared with the exporter.
+  const speakerPlan = useSpeakerPlan()
+  const speakerRef = useRef(speakerPlan)
+  const cam = useRef<PreviewCam | null>(null)
+  useEffect(() => {
+    speakerRef.current = speakerPlan
+  }, [speakerPlan])
+  useEffect(
+    () => () => {
+      cam.current?.dispose()
+      cam.current = null
+    },
+    [],
+  )
   // Pro audio (noise removal, loudness, music bed) through WebAudio, synced to the video.
   const mix = usePreviewMix()
   const pro = useRef<AudioProPreview | null>(null)
@@ -181,8 +198,12 @@ export function Preview({ skipCuts }: { skipCuts: boolean }) {
         const H = canvas.height
         const ready = v && v.readyState >= 2
         const time = v && ready ? v.currentTime : uiStore.get().time
-        const reframe = reframeAt(p.reframe, fxRef.current.plan, time, p.media.width, p.media.height, W, H)
-        drawVideoFrame(ctx, ready ? v : null, p.media.width, p.media.height, W, H, reframe)
+        const sp = speakerRef.current
+        if (sp.multicam?.camB) cam.current ??= new PreviewCam(getAssetBlob)
+        const camFrame = cam.current ? cam.current.sync(sp.multicam, time, !!v && !v.paused) : null
+        const vf = videoForFrame({ reframe: p.reframe, fx: fxRef.current.plan, multicam: sp.multicam, width: W, height: H }, time, ready ? v : null, p.media.width, p.media.height, camFrame)
+        const reframe = vf.reframe
+        drawVideoFrame(ctx, vf.image, vf.w, vf.h, W, H, reframe)
         sfx.current?.tick(time, !!v && !v.paused)
         censor.current?.tick(time, v, !!v && !v.paused)
         if (pro.current) {
@@ -206,13 +227,14 @@ export function Preview({ skipCuts }: { skipCuts: boolean }) {
         if (broll.clips.length) {
           brollFrames.current ??= new PreviewBroll(getAssetBlob)
           brollFrames.current.sync(broll, time, e.kept, !!v && !v.paused)
-          drawBroll(ctx, { broll, frames: brollFrames.current, time, kept: e.kept, width: W, height: H, video: ready ? v : null, srcW: p.media.width, srcH: p.media.height, reframe })
+          drawBroll(ctx, { broll, frames: brollFrames.current, time, kept: e.kept, width: W, height: H, video: vf.image, srcW: vf.w, srcH: vf.h, reframe })
         }
+        const look = captionLook(e.pages, time, e.style, p.brand, sp.captions)
         boundsRef.current = drawCaptions(ctx, {
           pages: e.pages,
           time,
-          style: e.style,
-          brand: p.brand,
+          style: look.style,
+          brand: look.brand,
           meta: p.meta,
           width: W,
           height: H,

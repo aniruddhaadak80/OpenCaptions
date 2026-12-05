@@ -14,6 +14,7 @@ import { moveClip, removeClip } from '../broll/actions'
 import { resolveBroll, type BrollAsset, type BrollClip } from '../broll/types'
 import { ensureScriptFonts, MONO_FONT_STACK, UI_FONT_STACK } from '../lib/script-fonts'
 import { useBeatPlan } from '../beat/useBeat'
+import { speakerColor, speakerNames, speakersOf } from '../speakers/types'
 
 const HEIGHT = 112
 /** B-roll lane under the caption blocks (only shown when the project has B-roll). */
@@ -50,6 +51,9 @@ export function Timeline() {
     }
   }, [pagesText])
   const beatPlan = useBeatPlan().plan
+  // Speaker colours for the caption blocks (accent bar + underline) once speakers are labelled.
+  const words = useProject((p) => p.words)
+  const speakersRaw = useProject((p) => p.speakers)
 
   useEffect(() => {
     const el = scrollRef.current
@@ -107,14 +111,18 @@ export function Timeline() {
     // caption pages
     const pTop = 76
     ctx.font = `600 11px ${UI_FONT_STACK}`
+    const names = speakerNames(words)
+    const sp = speakersOf({ speakers: speakersRaw })
     for (const pg of edit.pages) {
       const x = pg.start * pps
       const w = Math.max(2, (pg.end - pg.start) * pps - 2)
+      const who = names.length > 1 ? pg.words[0]?.speaker : undefined
       ctx.fillStyle = 'rgba(250,204,21,0.18)'
       roundRect(ctx, x, pTop, w, 26, 7)
       ctx.fill()
-      ctx.fillStyle = 'rgba(250,204,21,0.9)'
-      ctx.fillRect(x, pTop + 4, 2, 18)
+      ctx.fillStyle = who ? speakerColor(sp, names, who) : 'rgba(250,204,21,0.9)'
+      ctx.fillRect(x, pTop + 4, who ? 3 : 2, 18)
+      if (who) ctx.fillRect(x + 4, pTop + 23, Math.max(0, w - 8), 2)
       if (w > 24) {
         ctx.save()
         ctx.beginPath()
@@ -164,7 +172,7 @@ export function Timeline() {
       }
       ctx.restore()
     }
-  }, [innerW, pps, duration, peaks, edit, theme, fontsLoaded, beatPlan])
+  }, [innerW, pps, duration, peaks, edit, theme, fontsLoaded, beatPlan, words, speakersRaw])
 
   // Playhead follows the UI store without re-rendering.
   useEffect(() => {

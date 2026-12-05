@@ -10,6 +10,7 @@ import type { Overlays } from '../captions/overlays'
 import type { Broll } from '../broll/types'
 import type { CensorSettings } from '../censor'
 import type { ScriptSettings } from '../translit'
+import type { SpeakerSettings } from '../speakers/types'
 import { DEFAULT_REFRAME, type Reframe } from '../render/frame'
 import type { EditorWord } from '../timeline/edit'
 
@@ -64,6 +65,8 @@ export interface Project {
   dub?: DubSettings
   /** Beat sync: caption pops, zoom punches and B-roll cuts on the music's beat (Audio panel). */
   beat?: BeatSync
+  /** Speaker colours / styles and podcast multicam (AI panel → Speakers). */
+  speakers?: SpeakerSettings
 }
 
 export const DEFAULT_CUTS: CutSettings = { silences: true, fillers: true, minGapSec: 0.5, padSec: 0.1 }

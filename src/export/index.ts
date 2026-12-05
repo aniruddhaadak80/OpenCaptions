@@ -30,6 +30,8 @@ import { withDub } from '../dub/apply'
 import { AI_DUB_LABEL } from '../dub/settings'
 import { beatPlanFor, withBeatBroll, withBeatFx } from '../beat/apply'
 import { beatOf } from '../beat/settings'
+import { buildMulticamPlan, buildSpeakerCaptionPlan, speakerFontFamilies } from '../speakers/plan'
+import { speakerColor, speakerNames, speakersOf } from '../speakers/types'
 
 export type { ExportProgress, ExportProgressFn, ExportFormat, EncoderId } from './types'
 export { DEFAULT_EXPORT, DEFAULT_QUALITY, EXPORT_PRESETS, applyPreset, type ExportOptions, type ExportPreset, type ExportPresetId } from './presets'
@@ -75,12 +77,14 @@ export function deriveEdit(p: Project) {
     beat,
     plannedKept,
   )
-  return { removed, kept, style, pages, fx, beats, beat }
+  const speakers = buildSpeakerCaptionPlan(p, words)
+  const multicam = buildMulticamPlan(p, words, duration)
+  return { removed, kept, style, pages, fx, beats, beat, speakers, multicam }
 }
 
 export function buildPlan(p: Project, opts: ExportOptions): RenderPlan {
   if (!p.media) throw new Error('No video loaded')
-  const { kept, style, pages, fx, beats, beat } = deriveEdit(p)
+  const { kept, style, pages, fx, beats, beat, speakers, multicam } = deriveEdit(p)
   const format = opts.format ?? 'mp4'
   const aspect = opts.aspect ?? p.reframe.aspect
   const short = format === 'gif' ? gifShortSide(opts.quality) : opts.resolution
@@ -103,6 +107,8 @@ export function buildPlan(p: Project, opts: ExportOptions): RenderPlan {
     fx: format === 'webm-overlay' ? undefined : fx,
     broll: format === 'webm-overlay' ? undefined : withBeatBroll(planBroll(p), beats, beat, kept.length ? kept : [{ start: 0, end: p.media.duration }]),
     beats: beats?.captions,
+    speakers,
+    multicam: format === 'webm-overlay' ? undefined : multicam,
   }
 }
 
@@ -222,7 +228,8 @@ export async function exportVideo(p: Project, media: Blob, opts: ExportOptions, 
   }
   if (signal?.aborted) throw abortError()
 
-  const assets = plan.broll ? assetBlobsFor(plan.broll.assets.map((a) => a.id)) : undefined
+  const assetIds = [...(plan.broll?.assets.map((a) => a.id) ?? []), ...(plan.multicam?.camB ? [plan.multicam.camB.assetId] : [])]
+  const assets = assetIds.length ? assetBlobsFor(assetIds) : undefined
   const job: PipelineJob = { plan, format, quality, encoder, allowHardware: true, audio, assets }
   let result: PipelineResult | null = null
   let inWorker = false
@@ -235,7 +242,7 @@ export async function exportVideo(p: Project, media: Blob, opts: ExportOptions, 
       const text = captionText(plan)
       await ensureCaptionScripts(text)
       // Always include Latin so numbers and punctuation in any script still have a face.
-      fonts = collectFontSpecs([plan.brand.fontFamily ?? plan.style.font.family, ...FALLBACK_FAMILIES], `${text}0123456789 .,!?'"-`)
+      fonts = collectFontSpecs([plan.brand.fontFamily ?? plan.style.font.family, ...speakerFontFamilies(plan.speakers), ...FALLBACK_FAMILIES], `${text}0123456789 .,!?'"-`)
     }
     try {
       result = await runInWorker({ job, media, fonts }, onProgress, signal)
@@ -252,6 +259,8 @@ export async function exportVideo(p: Project, media: Blob, opts: ExportOptions, 
       await ensureCaptionScripts(captionText(plan))
       const family = plan.brand.fontFamily ?? plan.style.font.family
       await document.fonts.load(fontString(family, plan.style.font.weight, 48, plan.style.font.italic)).catch(() => undefined)
+      for (const look of Object.values(plan.speakers?.looks ?? {}))
+        if (look.style) await document.fonts.load(fontString(plan.brand.fontFamily ?? look.style.font.family, look.style.font.weight, 48, look.style.font.italic)).catch(() => undefined)
     }
     result = await runPipeline(job, media, onProgress, signal)
   }
@@ -277,7 +286,7 @@ export function editedTranscript(p: Project): { transcript: Transcript; pages: C
   const duration = p.media?.duration ?? Math.max(0, ...p.words.map((w) => w.end))
   const base: Transcript = {
     language: p.language ?? 'en',
-    words: censoredCaptionWords(p, removed).map(({ id, text, start, end, confidence, isFiller, brk }) => ({ id, text, start, end, confidence, isFiller, ...(brk ? { brk } : {}) })),
+    words: censoredCaptionWords(p, removed).map(({ id, text, start, end, confidence, isFiller, brk, speaker }) => ({ id, text, start, end, confidence, isFiller, ...(brk ? { brk } : {}), ...(speaker ? { speaker } : {}) })),
     durationSec: duration,
   }
   const transcript = kept.length ? remapTranscript(base, kept) : base
@@ -289,13 +298,18 @@ export type SubtitleFormat = 'srt' | 'vtt' | 'ass' | 'json'
 export function exportSubtitles(p: Project, format: SubtitleFormat): { text: string; mime: string } {
   const { transcript, pages } = editedTranscript(p)
   const style = getPreset(p.styleId)
+  // Speaker names (and colours) travel with every subtitle format once speakers are labelled.
+  const names = speakerNames(transcript.words)
+  const sp = speakersOf(p)
+  const named = names.length > 0
+  const colorOf = (n: string) => (sp.colorCaptions && names.length > 1 ? speakerColor(sp, names, n) : undefined)
   switch (format) {
     case 'srt':
-      return { text: toSRT(pages), mime: 'application/x-subrip' }
+      return { text: toSRT(pages, undefined, { speakers: named }), mime: 'application/x-subrip' }
     case 'vtt':
-      return { text: toVTT(pages, { wordTimestamps: true }), mime: 'text/vtt' }
+      return { text: toVTT(pages, { wordTimestamps: true, speakers: named }), mime: 'text/vtt' }
     case 'json':
-      return { text: toJSON(transcript, pages), mime: 'application/json' }
+      return { text: toJSON(transcript, pages, 2, names.map((name) => ({ name, ...(colorOf(name) ? { color: colorOf(name) } : {}) }))), mime: 'application/json' }
     case 'ass': {
       const size = p.media ? outputSize(p.reframe.aspect, p.media.width, p.media.height, 1080) : { width: 1080, height: 1920 }
       const fontSize = Math.round(style.font.size * Math.min(size.width, size.height) * p.brand.scale)
@@ -313,6 +327,12 @@ export function exportSubtitles(p: Project, format: SubtitleFormat): { text: str
           marginV: Math.round((1 - p.brand.positionY) * size.height),
           karaoke: style.animation.word === 'sweep' ? 'kf' : 'k',
           title: p.name,
+          speakers: named
+            ? names.map((name) => {
+                const c = colorOf(name)
+                return { name, ...(c ? (sp.colorTarget === 'active' ? { highlightColor: c } : { baseColor: c }) : {}) }
+              })
+            : undefined,
         }),
         mime: 'text/x-ssa',
       }

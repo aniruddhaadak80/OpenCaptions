@@ -6,8 +6,8 @@ import { decodeStill, disposeStill, stillFrameAt, type DecodedStill } from './st
 import { clipClock } from './timing'
 import type { Broll, BrollAsset, BrollClip } from './types'
 
-/** Sequential reader for one B-roll video clip: frames at monotonic local times, looping. */
-interface ClipReader {
+/** Sequential reader for one video: frames at monotonic local times (looping for B-roll). */
+export interface ClipReader {
   seek(local: number): Promise<void>
   current(): BrollFrame | null
   dispose(): void
@@ -15,7 +15,7 @@ interface ClipReader {
 
 const MAX_SIDE = 1920
 
-async function createDecodedReader(blob: Blob): Promise<ClipReader | null> {
+export async function createDecodedReader(blob: Blob, loop = true): Promise<ClipReader | null> {
   if (typeof VideoDecoder === 'undefined' || typeof OffscreenCanvas === 'undefined') return null
   const input = new Input({ source: new BlobSource(blob), formats: ALL_FORMATS })
   try {
@@ -45,7 +45,7 @@ async function createDecodedReader(blob: Blob): Promise<ClipReader | null> {
     }
     return {
       async seek(local) {
-        const t = local % duration
+        const t = loop ? local % duration : Math.max(0, Math.min(local, duration - 1e-3))
         if (!iter || t < lastT - 1e-6 || t - lastT > 1.5) await reset(t)
         lastT = t
         const target = first + t + 1e-6
@@ -75,11 +75,11 @@ async function createDecodedReader(blob: Blob): Promise<ClipReader | null> {
   }
 }
 
-async function createElementReader(blob: Blob): Promise<ClipReader> {
+export async function createElementReader(blob: Blob, loop = true): Promise<ClipReader> {
   const src = await createFrameSource(blob)
   const duration = Math.max(0.04, src.video.duration || 0.04)
   return {
-    seek: (local) => src.seek(local % duration),
+    seek: (local) => src.seek(loop ? local % duration : Math.max(0, Math.min(local, duration))),
     current: () => ({ image: src.video, width: src.width, height: src.height }),
     dispose: () => src.dispose(),
   }

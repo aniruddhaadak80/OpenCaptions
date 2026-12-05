@@ -25,6 +25,7 @@ import { formatTime } from '../lib/media'
 import { setUi, useProject, useUi } from '../state/store'
 import { isRtlText } from '../render/captions'
 import type { EditorWord } from '../timeline/edit'
+import { speakerColor, speakerNames, speakersOf } from '../speakers/types'
 import {
   cleanUpAll,
   cleanupCounts,
@@ -747,6 +748,12 @@ function InlineEdit({ initial, onCommit, onCancel }: { initial: string; onCommit
 
 function SpeakerLabel({ name }: { name: string }) {
   const t = useT()
+  const words = useProject((p) => p.words)
+  const speakersRaw = useProject((p) => p.speakers)
+  const color = useMemo(() => {
+    const names = speakerNames(words)
+    return names.length > 1 ? speakerColor(speakersOf({ speakers: speakersRaw }), names, name) : null
+  }, [words, speakersRaw, name])
   const [edit, setEdit] = useState(false)
   const [draft, setDraft] = useState(name)
   if (edit)
@@ -782,7 +789,7 @@ function SpeakerLabel({ name }: { name: string }) {
       data-testid="te-speaker"
       className="mb-1 ms-[52px] flex items-center gap-1 rounded-full bg-raised px-2 py-0.5 text-xs font-semibold text-fg hover:ring-2 hover:ring-sun/50"
     >
-      <UserRound className="size-3 text-sun" />
+      {color ? <span className="size-2.5 rounded-full" style={{ background: color }} aria-hidden data-testid="te-speaker-color" /> : <UserRound className="size-3 text-sun" />}
       {name}
     </button>
   )

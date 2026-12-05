@@ -50,10 +50,27 @@ function cueWord(text: string): string {
   return cueBody(text).replace(/\n/g, ' ')
 }
 
-export function toSRT(src: CaptionSource, regroup?: RegroupOptions): string {
+/** Speaker of a caption page (its first word's), if any. */
+export function pageSpeakerName(p: CaptionPage): string | undefined {
+  const s = p.words[0]?.speaker?.trim()
+  return s || undefined
+}
+
+export interface SrtOptions {
+  /** Prefix "Name: " on the first cue of every speaker turn. */
+  speakers?: boolean
+}
+
+export function toSRT(src: CaptionSource, regroup?: RegroupOptions, opts: SrtOptions = {}): string {
+  let last: string | undefined
   return (
     toPages(src, regroup)
-      .map((p, i) => `${i + 1}\n${formatTimestamp(p.start)} --> ${formatTimestamp(p.end)}\n${cueBody(p.text)}\n`)
+      .map((p, i) => {
+        const who = opts.speakers ? pageSpeakerName(p) : undefined
+        const label = who && who !== last ? `${cueWord(who)}: ` : ''
+        if (opts.speakers) last = who
+        return `${i + 1}\n${formatTimestamp(p.start)} --> ${formatTimestamp(p.end)}\n${label}${cueBody(p.text)}\n`
+      })
       .join('\n')
   )
 }
@@ -66,6 +83,13 @@ export interface VttOptions {
   /** Add inline `<00:00:01.200>` word timestamps (karaoke-style highlighting in players that support it). */
   wordTimestamps?: boolean
   regroup?: RegroupOptions
+  /** Wrap each cue in a WebVTT voice span: `<v Name>…</v>`. */
+  speakers?: boolean
+}
+
+/** A voice annotation may not contain line breaks or `>`; escape it like cue text. */
+function vttVoice(name: string): string {
+  return escapeVtt(name.replace(/[\r\n]+/g, ' ').trim())
 }
 
 export function toVTT(src: CaptionSource, opts: VttOptions = {}): string {
@@ -83,7 +107,9 @@ export function toVTT(src: CaptionSource, opts: VttOptions = {}): string {
           )
           .join('\n')
       : escapeVtt(cueBody(p.text))
-    return `${formatTimestamp(p.start, '.')} --> ${formatTimestamp(p.end, '.')}\n${body}`
+    const who = opts.speakers ? pageSpeakerName(p) : undefined
+    const voiced = who ? `<v ${vttVoice(who)}>${body}</v>` : body
+    return `${formatTimestamp(p.start, '.')} --> ${formatTimestamp(p.end, '.')}\n${voiced}`
   })
   return `WEBVTT\n\n${cues.join('\n\n')}\n`
 }
@@ -121,6 +147,16 @@ export interface AssOptions {
   karaoke?: 'k' | 'kf' | 'none'
   regroup?: RegroupOptions
   title?: string
+  /**
+   * Speaker names go in each Dialogue's Name field. A speaker with colours gets its own style
+   * (a copy of Default with those colours).
+   */
+  speakers?: { name: string; highlightColor?: string; baseColor?: string }[]
+}
+
+/** ASS style / actor names can't hold commas or line breaks. */
+function assName(s: string): string {
+  return s.replace(/[,\r\n]+\s*/g, ' ').trim()
 }
 
 function escapeAss(text: string): string {
@@ -138,11 +174,23 @@ export function toASS(src: CaptionSource, opts: AssOptions = {}): string {
   const back = '&H80000000'
   const tag = opts.karaoke ?? 'k'
   const marginV = opts.marginV ?? Math.round(H * 0.25)
-  const style = [
-    'Default', opts.fontName ?? 'Montserrat', fontSize, primary, secondary, outlineC, back,
-    opts.bold === false ? 0 : -1, 0, 0, 0, 100, 100, 0, 0, 1, opts.outline ?? 6, opts.shadow ?? 0,
-    opts.alignment ?? 2, 60, 60, marginV, 1,
-  ].join(',')
+  const styleLine = (name: string, prim: string, sec: string) =>
+    [
+      name, opts.fontName ?? 'Montserrat', fontSize, prim, sec, outlineC, back,
+      opts.bold === false ? 0 : -1, 0, 0, 0, 100, 100, 0, 0, 1, opts.outline ?? 6, opts.shadow ?? 0,
+      opts.alignment ?? 2, 60, 60, marginV, 1,
+    ].join(',')
+  const style = styleLine('Default', primary, secondary)
+  // One style per coloured speaker: S1, S2, ... (names are free text, so they stay in the Name field).
+  const speakerStyle = new Map<string, string>()
+  const speakerStyles: string[] = []
+  for (const sp of opts.speakers ?? []) {
+    if (!sp.highlightColor && !sp.baseColor) continue
+    const id = `S${speakerStyles.length + 1}`
+    speakerStyle.set(sp.name, id)
+    speakerStyles.push(`Style: ${styleLine(id, sp.highlightColor ? hexToAssColor(sp.highlightColor) : primary, sp.baseColor ? hexToAssColor(sp.baseColor) : secondary)}`)
+  }
+  const named = !!opts.speakers
 
   const events = toPages(src, opts.regroup).map((p) => {
     const textOf = (s: string) => escapeAss(opts.uppercase ? s.toUpperCase() : s.trim())
@@ -170,7 +218,9 @@ export function toASS(src: CaptionSource, opts: AssOptions = {}): string {
           )
           .join('\\N')
     }
-    return `Dialogue: 0,${formatAssTime(p.start)},${formatAssTime(p.end)},Default,,0,0,0,,${body}`
+    const who = named ? pageSpeakerName(p) : undefined
+    const styleName = (who && speakerStyle.get(who)) ?? 'Default'
+    return `Dialogue: 0,${formatAssTime(p.start)},${formatAssTime(p.end)},${styleName},${who ? assName(who) : ''},0,0,0,,${body}`
   })
 
   return [
@@ -185,6 +235,7 @@ export function toASS(src: CaptionSource, opts: AssOptions = {}): string {
     '[V4+ Styles]',
     'Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding',
     `Style: ${style}`,
+    ...speakerStyles,
     '',
     '[Events]',
     'Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text',
@@ -198,10 +249,12 @@ export interface JsonExport {
   generator: 'OpenCaptions'
   transcript: Transcript
   pages?: CaptionPage[]
+  /** Speakers in order of appearance (word.speaker holds the name). */
+  speakers?: { name: string; color?: string }[]
 }
 
-export function toJSON(transcript: Transcript, pages?: readonly CaptionPage[], space = 2): string {
-  const doc: JsonExport = { version: 1, generator: 'OpenCaptions', transcript, ...(pages ? { pages: [...pages] } : {}) }
+export function toJSON(transcript: Transcript, pages?: readonly CaptionPage[], space = 2, speakers?: readonly { name: string; color?: string }[]): string {
+  const doc: JsonExport = { version: 1, generator: 'OpenCaptions', transcript, ...(pages ? { pages: [...pages] } : {}), ...(speakers?.length ? { speakers: [...speakers] } : {}) }
   return JSON.stringify(doc, null, space)
 }
 
@@ -220,6 +273,7 @@ function readWord(v: unknown, i: number): Word | null {
   }
   if (finite(v.confidence)) w.confidence = v.confidence
   if (typeof v.isFiller === 'boolean') w.isFiller = v.isFiller
+  if (typeof v.speaker === 'string' && v.speaker.trim()) w.speaker = v.speaker.trim().slice(0, 64)
   return w
 }
 
@@ -258,5 +312,13 @@ export function fromJSON(json: string): JsonExport {
     durationSec: finite(t.durationSec) && t.durationSec >= 0 ? t.durationSec : 0,
   }
   const pages = isObj(doc) && Array.isArray(doc.pages) ? doc.pages.flatMap((p, i) => readPage(p, i) ?? []) : undefined
-  return { version: 1, generator: 'OpenCaptions', transcript, pages }
+  const speakers =
+    isObj(doc) && Array.isArray(doc.speakers)
+      ? doc.speakers.flatMap((s) =>
+          isObj(s) && typeof s.name === 'string' && s.name.trim()
+            ? [{ name: s.name.trim().slice(0, 64), ...(typeof s.color === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(s.color) ? { color: s.color } : {}) }]
+            : [],
+        ).slice(0, 64)
+      : []
+  return { version: 1, generator: 'OpenCaptions', transcript, pages, ...(speakers.length ? { speakers } : {}) }
 }
