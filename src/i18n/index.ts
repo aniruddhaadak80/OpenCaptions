@@ -1,14 +1,12 @@
 import { useSyncExternalStore } from 'react'
-import { bn } from './bn'
 import { en, type MessageKey, type Messages } from './en'
-import { hi } from './hi'
 import { formatMessage } from './format'
 
 /**
  * UI locales. `label` is the language's own name (the picker shows it to people who may not read
  * the current UI language), `tag` is the BCP 47 tag used for <html lang>, Intl and hreflang, and
- * `dir` drives <html dir>. English, Bengali and Hindi ship in the main bundle; every other
- * dictionary is a separate chunk loaded the first time it is chosen.
+ * `dir` drives <html dir>. English ships in the main bundle; every other dictionary (Bengali and
+ * Hindi included, ~100 KB each) is a separate chunk loaded the first time it is needed.
  */
 export const LOCALES = [
   { id: 'en', label: 'English', english: 'English', tag: 'en', dir: 'ltr' },
@@ -35,9 +33,11 @@ const LOCALE_IDS = new Set<string>(LOCALES.map((l) => l.id))
 export const isLocale = (s: unknown): s is Locale => typeof s === 'string' && LOCALE_IDS.has(s)
 export const localeInfo = (l: Locale): LocaleInfo => LOCALES.find((x) => x.id === l) ?? LOCALES[0]
 
-type Lazy = Exclude<Locale, 'en' | 'bn' | 'hi'>
+type Lazy = Exclude<Locale, 'en'>
 /** Chunk loaders for the dictionaries that are not in the main bundle. */
 export const loaders: Record<Lazy, () => Promise<Partial<Messages>>> = {
+  bn: () => import('./bn').then((m) => m.bn),
+  hi: () => import('./hi').then((m) => m.hi),
   es: () => import('./es').then((m) => m.es),
   'pt-BR': () => import('./pt-BR').then((m) => m.ptBR),
   fr: () => import('./fr').then((m) => m.fr),
@@ -53,7 +53,7 @@ export const loaders: Record<Lazy, () => Promise<Partial<Messages>>> = {
 }
 
 /** Loaded dictionaries. Lazy locales appear here once `loadLocale` resolves. */
-export const dictionaries: Partial<Record<Locale, Partial<Messages>>> = { en, bn, hi }
+export const dictionaries: Partial<Record<Locale, Partial<Messages>>> = { en }
 
 /** Load a locale's dictionary (no-op when it is already loaded). */
 export async function loadLocale(l: Locale): Promise<Partial<Messages>> {
@@ -119,8 +119,8 @@ function commit(l: Locale): void {
 }
 
 /**
- * Switch the UI language and remember the choice. English, Bengali and Hindi switch
- * synchronously; other locales switch as soon as their chunk has loaded.
+ * Switch the UI language and remember the choice. English (and any language already loaded)
+ * switches synchronously; other locales switch as soon as their chunk has loaded.
  */
 export function setLocale(l: Locale, opts: { persist?: boolean } = {}): Promise<void> {
   if (!isLocale(l)) return Promise.resolve()

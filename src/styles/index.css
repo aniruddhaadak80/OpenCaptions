@@ -429,6 +429,21 @@
   [data-theme='contrast'] .oc-glow {
     display: none;
   }
+  /* Phones: the SVG noise grain (feTurbulence + blend mode over the whole hero) and the two lower
+     blurred glows cost hundreds of milliseconds of paint on a mid-range phone for a texture that is
+     barely visible at that size (#22, mobile TBT). */
+  @media (max-width: 767px) {
+    .oc-grain,
+    .oc-glow-desk {
+      display: none;
+    }
+  }
+  /* Lazily loaded landing sections below the first screen: the browser skips their style, layout
+     and paint until they come near the viewport. */
+  .oc-cv {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 900px;
+  }
   /* <details> accordion with an animated chevron. */
   .oc-faq summary {
     list-style: none;

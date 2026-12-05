@@ -60,7 +60,7 @@ for (const route of ROUTES) {
     seen[k].add(route[k])
   }
   if (!existsSync(join('public', 'og', route.ogImage))) throw new Error(`prerender: missing public/og/${route.ogImage} (run npm run og)`)
-  const body = renderRoute(route.id)
+  const body = await renderRoute(route.id)
   const h1s = body.match(/<h1[\s>]/g)?.length ?? 0
   if (h1s !== 1) throw new Error(`prerender: ${route.id} renders ${h1s} <h1> elements`)
   const file = join(dist, route.path, 'index.html')
@@ -71,7 +71,7 @@ for (const route of ROUTES) {
 // 4. 404 fallback: the landing, never indexed (GitHub Pages serves it with status 404).
 writeFileSync(
   join(dist, '404.html'),
-  page({ lang: 'en', head: '<title>Page not found · OpenCaptions</title>', body: renderRoute('home'), robots: 'noindex' }),
+  page({ lang: 'en', head: '<title>Page not found · OpenCaptions</title>', body: await renderRoute('home'), robots: 'noindex' }),
 )
 
 // 5. Live-captions overlay for OBS: an empty, see-through page (no static text to flash in the

@@ -1,13 +1,18 @@
 import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
-import { describe, expect, it } from 'vitest'
-import { initLocale } from '../i18n'
+import { beforeAll, describe, expect, it } from 'vitest'
+import { initLocale, loadLocale } from '../i18n'
 import { GuidePage } from './GuidePage'
 import { GUIDES } from './guides'
 import { escapeHtml, faqOf, headTags, jsonLdOf, jsonLdScript, sitemapXml } from './head'
 import { alternatesOf, canonicalOf, GUIDE_IDS, matchRoute, ROUTES, SITE_URL } from './routes'
 
 type Node = Record<string, unknown>
+
+// Bengali and Hindi are lazy dictionary chunks; the build-time renderer loads them first too.
+beforeAll(async () => {
+  await Promise.all([loadLocale('bn'), loadLocale('hi')])
+})
 const graphOf = (id: string) => (jsonLdOf(ROUTES.find((r) => r.id === id)!)['@graph'] as Node[])
 const typesOf = (n: Node) => ([] as string[]).concat(n['@type'] as string | string[])
 const find = (g: Node[], type: string) => g.find((n) => typesOf(n).includes(type))

@@ -1,7 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowRight, Check, FolderOpen, History, Loader2, Play, Upload } from 'lucide-react'
-import { openFile, openSample, openStored } from '../app/actions'
-import { openProjectBundle, readProjectBundle, relinkAndOpen, type ProjectBundle } from '../app/project-file'
+import type { ProjectBundle } from '../app/project-file'
 import { clearSessionMark, readSessionMark, type SessionMark } from '../app/session'
 import { listProjects } from '../state/persist'
 import { friendlyErrorKey, isLikelyVideo, LARGE_FILE_BYTES } from '../app/errors'
@@ -11,25 +10,43 @@ import { Logo, Wordmark } from './Logo'
 import { REPO_URL, TopControls, GithubIcon } from './TopControls'
 import { Button } from './ui'
 import { cx } from '../lib/cx'
-import { HeroDemo } from './landing/HeroDemo'
-import { Dashboard } from './landing/Dashboard'
-import { FeatureGrid } from './landing/FeatureGrid'
-import { CompareTable } from './landing/CompareTable'
-import { Faq } from './landing/Faq'
-import { Footer } from './landing/Footer'
 import { COMPETITORS } from './landing/pricing'
-import { HowItWorks } from './landing/HowItWorks'
-import { StylesShowcase } from './landing/StylesShowcase'
-import { Languages } from './landing/Languages'
-import { Privacy } from './landing/Privacy'
-import { Agents } from './landing/Agents'
 import { WordPop } from './landing/Section'
 import { NAV_SECTIONS } from './landing/nav'
-import { BeforeAfter } from './landing/BeforeAfter'
 import { OfflineBadge } from './landing/OfflineBadge'
-import { StarCta } from './landing/StarCta'
-import { UseCases } from './landing/UseCases'
 
+// Everything below the first screen, and the hero's canvas demo (which pulls in the caption
+// renderer), is its own chunk behind a Suspense boundary. The prerendered HTML already shows all
+// of it; React hydrates the first screen first and each section once its chunk arrives, in
+// separate short tasks, so a phone is never blocked adopting the whole page at once (mobile TBT).
+const HeroDemo = lazy(() => import('./landing/HeroDemo').then((m) => ({ default: m.HeroDemo })))
+const BeforeAfter = lazy(() => import('./landing/BeforeAfter').then((m) => ({ default: m.BeforeAfter })))
+const UseCases = lazy(() => import('./landing/UseCases').then((m) => ({ default: m.UseCases })))
+const StarCta = lazy(() => import('./landing/StarCta').then((m) => ({ default: m.StarCta })))
+const Dashboard = lazy(() => import('./landing/Dashboard').then((m) => ({ default: m.Dashboard })))
+const FeatureGrid = lazy(() => import('./landing/FeatureGrid').then((m) => ({ default: m.FeatureGrid })))
+const HowItWorks = lazy(() => import('./landing/HowItWorks').then((m) => ({ default: m.HowItWorks })))
+const StylesShowcase = lazy(() => import('./landing/StylesShowcase').then((m) => ({ default: m.StylesShowcase })))
+const Languages = lazy(() => import('./landing/Languages').then((m) => ({ default: m.Languages })))
+const Privacy = lazy(() => import('./landing/Privacy').then((m) => ({ default: m.Privacy })))
+const CompareTable = lazy(() => import('./landing/CompareTable').then((m) => ({ default: m.CompareTable })))
+const Agents = lazy(() => import('./landing/Agents').then((m) => ({ default: m.Agents })))
+const Faq = lazy(() => import('./landing/Faq').then((m) => ({ default: m.Faq })))
+const Footer = lazy(() => import('./landing/Footer').then((m) => ({ default: m.Footer })))
+
+// Opening a video or a project loads the editor's actions on demand: the landing never needs them
+// to paint.
+const actions = () => import('../app/actions')
+const projectFile = () => import('../app/project-file')
+
+/** One lazily loaded landing section. `cv` skips its rendering work until it nears the viewport. */
+function Island({ children, cv = true }: { children: ReactNode; cv?: boolean }) {
+  return (
+    <div className={cv ? 'oc-cv' : undefined}>
+      <Suspense fallback={null}>{children}</Suspense>
+    </div>
+  )
+}
 
 export function Landing() {
   const t = useT()
@@ -126,6 +143,7 @@ export function Landing() {
     setError(null)
     setBusy(true)
     try {
+      const { readProjectBundle, openProjectBundle } = await projectFile()
       const bundle = await readProjectBundle(f)
       if (!(await openProjectBundle(bundle))) {
         setRelink(bundle)
@@ -140,7 +158,9 @@ export function Landing() {
   const restoreSession = async () => {
     if (!restore) return
     setBusy(true)
-    const ok = await openStored(restore.id).catch(() => false)
+    const ok = await actions()
+      .then((a) => a.openStored(restore.id))
+      .catch(() => false)
     if (!ok) {
       setBusy(false)
       setError(t('hero.recentMissing'))
@@ -163,8 +183,8 @@ export function Landing() {
     setError(null)
     try {
       if (relink) {
-        if (!(await relinkAndOpen(relink, f))) throw new Error(t('hero.recentMissing'))
-      } else await openFile(f)
+        if (!(await (await projectFile()).relinkAndOpen(relink, f))) throw new Error(t('hero.recentMissing'))
+      } else await (await actions()).openFile(f)
     } catch (e) {
       setError(describe(e))
       setBusy(false)
@@ -177,7 +197,7 @@ export function Landing() {
   const startSample = async () => {
     setBusy(true)
     try {
-      await openSample()
+      await (await actions()).openSample()
     } catch (e) {
       setError(describe(e))
       setBusy(false)
@@ -205,8 +225,8 @@ export function Landing() {
       {/* Ambient backdrop */}
       <div className="pointer-events-none absolute inset-x-0 top-0 h-[1400px] overflow-hidden" aria-hidden>
         <div className="oc-glow absolute -start-40 -top-40 size-[640px] rounded-full bg-glow-a blur-[140px]" />
-        <div className="oc-glow absolute -end-40 top-40 size-[560px] rounded-full bg-glow-b blur-[140px]" />
-        <div className="oc-glow absolute start-1/3 top-[700px] size-[520px] rounded-full bg-glow-c blur-[160px]" />
+        <div className="oc-glow oc-glow-desk absolute -end-40 top-40 size-[560px] rounded-full bg-glow-b blur-[140px]" />
+        <div className="oc-glow oc-glow-desk absolute start-1/3 top-[700px] size-[520px] rounded-full bg-glow-c blur-[160px]" />
         {/* Fine grid that fades out below the hero. */}
         <div className="absolute inset-0 bg-[linear-gradient(var(--oc-line)_1px,transparent_1px),linear-gradient(90deg,var(--oc-line)_1px,transparent_1px)] bg-[size:64px_64px] [mask-image:radial-gradient(ellipse_70%_55%_at_50%_0%,#000_30%,transparent_75%)]" />
         <div className="oc-grain" />
@@ -392,22 +412,48 @@ export function Landing() {
           </section>
 
           <section className="relative mx-auto" aria-label={t('hero.previewLabel')}>
-            <HeroDemo />
+            <Suspense fallback={null}>
+              <HeroDemo />
+            </Suspense>
           </section>
         </div>
 
-        <Dashboard onError={showError} />
-        <BeforeAfter />
-        <FeatureGrid />
-        <HowItWorks />
-        <UseCases />
-        <StylesShowcase />
-        <Languages />
-        <Privacy />
-        <CompareTable onStart={focusDrop} />
-        <Agents />
-        <Faq />
-        <StarCta />
+        <Island cv={false}>
+          <Dashboard onError={showError} />
+        </Island>
+        <Island>
+          <BeforeAfter />
+        </Island>
+        <Island>
+          <FeatureGrid />
+        </Island>
+        <Island>
+          <HowItWorks />
+        </Island>
+        <Island>
+          <UseCases />
+        </Island>
+        <Island>
+          <StylesShowcase />
+        </Island>
+        <Island>
+          <Languages />
+        </Island>
+        <Island>
+          <Privacy />
+        </Island>
+        <Island>
+          <CompareTable onStart={focusDrop} />
+        </Island>
+        <Island>
+          <Agents />
+        </Island>
+        <Island>
+          <Faq />
+        </Island>
+        <Island>
+          <StarCta />
+        </Island>
 
         <section className="oc-section" aria-labelledby="cta-title">
           <div className="oc-reveal relative overflow-hidden rounded-[var(--radius-hero)] bg-[#0b0b12] px-6 py-16 text-center text-white ring-1 ring-white/10 sm:px-12 sm:py-20">
@@ -442,7 +488,9 @@ export function Landing() {
         </section>
       </main>
 
-      <Footer />
+      <Island>
+        <Footer />
+      </Island>
 
       {drag && (
         <div className="pointer-events-none fixed inset-0 z-[60] grid animate-fade place-items-center bg-overlay p-6 backdrop-blur-md" data-testid="drop-overlay" aria-hidden>
