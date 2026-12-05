@@ -47,6 +47,10 @@ const COGNATES = new Set<keyof Messages>([
   'styles.tab.styles', 'styles.tab.overlays', 'styles.cat.karaoke', 'styles.cat.neon', 'overlay.anim', 'overlay.look.banner',
   'brand.centre', 'brand.text', 'brand.font', 'audio.ab.original', 'broll.transition', 'broll.transition.zoom', 'editor.panel.audio',
   'ai.score.hook', 'dash.sort.name', 'theme.system', 'transcribe.model', 'ai.clip.projectName',
+  'safe.platform', 'dub.captions.original', 'dub.ab.original', 'speakers.seconds', 'templates.niche.podcast', 'templates.niche.gaming',
+  'templates.niche.fitness', 'templates.niche.vlog', 'templates.niche.motivational', 'templates.niche.interview', 'tpl.motivation-cinema',
+  'tpl.interview-lower-third', 'llm.backend.wasm', 'llm.model', 'llm.choice.auto', 'live.model', 'live.position',
+  'live.obs.bg.transparent', 'publish.intro', 'publish.thumb.look.neon', 'star.kicker',
 ])
 
 /** The script every non-Latin locale must actually use. */
@@ -90,66 +94,10 @@ describe('i18n registry', () => {
   })
 })
 
-// Newer feature strings still in English outside en / bn / hi (mirrors PendingKey in en.ts).
-const DESIGN_V5_PENDING = new Set([
-  'styles.tab.templates',
-  'palette.templates',
-  'palette.chapters',
-  'palette.thumbnail',
-  'palette.speakers',
-  'ai.stage.speakers',
-  'ai.stage.sync',
-  'footer.live',
-  'editor.panel.dub',
-  'palette.dub',
-  'style.tagline.beat-sync',
-  'nav.themeMenu',
-  'theme.midnight',
-  'theme.sunset',
-  'theme.ocean',
-  'theme.contrast',
-  'theme.system.d',
-  'theme.dark.d',
-  'theme.light.d',
-  'theme.midnight.d',
-  'theme.sunset.d',
-  'theme.ocean.d',
-  'theme.contrast.d',
-  'styles.filter',
-  'how.lede',
-  'how.videoLabel',
-  'cta.caption',
-  'footer.languages',
-  'footer.agents',
-  'footer.cli',
-  'footer.mcp',
-  'compare.freeTier.proLocked',
-  'dash.saveFile',
-  'transcribe.chunk',
-  'transcribe.eta',
-  'transcribe.resumed',
-  'transcribe.long',
-  'export.streamed',
-  'export.warn.title',
-  'export.warn.4k60',
-  'export.warn.memory',
-  'export.warn.use30',
-  'export.warn.anyway',
-  'pwa.badge',
-  'pwa.badgeReady',
-  'pwa.badgeInstall',
-  'pwa.install',
-  'footer.compareTools',
-  'footer.about',
-  'footer.roadmap',
-  'faq.8.q',
-  'faq.8.a',
-  'faq.9.q',
-  'faq.9.a',
-  'tour.back',
-  'tour.replay',
-])
-const PENDING = (key: string) => key.startsWith('safe.') || key.startsWith('script.') || key.startsWith('roman.') || key.startsWith('transcribe.hinglish') || key === 'transcribe.model.hinglish' || key === 'palette.script' || key === 'palette.safeZones' || key === 'palette.autoPlace' || key === 'palette.roman' || DESIGN_V5_PENDING.has(key) || /^(langs|privacy|agents|dub|beat|live|speakers|templates|publish|tpl|projfile|restore|c2pa|llm|site|demo|usecases|star)\./.test(key)
+// Keys allowed to fall back to English outside en / bn / hi (mirrors PendingKey in en.ts). Empty: every
+// locale is complete, so a new key must be translated everywhere (or listed here and in PendingKey).
+const PENDING_KEYS = new Set<string>([])
+const PENDING = (key: string) => PENDING_KEYS.has(key)
 
 describe('dictionaries', () => {
   it('every locale has every key, non-empty, with the same variables and complete plural rules', async () => {

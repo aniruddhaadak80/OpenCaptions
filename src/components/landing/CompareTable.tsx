@@ -45,7 +45,7 @@ export function CompareTable({ onStart }: { onStart: () => void }) {
   return (
     <section id="compare" className="oc-section scroll-mt-20" aria-labelledby="compare-title">
       <SectionHeading id="compare-title" kicker={t('compare.kicker')} title={t('compare.title')} lede={t('compare.lede')} />
-      <div className="oc-reveal oc-scroll oc-card overflow-x-auto shadow-[var(--shadow-md)]" tabIndex={0} role="region" aria-labelledby="compare-title">
+      <div className="oc-reveal oc-scroll oc-card overflow-x-auto shadow-[var(--shadow-md)]" tabIndex={0} role="region" aria-label={t('compare.tableRegion')}>
         <table className="w-full min-w-[880px] text-start text-sm" data-testid="compare-table">
           <caption className="sr-only">{t('compare.caption', { date: formatDate(new Date(`${PRICES_CHECKED}T12:00:00Z`), { dateStyle: 'long' }) })}</caption>
           <thead>

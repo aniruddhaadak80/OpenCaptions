@@ -152,6 +152,25 @@ test('translated pages link to each other and show their interface in that langu
   await expect(page.locator('link[rel="alternate"][hreflang="x-default"]')).toHaveAttribute('href', SITE_URL)
 })
 
+// Issue #49: the compare section and its scrollable table were two region landmarks with one name.
+test('landing landmarks are uniquely named and footer guides follow the interface language', async ({ page }) => {
+  const footerGuides: Record<string, string> = { '': 'Free SRT / VTT subtitle generator', 'bn/': 'ফ্রি SRT / VTT সাবটাইটেল জেনারেটর', 'hi/': 'मुफ़्त SRT / VTT सबटाइटल जनरेटर' }
+  const tableRegion: Record<string, string> = { '': 'Comparison table', 'bn/': 'তুলনার টেবিল', 'hi/': 'तुलना तालिका' }
+  await skipTour(page)
+  for (const path of ['', 'bn/', 'hi/']) {
+    await page.goto(`./${path}`)
+    await ready(page, 'home')
+    await page.locator('#compare').scrollIntoViewIfNeeded()
+    await expect(page.getByRole('region', { name: tableRegion[path], exact: true })).toBeVisible()
+    const res = await new AxeBuilder({ page }).withRules(['landmark-unique', 'scrollable-region-focusable']).analyze()
+    expect(res.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`), path || 'en').toEqual([])
+    const footer = page.locator('footer')
+    await footer.scrollIntoViewIfNeeded()
+    await expect(footer.getByRole('link', { name: footerGuides[path], exact: true })).toBeAttached()
+    if (path) await expect(footer.getByRole('link', { name: 'Free Submagic alternative', exact: true })).toHaveCount(0)
+  }
+})
+
 test.describe('guide pages: accessibility and mobile', () => {
   for (const scheme of ['dark', 'light'] as const) {
     test(`no serious axe violations (${scheme})`, async ({ page }) => {

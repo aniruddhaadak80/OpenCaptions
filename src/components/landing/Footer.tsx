@@ -1,5 +1,5 @@
 import { WifiOff } from 'lucide-react'
-import { getLocale, useT } from '../../i18n'
+import { getLocale, useT, type MessageKey } from '../../i18n'
 import { Logo, Wordmark } from '../Logo'
 import { REPO_URL } from '../TopControls'
 import { GUIDE_IDS, hrefOf, ROUTES, routeById } from '../../seo/routes'
@@ -38,9 +38,10 @@ export function Footer({ home = '' }: { home?: string }) {
       title: t('seo.guides'),
       links: GUIDE_IDS.map((id) => {
         // The guide in the current interface language when it has been translated.
+        // The label always follows the interface language (route names are English for untranslated guides).
         const en = routeById(id)
         const r = ROUTES.find((x) => x.group === en.group && x.locale === getLocale()) ?? en
-        return { label: r.name, href: hrefOf(r, base) }
+        return { label: t(`footer.guide.${id}` as MessageKey), href: hrefOf(r, base) }
       }),
     },
     {
