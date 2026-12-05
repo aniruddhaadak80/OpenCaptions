@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
+import { lazy, memo, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowRight, Check, FolderOpen, History, Loader2, Play, Upload } from 'lucide-react'
 import type { ProjectBundle } from '../app/project-file'
 import { clearSessionMark, readSessionMark, type SessionMark } from '../app/session'
@@ -22,24 +22,29 @@ import { OfflineBadge } from './landing/OfflineBadge'
 // of it; React hydrates the first screen first and each section once it comes near the viewport
 // (whenNear), so a phone is never blocked adopting the whole page at once (mobile TBT).
 const HeroDemo = lazy(() => import('./landing/HeroDemo').then((m) => ({ default: m.HeroDemo })))
-const BeforeAfter = lazy(() => whenNear('before-after').then(() => import('./landing/BeforeAfter')).then((m) => ({ default: m.BeforeAfter })))
-const UseCases = lazy(() => whenNear('use-cases').then(() => import('./landing/UseCases')).then((m) => ({ default: m.UseCases })))
-const StarCta = lazy(() => whenNear('star').then(() => import('./landing/StarCta')).then((m) => ({ default: m.StarCta })))
-const Dashboard = lazy(() => whenNear('demo').then(() => import('./landing/Dashboard')).then((m) => ({ default: m.Dashboard })))
-const FeatureGrid = lazy(() => whenNear('features').then(() => import('./landing/FeatureGrid')).then((m) => ({ default: m.FeatureGrid })))
-const HowItWorks = lazy(() => whenNear('how').then(() => import('./landing/HowItWorks')).then((m) => ({ default: m.HowItWorks })))
-const StylesShowcase = lazy(() => whenNear('styles').then(() => import('./landing/StylesShowcase')).then((m) => ({ default: m.StylesShowcase })))
-const Languages = lazy(() => whenNear('languages').then(() => import('./landing/Languages')).then((m) => ({ default: m.Languages })))
-const Privacy = lazy(() => whenNear('privacy').then(() => import('./landing/Privacy')).then((m) => ({ default: m.Privacy })))
-const CompareTable = lazy(() => whenNear('compare').then(() => import('./landing/CompareTable')).then((m) => ({ default: m.CompareTable })))
-const Agents = lazy(() => whenNear('agents').then(() => import('./landing/Agents')).then((m) => ({ default: m.Agents })))
-const Faq = lazy(() => whenNear('faq').then(() => import('./landing/Faq')).then((m) => ({ default: m.Faq })))
-const Footer = lazy(() => whenNear('footer').then(() => import('./landing/Footer')).then((m) => ({ default: m.Footer })))
+const BeforeAfter = memo(lazy(() => whenNear('before-after').then(() => import('./landing/BeforeAfter')).then((m) => ({ default: m.BeforeAfter }))))
+const UseCases = memo(lazy(() => whenNear('use-cases').then(() => import('./landing/UseCases')).then((m) => ({ default: m.UseCases }))))
+const StarCta = memo(lazy(() => whenNear('star').then(() => import('./landing/StarCta')).then((m) => ({ default: m.StarCta }))))
+const Dashboard = memo(lazy(() => whenNear('demo').then(() => import('./landing/Dashboard')).then((m) => ({ default: m.Dashboard }))))
+const FeatureGrid = memo(lazy(() => whenNear('features').then(() => import('./landing/FeatureGrid')).then((m) => ({ default: m.FeatureGrid }))))
+const HowItWorks = memo(lazy(() => whenNear('how').then(() => import('./landing/HowItWorks')).then((m) => ({ default: m.HowItWorks }))))
+const StylesShowcase = memo(lazy(() => whenNear('styles').then(() => import('./landing/StylesShowcase')).then((m) => ({ default: m.StylesShowcase }))))
+const Languages = memo(lazy(() => whenNear('languages').then(() => import('./landing/Languages')).then((m) => ({ default: m.Languages }))))
+const Privacy = memo(lazy(() => whenNear('privacy').then(() => import('./landing/Privacy')).then((m) => ({ default: m.Privacy }))))
+const CompareTable = memo(lazy(() => whenNear('compare').then(() => import('./landing/CompareTable')).then((m) => ({ default: m.CompareTable }))))
+const Agents = memo(lazy(() => whenNear('agents').then(() => import('./landing/Agents')).then((m) => ({ default: m.Agents }))))
+const Faq = memo(lazy(() => whenNear('faq').then(() => import('./landing/Faq')).then((m) => ({ default: m.Faq }))))
+const Footer = memo(lazy(() => whenNear('footer').then(() => import('./landing/Footer')).then((m) => ({ default: m.Footer }))))
 
 // Opening a video or a project loads the editor's actions on demand: the landing never needs them
 // to paint.
 const actions = () => import('../app/actions')
 const projectFile = () => import('../app/project-file')
+
+function focusDrop() {
+  window.scrollTo({ top: 0, behavior: 'smooth' })
+  document.querySelector<HTMLElement>('[data-testid="dropzone"]')?.focus({ preventScroll: true })
+}
 
 /**
  * One lazily loaded landing section. `oc-cv` skips its rendering work until it nears the viewport;
@@ -211,15 +216,11 @@ export function Landing() {
     }
   }
 
-  const focusDrop = () => {
-    window.scrollTo({ top: 0, behavior: 'smooth' })
-    document.querySelector<HTMLElement>('[data-testid="dropzone"]')?.focus({ preventScroll: true })
-  }
-
-  const showError = (msg: string) => {
+  // Stable, so the memoised sections that take it (Dashboard) skip re-rendering with the hero.
+  const showError = useCallback((msg: string) => {
     setError(msg)
     focusDrop()
-  }
+  }, [])
 
   return (
     <div className="relative min-h-dvh overflow-x-clip">
