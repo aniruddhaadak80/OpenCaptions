@@ -7,6 +7,7 @@ import {
   Pause,
   Play,
   Redo2,
+  Save,
   Scissors,
   SkipBack,
   SkipForward,
@@ -26,6 +27,7 @@ import { formatTime } from '../lib/media'
 import { onSaveStatus, type SaveStatus } from '../state/persist'
 import { redo, setUi, undo, updateProject, useHistoryState, useProject, useUi, type UiState } from '../state/store'
 import { ExportDialog } from './ExportDialog'
+import { SaveProjectDialog } from './SaveProjectDialog'
 import { Logo } from './Logo'
 import { AiPanel } from './panels/AiPanel'
 import { BrandPanel } from './panels/BrandPanel'
@@ -90,7 +92,7 @@ export function Editor() {
       <input
         ref={importRef}
         type="file"
-        accept=".srt,.vtt,.json"
+        accept=".srt,.vtt,.ass,.ssa,.json"
         className="hidden"
         data-testid="import-captions"
         onChange={async (e) => {
@@ -153,6 +155,7 @@ export function Editor() {
       <TranscribeDialog />
       <ScriptDialog />
       <ExportDialog />
+      <SaveProjectDialog />
       <ShortcutsDialog />
       <Onboarding />
     </div>
@@ -290,6 +293,9 @@ function TopBar() {
         </IconButton>
         <IconButton label={t('common.redo')} onClick={redo} disabled={!canRedo}>
           <Redo2 className="size-4" />
+        </IconButton>
+        <IconButton label={t('projfile.save')} onClick={() => setUi({ dialog: 'project' })} data-testid="open-save-project">
+          <Save className="size-4" />
         </IconButton>
         <div className="mx-1 hidden h-5 w-px bg-line-strong sm:block" />
         <div className="hidden sm:block">

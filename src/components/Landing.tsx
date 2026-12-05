@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowRight, Check, Loader2, Play, Upload } from 'lucide-react'
-import { openFile, openSample } from '../app/actions'
+import { ArrowRight, Check, FolderOpen, History, Loader2, Play, Upload } from 'lucide-react'
+import { openFile, openSample, openStored } from '../app/actions'
+import { openProjectBundle, readProjectBundle, relinkAndOpen, type ProjectBundle } from '../app/project-file'
+import { clearSessionMark, readSessionMark, type SessionMark } from '../app/session'
+import { listProjects } from '../state/persist'
 import { friendlyErrorKey, isLikelyVideo, LARGE_FILE_BYTES } from '../app/errors'
 import { useT } from '../i18n'
 import { formatBytes } from '../lib/media'
@@ -31,6 +34,11 @@ export function Landing() {
   const [notice, setNotice] = useState<string | null>(null)
   const [scrolled, setScrolled] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
+  const projectInputRef = useRef<HTMLInputElement>(null)
+  /** A project file that was saved without its video, waiting for the user to pick the clip. */
+  const [relink, setRelink] = useState<ProjectBundle | null>(null)
+  /** The project that was open when the tab crashed or reloaded. */
+  const [restore, setRestore] = useState<SessionMark | null>(null)
   const handleRef = useRef<(f: File) => void>(() => undefined)
 
   useEffect(() => {
@@ -81,8 +89,61 @@ export function Landing() {
     return key ? t(key) : t('error.generic', { message: (e as Error)?.message ?? String(e) })
   }
 
+  useEffect(() => {
+    const mark = readSessionMark()
+    if (!mark) return
+    let live = true
+    listProjects()
+      .then((list) => {
+        if (!live) return
+        if (list.some((p) => p.id === mark.id)) setRestore(mark)
+        else clearSessionMark()
+      })
+      .catch(() => undefined)
+    return () => {
+      live = false
+    }
+  }, [])
+
+  const projectError = (e: unknown) => {
+    const err = e as { name?: string; code?: string; message?: string }
+    if (err?.code === 'newer-version') return t('projfile.newer')
+    return t('projfile.error', { message: err?.message ?? String(e) })
+  }
+
+  async function openProject(f: File) {
+    setNotice(null)
+    setError(null)
+    setBusy(true)
+    try {
+      const bundle = await readProjectBundle(f)
+      if (!(await openProjectBundle(bundle))) {
+        setRelink(bundle)
+        setBusy(false)
+      }
+    } catch (e) {
+      setError(projectError(e))
+      setBusy(false)
+    }
+  }
+
+  const restoreSession = async () => {
+    if (!restore) return
+    setBusy(true)
+    const ok = await openStored(restore.id).catch(() => false)
+    if (!ok) {
+      setBusy(false)
+      setError(t('hero.recentMissing'))
+    }
+    setRestore(null)
+  }
+
   async function handle(f: File) {
     setNotice(null)
+    if (f.name.toLowerCase().endsWith('.ocproj')) {
+      void openProject(f)
+      return
+    }
     if (!isLikelyVideo(f)) {
       setError(t('error.unsupportedFile'))
       return
@@ -91,7 +152,9 @@ export function Landing() {
     setBusy(true)
     setError(null)
     try {
-      await openFile(f)
+      if (relink) {
+        if (!(await relinkAndOpen(relink, f))) throw new Error(t('hero.recentMissing'))
+      } else await openFile(f)
     } catch (e) {
       setError(describe(e))
       setBusy(false)
@@ -176,6 +239,36 @@ export function Landing() {
       <main id="main" tabIndex={-1} className="outline-none">
         <div className="relative z-10 mx-auto grid max-w-7xl items-center gap-12 px-[var(--spacing-gutter)] pb-[var(--spacing-section)] pt-8 lg:grid-cols-[1.15fr_0.85fr] lg:pt-16">
           <section aria-labelledby="hero-title">
+            {restore && (
+              <div
+                role="region"
+                aria-label={t('restore.title')}
+                data-testid="restore-banner"
+                className="mb-5 flex animate-pop flex-wrap items-center gap-3 rounded-2xl border border-line bg-surface/80 px-4 py-3 backdrop-blur"
+              >
+                <History className="size-5 shrink-0 text-sun" aria-hidden />
+                <div className="min-w-0 flex-1 text-sm">
+                  <div className="font-semibold">{t('restore.title')}</div>
+                  <div className="text-muted">{t('restore.d', { name: restore.name })}</div>
+                </div>
+                <div className="flex gap-2">
+                  <Button variant="primary" size="sm" onClick={restoreSession} disabled={busy} data-testid="restore-open">
+                    {t('restore.open')}
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      clearSessionMark()
+                      setRestore(null)
+                    }}
+                    data-testid="restore-dismiss"
+                  >
+                    {t('restore.dismiss')}
+                  </Button>
+                </div>
+              </div>
+            )}
             <a
               href="#compare"
               className="group inline-flex items-center gap-2 rounded-full border border-line bg-surface/70 py-1 ps-1 pe-3 text-xs text-muted backdrop-blur transition-colors hover:border-line-strong hover:text-fg"
@@ -247,10 +340,40 @@ export function Landing() {
               )}
               {notice && !error && <p className="mt-3 animate-pop rounded-xl bg-sun/15 px-3 py-2 text-sm text-fg">{notice}</p>}
             </div>
+            {relink && (
+              <div className="mt-3 animate-pop rounded-2xl border border-sun/60 bg-sun/10 px-4 py-3 text-sm" data-testid="relink-panel" role="region" aria-label={t('projfile.relink.title', { name: relink.project.name })}>
+                <div className="font-semibold">{t('projfile.relink.title', { name: relink.project.name })}</div>
+                <p className="text-muted">{t('projfile.relink.d')}</p>
+                <div className="mt-2 flex gap-2">
+                  <Button variant="primary" size="sm" onClick={() => inputRef.current?.click()} disabled={busy} data-testid="relink-pick">
+                    <Upload className="size-4" /> {t('projfile.relink.pick')}
+                  </Button>
+                  <Button variant="ghost" size="sm" onClick={() => setRelink(null)}>
+                    {t('common.cancel')}
+                  </Button>
+                </div>
+              </div>
+            )}
             <div className="mt-4 flex flex-wrap items-center gap-3">
               <Button variant="secondary" onClick={startSample} disabled={busy} data-testid="open-sample">
                 <Play className="size-4 fill-current" /> {t('hero.sample')}
               </Button>
+              <Button variant="ghost" onClick={() => projectInputRef.current?.click()} disabled={busy} data-testid="open-project-file">
+                <FolderOpen className="size-4" /> {t('projfile.open')}
+              </Button>
+              <input
+                ref={projectInputRef}
+                type="file"
+                accept=".ocproj"
+                className="hidden"
+                aria-label={t('projfile.open')}
+                data-testid="project-file-input"
+                onChange={(e) => {
+                  const f = e.target.files?.[0]
+                  e.target.value = ''
+                  if (f) void openProject(f)
+                }}
+              />
               <span className="text-xs text-muted">{t('hero.compare')}</span>
             </div>
             <TrustRow />

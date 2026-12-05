@@ -83,7 +83,7 @@ export const en = {
   'editor.export': 'Export',
   'editor.transcribe': 'Generate captions',
   'editor.retranscribe': 'Re-transcribe',
-  'editor.import': 'Import SRT / VTT',
+  'editor.import': 'Import captions (SRT, VTT, ASS, CapCut)',
   'editor.panel.style': 'Style',
   'editor.panel.brand': 'Brand',
   'editor.panel.format': 'Format',
@@ -91,7 +91,7 @@ export const en = {
   'editor.panel.ai': 'AI',
   'editor.transcript': 'Transcript',
   'editor.noCaptions': 'No captions yet',
-  'editor.noCaptions.d': 'Generate them on-device with Whisper, or import an SRT/VTT file.',
+  'editor.noCaptions.d': 'Generate them on-device with Whisper, or import an SRT, VTT, ASS or CapCut project file.',
   'editor.wordHint': 'Click a word to jump · double-click to edit · X to cut',
   'editor.cut': 'Cut word',
   'editor.edit': 'Edit word',
@@ -1111,6 +1111,35 @@ export const en = {
   'speakers.cam.lowConfidence': 'The audio match is weak. Check the sync and nudge it if lips look off.',
   'speakers.cam.notVideo': 'That file has no video track.',
   ...templatesEn,
+  'projfile.save': 'Save project file',
+  'projfile.save.lede': 'One .ocproj file with your captions, edits and styles. Open it on any device with OpenCaptions, share it, or keep it as a backup.',
+  'projfile.includeVideo': 'Include the video',
+  'projfile.includeVideo.d': 'Adds {size}, but the file opens anywhere without the original clip.',
+  'projfile.includeVideo.big': 'The video is {size}. Leave it out and pick the original clip again when you open the file.',
+  'projfile.packing': 'Packing… {pct}%',
+  'projfile.download': 'Download .ocproj',
+  'projfile.saved': 'Saved “{name}.ocproj”',
+  'projfile.open': 'Open project file',
+  'projfile.opening': 'Opening project…',
+  'projfile.error': 'Could not open this project file: {message}',
+  'projfile.newer': 'This project was saved by a newer OpenCaptions. Reload the app to update, then open it again.',
+  'projfile.relink.title': '“{name}” was saved without its video',
+  'projfile.relink.d': 'Choose the original clip to keep editing. Captions, cuts and styles are kept.',
+  'projfile.relink.pick': 'Choose the video',
+  'restore.title': 'Pick up where you left off?',
+  'restore.d': '“{name}” was still open when this page closed. Everything up to the last autosave is kept.',
+  'restore.open': 'Restore',
+  'restore.dismiss': 'Dismiss',
+  'dash.saveFile': 'Save as file',
+  'c2pa.toggle': 'Add Content Credentials (C2PA)',
+  'c2pa.toggle.d': 'Seals the MP4 with a tamper-evident record: edited with OpenCaptions, and whether an AI voice was used. Signed on this device with a self-issued key, so checkers show the signer as unknown.',
+  'c2pa.aiVoice': 'This video uses an AI voice or dub',
+  'c2pa.mp4Only': 'Content Credentials are added to MP4 exports only.',
+  'c2pa.phase': 'Adding Content Credentials…',
+  'c2pa.added': 'Content Credentials added',
+  'c2pa.added.d': 'Self-signed: checkers show the signer as unknown, but any change to the video breaks the seal.',
+  'c2pa.verify': 'Check it on contentcredentials.org',
+  'c2pa.failed': 'Content Credentials could not be added ({message}). The video was exported without them.',
 } as const
 
 export type MessageKey = keyof typeof en
@@ -1170,5 +1199,9 @@ export type PendingKey = Extract<
   | 'footer.cli'
   | 'footer.mcp'
   | 'compare.freeTier.proLocked'
+  | `projfile.${string}`
+  | `restore.${string}`
+  | `c2pa.${string}`
+  | 'dash.saveFile'
 >
 export type LocaleMessages = Omit<Messages, PendingKey> & Partial<Pick<Messages, PendingKey>>
