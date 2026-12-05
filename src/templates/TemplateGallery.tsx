@@ -1,5 +1,6 @@
 import { memo, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { AudioLines, Check, Download, FileUp, Music, Save, Search, Smartphone, Trash2, ZoomIn } from 'lucide-react'
+import { platformLabel } from '../app/safe-zone-actions'
 import { getPreset } from '../captions/presets'
 import type { Overlays } from '../captions/overlays'
 import type { BrandKit } from '../captions/types'
@@ -24,7 +25,6 @@ import {
 import { NICHES, type Template } from './types'
 import { useTemplateText } from './text'
 
-const SAFE_NAMES = { tiktok: 'TikTok', reels: 'Reels', shorts: 'Shorts', none: '' } as const
 
 type Filter = Template['niche'] | 'all' | 'mine'
 
@@ -260,7 +260,7 @@ const TemplateCard = memo(function TemplateCard({
     look.zoom.enabled && { icon: ZoomIn, label: t('templates.f.zoom') },
     look.sfx.enabled && { icon: AudioLines, label: t('templates.f.sfx') },
     look.music.enabled && { icon: Music, label: t('templates.f.music') },
-    look.brand.safeZone !== 'none' && { icon: Smartphone, label: t('templates.f.safe', { platform: SAFE_NAMES[look.brand.safeZone] }) },
+    look.brand.safeZone !== 'none' && { icon: Smartphone, label: t('templates.f.safe', { platform: platformLabel(t, look.brand.safeZone) }) },
   ].filter(Boolean) as { icon: typeof ZoomIn; label: string }[]
   return (
     <div className="relative">
