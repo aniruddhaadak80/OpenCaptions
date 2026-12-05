@@ -41,7 +41,8 @@ export async function renderRoute(id: string): Promise<string> {
   // scripts, so those sections stayed hidden and hydration failed (#56). A static page has no
   // reason to stream, so every boundary is written in place.
   const html = await toHtml(<div>{page}</div>)
-  if (/<script|<template|\$R[A-Z]|hidden id="S:|hidden="" id="S:/.test(html)) throw new Error(`renderRoute(${id}): streamed (incomplete) markup`)
+  const lower = html.toLowerCase()
+  if (['<script', '<template', 'id="s:', '$rc('].some((m) => lower.includes(m))) throw new Error(`renderRoute(${id}): streamed (incomplete) markup`)
   return html
 }
 

@@ -55,8 +55,19 @@ function assertCspCoversInlineScripts(html, where) {
   if (!csp) throw new Error(`prerender: ${where} has no CSP <meta>`)
   const scriptSrc = csp.split(';').map((d) => d.trim()).find((d) => d.startsWith('script-src ')) ?? ''
   if (scriptSrc.includes("'unsafe-inline'")) throw new Error(`prerender: ${where} CSP allows 'unsafe-inline' scripts`)
-  for (const [, attrs, code] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)) {
-    if (/\bsrc=/.test(attrs) || /type="application\/(?:ld\+)?json"/.test(attrs)) continue
+  // The built page is our own markup: walk its <script> elements with a plain, case-insensitive
+  // scan (the same way vite.config.ts hashes them) rather than an HTML-matching regexp.
+  const lower = html.toLowerCase()
+  for (let at = 0; ; ) {
+    const open = lower.indexOf('<script', at)
+    if (open < 0) break
+    const tagEnd = lower.indexOf('>', open)
+    const close = lower.indexOf('</script', tagEnd)
+    if (tagEnd < 0 || close < 0) throw new Error(`prerender: ${where} has an unterminated <script>`)
+    at = close + 8
+    const attrs = lower.slice(open + 7, tagEnd)
+    if (attrs.includes('src=') || attrs.includes('application/ld+json') || attrs.includes('application/json')) continue
+    const code = html.slice(tagEnd + 1, close)
     const hash = `'sha256-${createHash('sha256').update(code).digest('base64')}'`
     if (!scriptSrc.includes(hash)) throw new Error(`prerender: ${where} has an inline script not hashed in its CSP: ${code.slice(0, 80)}`)
   }
