@@ -1,6 +1,11 @@
-/** Editor glue for chapters and the YouTube description (heuristic first, optional local LLM). */
+/**
+ * Editor glue for chapters and the YouTube description: heuristic first; when the on-device LLM
+ * is opted in and downloaded (see ../ai/llm/engine.ts) it names the chapters in one validated
+ * batch and writes a summary, falling back to the heuristic result on any failure.
+ */
 import type { LlmOptions } from '../ai/actions'
-import { generateText } from '../ai/client'
+import { readyGenerate, withFallback } from '../ai/llm/engine'
+import { budget, titleChapters } from '../ai/llm/tasks'
 import { isSpaced } from '../ai/translate'
 import { keptDuration } from '../engine/cutlist'
 import type { Project } from '../state/project'
@@ -9,8 +14,6 @@ import { captionWords, keptRanges, removedRanges } from '../timeline/edit'
 import {
   buildChapters,
   buildDescription,
-  chapterTitlePrompt,
-  parseChapterTitle,
   parseSummary,
   summaryPrompt,
   type Chapter,
@@ -38,18 +41,20 @@ export async function generateChapters(opts: { introTitle: string; heading: stri
   let chapters = buildChapters(v.words, v.kept, { spaced: v.spaced, introTitle: opts.introTitle })
   let summary: string | null = null
   let llmUsed = false
-  if (opts.llm?.enabled && chapters.length) {
-    const gen = (messages: ReturnType<typeof chapterTitlePrompt>, maxNewTokens: number) =>
-      generateText(messages, { device: opts.llm!.device, maxNewTokens, onProgress: opts.llm!.onProgress, signal: opts.llm!.signal })
-    const titled: Chapter[] = []
-    for (const [i, c] of chapters.entries()) {
-      // Keep the localised "Intro" for the opening chapter.
-      const llmTitle = i === 0 ? null : parseChapterTitle(await gen(chapterTitlePrompt(c.text), 16))
-      titled.push(llmTitle ? { ...c, title: llmTitle } : c)
-    }
-    chapters = titled
-    summary = parseSummary(await gen(summaryPrompt(joinText(v.words, v.spaced)), 80))
-    llmUsed = true
+  const gen = opts.llm?.enabled ? readyGenerate({ onProgress: opts.llm.onProgress, signal: opts.llm.signal }) : null
+  if (gen && chapters.length) {
+    // Keep the localised "Intro" for the opening chapter; name the rest in one batched call.
+    const rest = chapters.slice(1)
+    const { value: titles } = rest.length
+      ? await withFallback(() => titleChapters(gen, rest.map((c) => c.text), p.language), rest.map(() => null))
+      : { value: [] as (string | null)[] }
+    chapters = chapters.map((c, i) => (i > 0 && titles[i - 1] ? { ...c, title: titles[i - 1] as string } : c))
+    const { value: s } = await withFallback(
+      async () => parseSummary(await gen(summaryPrompt(joinText(v.words, v.spaced)), { maxNewTokens: budget(80, p.language) })),
+      null,
+    )
+    summary = s
+    llmUsed = titles.some(Boolean) || summary != null
   }
   const description = buildDescription({ words: v.words, chapters, total: v.total, spaced: v.spaced, chaptersHeading: opts.heading, summary })
   return { chapters, description, summary, llmUsed }

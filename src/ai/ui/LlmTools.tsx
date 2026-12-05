@@ -1,76 +1,11 @@
 import { useState } from 'react'
-import { BookOpen, Check, Copy, SpellCheck2, X } from 'lucide-react'
+import { Check, SpellCheck2, X } from 'lucide-react'
 import { useT } from '../../i18n'
 import { Button, SectionLabel } from '../../components/ui'
-import { seek } from '../../app/player'
 import { useProject } from '../../state/store'
-import { applyFix, captionTarget, generateAiChapters, proposeFix, type ChapterResult, type FixProposal } from '../llm/actions'
-import { chapterStamp, chapterText } from '../llm/chapters'
+import { applyFix, captionTarget, proposeFix, type FixProposal } from '../llm/actions'
 import { SourceBadge } from './LlmCard'
 import type { RunFn } from './types'
-
-/** Chapters with topic-shift boundaries and (LLM-)named titles, ready for a YouTube description. */
-export function ChaptersTools({ busy, run, onNote }: { busy: boolean; run: RunFn; onNote: (s: string) => void }) {
-  const t = useT()
-  const hasWords = useProject((p) => p.words.length > 0)
-  const projectId = useProject((p) => p.id)
-  const [result, setResult] = useState<(ChapterResult & { projectId: string }) | null>(null)
-  const shown = result && result.projectId === projectId ? result : null
-  const total = shown?.chapters.at(-1)?.start ?? 0
-  return (
-    <section className="space-y-3" data-testid="llm-chapters">
-      <SectionLabel>{t('llm.chapters.title')}</SectionLabel>
-      <p className="text-xs text-muted">{t('llm.chapters.intro')}</p>
-      <div className="flex flex-wrap gap-2">
-        <Button
-          disabled={!hasWords || busy}
-          data-testid="llm-chapters-run"
-          onClick={async () => {
-            const r = await run('chapters', (l) => generateAiChapters(l))
-            if (!r) return
-            setResult({ ...r, projectId })
-            if (!r.chapters.length) onNote(t('llm.chapters.none'))
-          }}
-        >
-          <BookOpen className="size-4" /> {t('llm.chapters.run')}
-        </Button>
-        {shown && shown.chapters.length > 0 && (
-          <Button
-            variant="ghost"
-            data-testid="llm-chapters-copy"
-            onClick={() => {
-              void navigator.clipboard?.writeText(chapterText(shown.chapters)).then(() => onNote(t('llm.chapters.copied')))
-            }}
-          >
-            <Copy className="size-4" /> {t('llm.chapters.copy')}
-          </Button>
-        )}
-      </div>
-      {shown && shown.chapters.length > 0 && (
-        <ol className="space-y-1 rounded-xl border border-line p-2 text-sm" data-testid="llm-chapter-list">
-          {shown.chapters.map((c) => (
-            <li key={`${c.start}-${c.sourceStart}`} className="flex items-baseline gap-2">
-              <button
-                type="button"
-                className="font-mono text-xs tabular-nums text-muted underline-offset-2 hover:text-fg hover:underline"
-                aria-label={t('llm.chapters.seek', { time: chapterStamp(c.start, total) })}
-                onClick={() => seek(c.sourceStart)}
-              >
-                {chapterStamp(c.start, total)}
-              </button>
-              <span className="min-w-0 flex-1" data-testid="llm-chapter-title">
-                {c.title}
-              </span>
-            </li>
-          ))}
-          <li className="flex justify-end pt-1">
-            <SourceBadge source={shown.source} />
-          </li>
-        </ol>
-      )}
-    </section>
-  )
-}
 
 /** "Fix this caption": suggest a cleaned-up sentence, preview before / after, apply as one undo step. */
 export function FixCaptionTools({ busy, run, onNote }: { busy: boolean; run: RunFn; onNote: (s: string) => void }) {

@@ -31,7 +31,7 @@ cache; **Free memory** unloads it but keeps the download.
 | --- | --- | --- |
 | **AI Clips** ranking | Hook, completeness, keywords, energy and pace | The top candidates (2× the clips you asked for, max 8) are rated 0–10 in **one batched call** and blended in (25 % on 0.5B, 35 % on 1.5B); each clip shows the model's short reason |
 | **Hook titles + hashtags** | Keyword titles, CamelCase topical tags | Three curiosity-driven titles in the transcript's language and five topical hashtags, merged with the rule-based ones |
-| **Chapters** | Topic-shift boundaries (lexical cohesion + pauses) with keyword titles, on the edited timeline, ready to paste into a YouTube description | Same boundaries, specific 2–6 word titles |
+| **Chapters + YouTube description** | Topic-shift chapters with keyword titles (the Chapters section) | Same boundaries; every chapter after Intro is named in **one batched call** (specific 2–6 word titles) plus a 1–2 sentence summary |
 | **Fix this caption** | Removes fillers and stutters, fixes contractions, "i", spacing, danda and end punctuation | Also fixes misheard words, spelling and grammar |
 
 Every result carries an **AI** or **Rules** badge so it is always clear which one wrote it.
@@ -80,8 +80,8 @@ Small models drift, so nothing the model writes is trusted as-is (`src/ai/llm/ta
 | `src/ai/llm/json.ts` | Tolerant JSON extraction |
 | `src/ai/llm/rules.ts` | Rule-based caption fixer and the faithfulness check |
 | `src/ai/llm/rewrite.ts` | Applies a corrected sentence to timed words |
-| `src/ai/llm/chapters.ts` | Topic-shift chapter splitting and YouTube chapter text |
-| `src/ai/llm/actions.ts` | Editor glue for chapters and "Fix this caption" |
+| `src/publish/actions.ts` | YouTube chapters + description: names chapters with `titleChapters()` and writes the summary when the model is ready |
+| `src/ai/llm/actions.ts` | Editor glue for "Fix this caption" |
 | `src/ai/ui/LlmCard.tsx`, `src/ai/ui/LlmTools.tsx` | AI panel UI |
 
 Tests: `src/ai/__tests__/llm.test.ts` (unit, with a scripted fake model) and `e2e/llm.spec.ts`

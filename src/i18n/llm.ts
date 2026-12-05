@@ -1,5 +1,5 @@
 /**
- * Strings for the on-device LLM (model card, chapters, "Fix this caption"), kept in one file
+ * Strings for the on-device LLM (model card, "Fix this caption"), kept in one file
  * per feature (spread into en / bn / hi) so feature branches don't collide in the big
  * dictionaries.
  */
@@ -43,13 +43,6 @@ export const llmEn = {
   'llm.source.rules.title': 'Built-in rules (no model)',
   'llm.stage.tokens': 'Thinking · {n} tokens',
   'llm.why': 'AI: {why}',
-  'llm.chapters.title': 'Chapters',
-  'llm.chapters.intro': 'Splits the edit where the topic changes and names each part. Paste the list into a YouTube description.',
-  'llm.chapters.run': 'Make chapters',
-  'llm.chapters.none': 'The edit is too short for chapters (it needs at least 20 s).',
-  'llm.chapters.copy': 'Copy chapter list',
-  'llm.chapters.copied': 'Chapter list copied.',
-  'llm.chapters.seek': 'Go to {time}',
   'llm.fix.title': 'Fix this caption',
   'llm.fix.intro': 'Cleans up the sentence at the playhead (or the selected word): misheard words, grammar, punctuation and fillers.',
   'llm.fix.run': 'Suggest a fix',
@@ -105,13 +98,6 @@ export const llmBn: Record<LlmKey, string> = {
   'llm.source.rules.title': 'বিল্ট-ইন নিয়ম (মডেল ছাড়া)',
   'llm.stage.tokens': 'ভাবছে · {n} টোকেন',
   'llm.why': 'AI: {why}',
-  'llm.chapters.title': 'চ্যাপ্টার',
-  'llm.chapters.intro': 'যেখানে বিষয় বদলায় সেখানে এডিট ভাগ করে প্রতিটি অংশের নাম দেয়। তালিকাটি YouTube-এর বিবরণে পেস্ট করুন।',
-  'llm.chapters.run': 'চ্যাপ্টার তৈরি করুন',
-  'llm.chapters.none': 'চ্যাপ্টারের জন্য এডিটটি খুব ছোট (অন্তত 20 সেকেন্ড লাগে)।',
-  'llm.chapters.copy': 'চ্যাপ্টার তালিকা কপি করুন',
-  'llm.chapters.copied': 'চ্যাপ্টার তালিকা কপি হয়েছে।',
-  'llm.chapters.seek': '{time}-এ যান',
   'llm.fix.title': 'এই ক্যাপশন ঠিক করুন',
   'llm.fix.intro': 'প্লেহেডের (বা বাছাই করা শব্দের) বাক্যটি পরিষ্কার করে: ভুল শোনা শব্দ, ব্যাকরণ, যতিচিহ্ন আর ফিলার।',
   'llm.fix.run': 'সংশোধনের প্রস্তাব দিন',
@@ -165,13 +151,6 @@ export const llmHi: Record<LlmKey, string> = {
   'llm.source.rules.title': 'बिल्ट-इन नियम (बिना मॉडल)',
   'llm.stage.tokens': 'सोच रहा है · {n} टोकन',
   'llm.why': 'AI: {why}',
-  'llm.chapters.title': 'चैप्टर',
-  'llm.chapters.intro': 'जहाँ विषय बदलता है वहाँ एडिट को बाँटकर हर हिस्से को नाम देता है। सूची को YouTube विवरण में पेस्ट करें।',
-  'llm.chapters.run': 'चैप्टर बनाएँ',
-  'llm.chapters.none': 'चैप्टर के लिए एडिट बहुत छोटा है (कम से कम 20 सेकंड चाहिए)।',
-  'llm.chapters.copy': 'चैप्टर सूची कॉपी करें',
-  'llm.chapters.copied': 'चैप्टर सूची कॉपी हो गई।',
-  'llm.chapters.seek': '{time} पर जाएँ',
   'llm.fix.title': 'यह कैप्शन ठीक करें',
   'llm.fix.intro': 'प्लेहेड (या चुने गए शब्द) वाले वाक्य को साफ़ करता है: गलत सुने गए शब्द, व्याकरण, विराम चिह्न और फ़िलर।',
   'llm.fix.run': 'सुधार सुझाएँ',

@@ -47,10 +47,10 @@ import {
   type Generate,
 } from '../llm/tasks'
 import { LLM_TIERS, NO_GPU, isDtype, isTier, onnxFile, planFor, recommendedTier, resolvePlan, tierBlock, type LlmCapability } from '../llm/tiers'
-import { chapterStamp, chapterText, splitChapters } from '../llm/chapters'
 import { isAiRequest, isChatMessages, MAX_NEW_TOKENS } from '../protocol-guard'
 import { downloadModel, llmStore, readyGenerate, withFallback } from '../llm/engine'
-import { applyFix, captionTarget, generateAiChapters, proposeFix } from '../llm/actions'
+import { applyFix, captionTarget, proposeFix } from '../llm/actions'
+import { generateChapters } from '../../publish/actions'
 import { clipMetadata, detectClips } from '../actions'
 import { aiStore } from '../store'
 import { script } from './helpers'
@@ -390,32 +390,12 @@ describe('fixCaption', () => {
   })
 })
 
-/* ───────────────────────── chapters (rules) ───────────────────────── */
+/* ───────────────────────── fixtures ───────────────────────── */
 
 const PASTA = 'Cooking pasta needs salted boiling water and fresh basil.'
 const MONEY = 'Investing money early lets compound interest grow your savings.'
-const talk = () => script([...Array.from({ length: 14 }, () => PASTA), ...Array.from({ length: 14 }, () => MONEY)], 0.4)
-
-describe('splitChapters', () => {
-  it('splits a long talk at topic shifts with a 0:00 first chapter and copyable stamps', () => {
-    const words = talk()
-    const end = words.at(-1)!.end
-    const ch = splitChapters(words, [{ start: 0, end }], { count: 2 })
-    expect(ch).toHaveLength(2)
-    expect(ch[0].start).toBe(0)
-    expect(ch[1].text).toMatch(/^Investing/)
-    expect(chapterText(ch).split('\n')[0]).toMatch(/^0:00 /)
-  })
-
-  it('returns [] when the edit is too short', () => {
-    expect(splitChapters(script(['Hi there.']), [{ start: 0, end: 1 }])).toEqual([])
-  })
-
-  it('formats stamps for short and hour-long videos', () => {
-    expect(chapterStamp(65)).toBe('1:05')
-    expect(chapterStamp(65, 4000)).toBe('0:01:05')
-  })
-})
+const TRAVEL = 'Travelling by train through mountain villages shows you quiet hidden places.'
+const talk = () => script([...Array.from({ length: 22 }, () => PASTA), ...Array.from({ length: 22 }, () => MONEY), ...Array.from({ length: 22 }, () => TRAVEL)], 0.6)
 
 /* ───────────────────────── engine + editor actions with the client mocked ───────────────────────── */
 
@@ -579,25 +559,45 @@ describe('Fix this caption', () => {
   })
 })
 
-describe('generateAiChapters', () => {
+describe('generateChapters (YouTube chapters) with the LLM', () => {
+  const opts = { introTitle: 'Intro', heading: 'Chapters' }
+
   it('uses heuristic titles without a model', async () => {
     loadProject(project(talk()))
     setReady(false)
-    const r = await generateAiChapters(llmOpts)
-    expect(r.source).toBe('rules')
+    const r = await generateChapters({ ...opts, llm: llmOpts })
+    expect(r.llmUsed).toBe(false)
     expect(r.chapters.length).toBeGreaterThanOrEqual(2)
+    expect(r.chapters[0].title).toBe('Intro')
     expect(fake.calls).toHaveLength(0)
   })
 
-  it('renames chapters with validated LLM titles and keeps heuristics for the rest', async () => {
+  it('names chapters in one batched call, keeps Intro and heuristics for rejected titles, adds a summary', async () => {
     loadProject(project(talk()))
     setReady(false)
-    const rules = (await generateAiChapters()).chapters
+    const rules = (await generateChapters(opts)).chapters
+    expect(rules.length).toBeGreaterThanOrEqual(2)
     setReady(true)
-    fake.replies = [JSON.stringify({ titles: ['Cooking perfect pasta', ...rules.slice(1).map(() => 'Sure here is a title')] })]
-    const r = await generateAiChapters(llmOpts)
-    expect(r.source).toBe('llm')
-    expect(r.chapters[0].title).toBe('Cooking perfect pasta')
-    expect(r.chapters.slice(1).map((c) => c.title)).toEqual(rules.slice(1).map((c) => c.title))
+    const titles = rules.slice(1).map((_, i) => (i === 0 ? 'Saving money early' : 'Sure here is a title'))
+    fake.replies = [JSON.stringify({ titles }), 'A short video about cooking pasta, investing early and slow travel.']
+    const r = await generateChapters({ ...opts, llm: llmOpts })
+    expect(fake.calls).toHaveLength(2)
+    expect(r.llmUsed).toBe(true)
+    expect(r.chapters[0].title).toBe('Intro')
+    expect(r.chapters[1].title).toBe('Saving money early')
+    expect(r.chapters.slice(2).map((c) => c.title)).toEqual(rules.slice(2).map((c) => c.title))
+    expect(r.summary).toMatch(/^A short video/)
+    expect(r.description).toContain('Saving money early')
+  })
+
+  it('falls back to the heuristic chapters when the model fails', async () => {
+    loadProject(project(talk()))
+    setReady(false)
+    const rules = (await generateChapters(opts)).chapters
+    setReady(true)
+    fake.replies = [new Error('device lost'), new Error('device lost')]
+    const r = await generateChapters({ ...opts, llm: llmOpts })
+    expect(r.llmUsed).toBe(false)
+    expect(r.chapters.map((c) => c.title)).toEqual(rules.map((c) => c.title))
   })
 })

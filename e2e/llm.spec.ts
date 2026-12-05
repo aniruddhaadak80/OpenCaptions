@@ -115,19 +115,15 @@ test('Fix this caption uses the rules without a model and applies as one undo st
   expect(errors).toEqual([])
 })
 
-test('Chapters: topic-shift chapters with rule-based titles and seekable stamps', async ({ page, context }) => {
+test('Chapters show a Rules badge without the model and make no model requests', async ({ page, context }) => {
   const { modelRequests, errors } = watch(context, page)
   const { video, srt } = longClip()
   await openAi(page, video, srt)
-  await page.getByTestId('llm-chapters-run').click()
-  const list = page.getByTestId('llm-chapter-list')
+  await page.getByTestId('chapters-generate').click()
+  const list = page.getByTestId('chapters-list')
   await expect(list).toBeVisible()
-  const titles = list.getByTestId('llm-chapter-title')
-  expect(await titles.count()).toBeGreaterThanOrEqual(2)
-  for (const t of await titles.allInnerTexts()) expect(t.trim().length).toBeGreaterThan(0)
-  await expect(list.getByRole('button', { name: 'Go to 0:00' })).toBeVisible()
-  await expect(list.getByTestId('llm-source')).toHaveAttribute('data-source', 'rules')
-  await expect(page.getByTestId('llm-chapters-copy')).toBeVisible()
+  expect(await list.getByTestId('chapter').count()).toBeGreaterThanOrEqual(2)
+  await expect(page.getByTestId('chapters-section').getByTestId('llm-source')).toHaveAttribute('data-source', 'rules')
 
   expect(modelRequests).toEqual([])
   expect(errors).toEqual([])

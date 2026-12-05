@@ -1,46 +1,19 @@
 /**
- * Editor glue for the LLM-powered tools that aren't part of AI Clips: chapter titles and
- * "Fix this caption". Each runs the rule-based path first and only replaces its result with
- * a validated LLM answer.
+ * Editor glue for "Fix this caption" (chapter titles live in ../../publish/actions.ts). The
+ * rule-based fix is always computed; a validated, faithful LLM answer replaces it when ready.
  */
 import { isSpaced } from '../translate'
 import { splitSegments } from '../segments'
 import type { LlmOptions } from '../actions'
 import { getProject, uiStore, updateProject } from '../../state/store'
-import { keptRanges, removedRanges, type EditorWord } from '../../timeline/edit'
-import { splitChapters, type AiChapter } from './chapters'
+import type { EditorWord } from '../../timeline/edit'
 import { readyGenerate, withFallback } from './engine'
 import { rewriteWords } from './rewrite'
 import { ruleFixCaption } from './rules'
-import { fixCaption, titleChapters, type Source } from './tasks'
+import { fixCaption, type Source } from './tasks'
 
 function gen(llm?: LlmOptions) {
   return llm?.enabled ? readyGenerate({ onProgress: llm.onProgress, signal: llm.signal }) : null
-}
-
-/* ───────────────────────── Chapters ───────────────────────── */
-
-export interface ChapterResult {
-  chapters: AiChapter[]
-  source: Source
-}
-
-export async function generateAiChapters(llm?: LlmOptions): Promise<ChapterResult> {
-  const p = getProject()
-  if (!p || !p.words.length) return { chapters: [], source: 'rules' }
-  const live = p.words.filter((w) => !w.cut)
-  const removed = removedRanges(p.words, p.autoCuts)
-  const duration = p.media?.duration ?? live.at(-1)?.end ?? 0
-  const kept = keptRanges(removed, duration)
-  const chapters = splitChapters(live, kept, { spaced: isSpaced(p.language) })
-  const g = gen(llm)
-  if (!g || chapters.length < 2) return { chapters, source: 'rules' }
-  const { value: titles } = await withFallback(
-    () => titleChapters(g, chapters.map((c) => c.text), p.language),
-    chapters.map(() => null),
-  )
-  if (!titles.some(Boolean)) return { chapters, source: 'rules' }
-  return { chapters: chapters.map((c, i) => (titles[i] ? { ...c, title: titles[i] as string } : c)), source: 'llm' }
 }
 
 /* ───────────────────────── Fix this caption ───────────────────────── */
