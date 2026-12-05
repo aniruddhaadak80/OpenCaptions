@@ -116,7 +116,7 @@ export const ptBR: LocaleMessages = {
   'tour.1.title': 'Sua transcrição fica aqui',
   'tour.1.body': 'Gere legendas no seu aparelho ou teste o exemplo. Clique numa palavra para pular, clique duas vezes para corrigir, aperte X para cortar.',
   'tour.2.title': 'Escolha um estilo de legenda',
-  'tour.2.body': 'Catorze estilos animados. Marca define suas fontes e cores, Formato reenquadra para 9:16 e Cortes tira os silêncios.',
+  'tour.2.body': '{count} estilos animados. Marca define suas fontes e cores, Formato reenquadra para 9:16 e Cortes tira os silêncios.',
   'tour.3.title': 'Exporte quando estiver satisfeito',
   'tour.3.body': 'Renderiza um MP4 direto no navegador, sem marca d’água. Os arquivos SRT e VTT também ficam aqui.',
   'tour.step': 'Passo {n} de {total}',

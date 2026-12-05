@@ -116,7 +116,7 @@ export const es: LocaleMessages = {
   'tour.1.title': 'Aquí vive tu transcripción',
   'tour.1.body': 'Genera subtítulos en tu dispositivo o prueba el ejemplo. Clic en una palabra para saltar, doble clic para corregirla, X para cortarla.',
   'tour.2.title': 'Elige un estilo de subtítulo',
-  'tour.2.body': 'Catorce estilos animados. Marca define tus fuentes y colores, Formato reencuadra a 9:16 y Cortes elimina silencios.',
+  'tour.2.body': '{count} estilos animados. Marca define tus fuentes y colores, Formato reencuadra a 9:16 y Cortes elimina silencios.',
   'tour.3.title': 'Exporta cuando te guste',
   'tour.3.body': 'Renderiza un MP4 en tu propio navegador, sin marca de agua. También tienes aquí los archivos SRT y VTT.',
   'tour.step': 'Paso {n} de {total}',

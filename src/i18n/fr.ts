@@ -116,7 +116,7 @@ export const fr: LocaleMessages = {
   'tour.1.title': 'Votre transcription est ici',
   'tour.1.body': 'Générez les sous-titres sur l’appareil ou essayez l’extrait. Clic sur un mot pour y aller, double-clic pour le corriger, X pour le couper.',
   'tour.2.title': 'Choisissez un style de sous-titres',
-  'tour.2.body': 'Quatorze préréglages animés. Marque définit vos polices et couleurs, Format recadre en 9:16, Coupes retire les silences.',
+  'tour.2.body': '{count} préréglages animés. Marque définit vos polices et couleurs, Format recadre en 9:16, Coupes retire les silences.',
   'tour.3.title': 'Exportez quand c’est prêt',
   'tour.3.body': 'Rend un MP4 directement dans votre navigateur, sans filigrane. Les fichiers SRT et VTT sont ici aussi.',
   'tour.step': 'Étape {n} sur {total}',

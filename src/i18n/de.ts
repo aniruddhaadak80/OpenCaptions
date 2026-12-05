@@ -116,7 +116,7 @@ export const de: LocaleMessages = {
   'tour.1.title': 'Hier lebt dein Transkript',
   'tour.1.body': 'Erzeuge Untertitel auf dem Gerät oder probier das Beispiel. Wort anklicken zum Springen, Doppelklick zum Korrigieren, X zum Schneiden.',
   'tour.2.title': 'Wähl einen Untertitelstil',
-  'tour.2.body': 'Vierzehn animierte Vorlagen. Unter Marke legst du Schriften und Farben fest, Bildformat schneidet auf 9:16 zu, Schnitte entfernt Pausen.',
+  'tour.2.body': '{count} animierte Vorlagen. Unter Marke legst du Schriften und Farben fest, Bildformat schneidet auf 9:16 zu, Schnitte entfernt Pausen.',
   'tour.3.title': 'Exportieren, wenn alles passt',
   'tour.3.body': 'Rendert ein MP4 direkt im Browser, ohne Wasserzeichen. SRT- und VTT-Dateien gibt es hier auch.',
   'tour.step': 'Schritt {n} von {total}',

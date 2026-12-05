@@ -13,6 +13,8 @@ async function all(): Promise<[Locale, Partial<Messages>][]> {
 
 // Strings that are identical in every language: formats, units, product names.
 const TECHNICAL = new Set<keyof Messages>([
+  // The landing before/after demo shows a raw English transcript on purpose.
+  'demo.beforeText',
   // On-device LLM: backend / licence names and the short "AI" badge.
   'llm.backend.webgpu',
   'llm.license',
