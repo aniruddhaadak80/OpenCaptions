@@ -40,7 +40,7 @@ export function Privacy() {
         <figure className="oc-reveal oc-tilt overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface shadow-[var(--shadow-lg)]" data-testid="privacy-log">
           <figcaption className="flex items-center justify-between gap-3 border-b border-line px-5 py-3">
             <span className="font-mono text-xs font-medium uppercase tracking-wider text-muted">{t('privacy.log.title')}</span>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-ok/15 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-ok">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-ok/15 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-fg">
               <span className="size-1.5 rounded-full bg-ok" aria-hidden /> 0 B {t('privacy.log.sent')}
             </span>
           </figcaption>

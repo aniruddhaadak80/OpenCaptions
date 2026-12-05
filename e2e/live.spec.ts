@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { startLiveRelay } from '../packages/cli/src/live'
-import { skipTour } from './helpers'
+import { setLanguage, skipTour } from './helpers'
 
 /**
  * Live captions (/live/): Chromium's fake microphone plays a generated WAV (bursts of
@@ -167,7 +167,7 @@ test('live page: accessible, translated, and works on a phone', async ({ page })
   await page.getByTestId('live-translate').selectOption('hi')
   await expect(page.getByTestId('live-translate-hint')).toContainText('113 MB')
   // Interface in Bengali.
-  await page.getByLabel('Language', { exact: true }).selectOption('bn')
+  await setLanguage(page, 'bn')
   await expect(page.getByTestId('live-start')).toContainText('লাইভ ক্যাপশন শুরু করুন')
   await page.setViewportSize({ width: 390, height: 844 })
   await page.getByTestId('live-start').scrollIntoViewIfNeeded()

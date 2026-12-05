@@ -147,10 +147,9 @@ test('caption block drags in both directions and the safe-area guide toggles', a
   await page.mouse.move(cx - box.width * 0.1, cy - box.height * 0.1, { steps: 5 })
   await page.mouse.move(cx - box.width * 0.2, cy - box.height * 0.2, { steps: 5 })
   await page.mouse.up()
-  const sliders = page.locator('input[type="range"]')
-  // Size, vertical, horizontal.
-  const vertical = Number(await sliders.nth(1).inputValue())
-  const horizontal = Number(await sliders.nth(2).inputValue())
+  // By name: the editor has other sliders (e.g. elsewhere in the side panel) before the brand ones.
+  const vertical = Number(await page.getByRole('slider', { name: 'Vertical position', exact: true }).inputValue())
+  const horizontal = Number(await page.getByRole('slider', { name: 'Horizontal position', exact: true }).inputValue())
   expect(vertical).toBeLessThan(0.6)
   expect(horizontal).toBeLessThan(0.4)
   expect(errors).toEqual([])
