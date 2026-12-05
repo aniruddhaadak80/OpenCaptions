@@ -119,7 +119,7 @@ describe('stylesheets', () => {
   })
 
   it('no other file imports an Indic face without a unicode-range', () => {
-    for (const p of ['src/main.tsx', 'src/captions/fonts.ts']) {
+    for (const p of ['src/lib/indic-css.ts', 'src/captions/fonts.ts']) {
       expect(css(p)).not.toMatch(/@fontsource\/noto-sans-(bengali|devanagari)\//)
       expect(css(p)).toContain('indic-fonts.css')
     }
