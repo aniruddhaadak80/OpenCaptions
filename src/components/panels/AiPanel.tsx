@@ -13,7 +13,6 @@ import {
   type TranslateMode,
 } from '../../ai/actions'
 import type { Clip } from '../../ai/clips'
-import { LLM_SIZE_MB } from '../../ai/models'
 import { aiStore, setAi, syncAiProject, useAi } from '../../ai/store'
 import { pickTranslationModel, TRANSLATION_TARGETS } from '../../ai/translate'
 import { play, seek } from '../../app/player'
@@ -29,8 +28,10 @@ import { SpeakersSection } from '../../speakers/ui/SpeakersSection'
 import { ViralityCard } from '../../ai/ui/ViralityCard'
 import { ChaptersSection } from '../../publish/ChaptersSection'
 import { ThumbnailSection } from '../../publish/ThumbnailSection'
+import { LlmCard, SourceBadge } from '../../ai/ui/LlmCard'
+import { FixCaptionTools } from '../../ai/ui/LlmTools'
 import type { JobKind, RunFn } from '../../ai/ui/types'
-import { Button, SectionLabel, Segmented, Slider, Toggle } from '../ui'
+import { Button, SectionLabel, Segmented, Slider } from '../ui'
 
 type Job = { kind: JobKind; progress: EngineProgress | null; abort: AbortController }
 
@@ -40,7 +41,7 @@ function stageLabel(t: typeof T, p: EngineProgress | null): string {
   if (p.stage === 'download') return t('ai.stage.download', { pct })
   if (p.stage === 'load') return t('ai.stage.load')
   if (p.stage === 'translate') return t('ai.stage.translate', { pct })
-  if (p.stage === 'generate') return t('ai.stage.generate')
+  if (p.stage === 'generate') return p.detail ? t('llm.stage.tokens', { n: p.detail }) : t('ai.stage.generate')
   if (p.stage === 'track') return t('ai.stage.track', { pct })
   if (p.stage === 'speakers') return t('ai.stage.speakers', { pct })
   if (p.stage === 'sync') return t('ai.stage.sync', { pct })
@@ -101,14 +102,7 @@ export function AiPanel() {
           <Sparkles className="size-4 text-brand" aria-hidden /> {t('ai.title')}
         </div>
         <p className="mt-1 text-xs text-muted">{t('ai.intro')}</p>
-        <div className="mt-3">
-          <Toggle
-            label={t('ai.llm')}
-            hint={t(llmDevice === 'webgpu' ? 'ai.llm.hintGpu' : 'ai.llm.hint', { mb: LLM_SIZE_MB[llmDevice] })}
-            checked={llm}
-            onChange={(v) => setAi({ llm: v })}
-          />
-        </div>
+        <LlmCard onNote={setNote} />
       </div>
 
       {!hasWords && <p className="text-sm text-muted">{t('ai.needWords')}</p>}
@@ -159,6 +153,9 @@ export function AiPanel() {
         )}
         {clips && clips.length > 0 && <BatchExport clips={clips} busy={busy} run={run} onNote={setNote} />}
       </section>
+
+      {/* ── Fix this caption (on-device LLM, rule-based without the model) ── */}
+      <FixCaptionTools busy={busy} run={run} onNote={setNote} />
 
       {/* ── YouTube chapters, description and thumbnail ── */}
       <ChaptersSection />
@@ -267,6 +264,11 @@ function ClipCard({ clip, index, busy, run }: { clip: Clip; index: number; busy:
           <p className="mt-1 text-xs text-muted" data-testid="ai-clip-reason">
             {formatReason(t, clip.reasonParts, clip.reason)}
           </p>
+          {clip.llmWhy && (
+            <p className="mt-0.5 text-xs" data-testid="ai-clip-llm-why">
+              {t('llm.why', { why: clip.llmWhy })}
+            </p>
+          )}
         </div>
       </div>
       <div className="mt-3 flex flex-wrap gap-1.5">
@@ -303,7 +305,12 @@ function ClipCard({ clip, index, busy, run }: { clip: Clip; index: number; busy:
       </div>
       {why && <ViralityCard clip={clip} />}
       {meta && (
-        <div className="mt-3 space-y-2 border-t border-line pt-3 text-xs">
+        <div className="mt-3 space-y-2 border-t border-line pt-3 text-xs" data-testid="ai-clip-meta">
+          {meta.source && (
+            <div className="flex justify-end">
+              <SourceBadge source={meta.source} />
+            </div>
+          )}
           {meta.titles.map((title) => (
             <CopyRow key={title} text={title} />
           ))}

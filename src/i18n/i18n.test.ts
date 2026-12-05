@@ -13,6 +13,10 @@ async function all(): Promise<[Locale, Partial<Messages>][]> {
 
 // Strings that are identical in every language: formats, units, product names.
 const TECHNICAL = new Set<keyof Messages>([
+  // On-device LLM: backend / licence names and the short "AI" badge.
+  'llm.backend.webgpu',
+  'llm.license',
+  'llm.source.llm',
   // Engine name and the AI-dub disclosure stamped on exports stay as written.
   'dub.engine.mms',
   'dub.label',
@@ -117,7 +121,7 @@ const DESIGN_V5_PENDING = new Set([
   'compare.freeTier.proLocked',
   'dash.saveFile',
 ])
-const PENDING = (key: string) => key.startsWith('safe.') || key.startsWith('script.') || key.startsWith('roman.') || key.startsWith('transcribe.hinglish') || key === 'transcribe.model.hinglish' || key === 'palette.script' || key === 'palette.safeZones' || key === 'palette.autoPlace' || key === 'palette.roman' || DESIGN_V5_PENDING.has(key) || /^(langs|privacy|agents|dub|beat|live|speakers|templates|publish|tpl|projfile|restore|c2pa)\./.test(key)
+const PENDING = (key: string) => key.startsWith('safe.') || key.startsWith('script.') || key.startsWith('roman.') || key.startsWith('transcribe.hinglish') || key === 'transcribe.model.hinglish' || key === 'palette.script' || key === 'palette.safeZones' || key === 'palette.autoPlace' || key === 'palette.roman' || DESIGN_V5_PENDING.has(key) || /^(langs|privacy|agents|dub|beat|live|speakers|templates|publish|tpl|projfile|restore|c2pa|llm)\./.test(key)
 
 describe('dictionaries', () => {
   it('every locale has every key, non-empty, with the same variables and complete plural rules', async () => {

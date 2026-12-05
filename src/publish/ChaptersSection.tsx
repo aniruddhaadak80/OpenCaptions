@@ -10,6 +10,7 @@ import { useEdit } from '../app/useEdit'
 import { describe, generateChapters } from './actions'
 import { chapterIssues, chapterList, formatChapterTime, type Chapter } from './chapters'
 import { setPublish, syncPublishProject, usePublish } from './store'
+import { SourceBadge } from '../ai/ui/LlmCard'
 
 export function CopyButton({ text, label, testId }: { text: string; label: string; testId?: string }) {
   const t = useT()
@@ -45,6 +46,7 @@ export function ChaptersSection() {
   const chapters = usePublish((s) => (s.projectId === projectId ? s.chapters : null))
   const description = usePublish((s) => s.description)
   const summary = usePublish((s) => s.summary)
+  const llmUsed = usePublish((s) => s.llmUsed)
   const edit = useEdit()
   const total = edit.editedDuration
   const [busy, setBusy] = useState<{ abort: AbortController; progress: EngineProgress | null } | null>(null)
@@ -158,7 +160,10 @@ export function ChaptersSection() {
             data-testid="description-text"
             className="w-full rounded-xl border border-line bg-raised p-3 font-mono text-xs leading-relaxed outline-none focus:ring-2 focus:ring-sun/60"
           />
-          <p className="text-[11px] text-muted">{t(llm ? 'publish.llmNote' : 'publish.heuristicNote')}</p>
+          <p className="flex items-center gap-2 text-[11px] text-muted">
+            <SourceBadge source={llmUsed ? 'llm' : 'rules'} />
+            <span>{t(llmUsed ? 'publish.llmNote' : 'publish.heuristicNote')}</span>
+          </p>
         </>
       )}
       {chapters && chapters.length === 0 && <p className="text-xs text-muted">{t('publish.chapters.none')}</p>}

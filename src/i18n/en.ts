@@ -1,4 +1,5 @@
 import { templatesEn } from './templates'
+import { llmEn } from './llm'
 
 /** English UI strings. Add a locale by copying this file and registering it in ./index.ts. */
 export const en = {
@@ -270,9 +271,6 @@ export const en = {
   'export.sizeGif': 'GIF size follows quality.',
   'ai.title': 'On-device AI',
   'ai.intro': 'Runs in this tab. Nothing is uploaded; models download only when you use a feature.',
-  'ai.llm': 'Use local LLM (Qwen2.5 0.5B)',
-  'ai.llm.hint': 'Experimental: nudges clip scores and adds a title idea. One-time ~{mb} MB download.',
-  'ai.llm.hintGpu': 'Experimental: nudges clip scores and adds a title idea. One-time ~{mb} MB download, best with WebGPU.',
   'ai.needWords': 'Generate or import captions first: every AI tool works from the transcript.',
   'ai.stage.working': 'Working…',
   'ai.stage.progress': 'Working · {pct}',
@@ -1140,6 +1138,7 @@ export const en = {
   'c2pa.added.d': 'Self-signed: checkers show the signer as unknown, but any change to the video breaks the seal.',
   'c2pa.verify': 'Check it on contentcredentials.org',
   'c2pa.failed': 'Content Credentials could not be added ({message}). The video was exported without them.',
+  ...llmEn,
 } as const
 
 export type MessageKey = keyof typeof en
@@ -1172,6 +1171,7 @@ export type PendingKey = Extract<
   | 'ai.stage.speakers'
   | 'ai.stage.sync'
   | `live.${string}`
+  | `llm.${string}`
   | 'footer.live'
   | `beat.${string}`
   | `dub.${string}`

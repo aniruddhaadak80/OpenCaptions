@@ -41,6 +41,8 @@ export interface Clip {
   hookText: string
   text: string
   keywords: string[]
+  /** Short reason from the on-device LLM, when it rated this clip (plain text, never HTML). */
+  llmWhy?: string
 }
 
 export interface FindClipsOptions {

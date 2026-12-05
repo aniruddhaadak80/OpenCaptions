@@ -1,5 +1,6 @@
 import type { Messages } from './en'
 import { templatesHi } from './templates'
+import { llmHi } from './llm'
 
 /** हिन्दी (Hindi). Missing keys fall back to English at runtime; src/i18n/i18n.test.ts fails until every key is translated. */
 export const hi: Partial<Messages> = {
@@ -271,9 +272,6 @@ export const hi: Partial<Messages> = {
   'export.sizeGif': 'GIF का साइज़ क्वालिटी के हिसाब से।',
   'ai.title': 'डिवाइस पर AI',
   'ai.intro': 'इसी टैब में चलता है। कुछ भी अपलोड नहीं होता; मॉडल तभी डाउनलोड होते हैं जब आप कोई फ़ीचर इस्तेमाल करते हैं।',
-  'ai.llm': 'लोकल LLM इस्तेमाल करें (Qwen2.5 0.5B)',
-  'ai.llm.hint': 'प्रयोगात्मक: क्लिप स्कोर थोड़ा सुधारता है और एक टाइटल आइडिया देता है। एक बार ~{mb} MB डाउनलोड।',
-  'ai.llm.hintGpu': 'प्रयोगात्मक: क्लिप स्कोर थोड़ा सुधारता है और एक टाइटल आइडिया देता है। एक बार ~{mb} MB डाउनलोड, WebGPU के साथ सबसे अच्छा।',
   'ai.needWords': 'पहले कैप्शन बनाएँ या इम्पोर्ट करें: हर AI टूल ट्रांसक्रिप्ट से काम करता है।',
   'ai.stage.working': 'काम चल रहा है…',
   'ai.stage.progress': 'काम चल रहा है · {pct}',
@@ -1140,4 +1138,5 @@ export const hi: Partial<Messages> = {
   'c2pa.added.d': 'खुद साइन किया गया: जाँचने वाले टूल साइनर को अज्ञात दिखाएँगे, लेकिन वीडियो में कोई भी बदलाव सील तोड़ देगा।',
   'c2pa.verify': 'contentcredentials.org पर जाँचें',
   'c2pa.failed': 'Content Credentials नहीं जुड़ सके ({message})। वीडियो उनके बिना एक्सपोर्ट हुआ है।',
+  ...llmHi,
 }

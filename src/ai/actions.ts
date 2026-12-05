@@ -11,11 +11,14 @@ import type { Project } from '../state/project'
 import { getProject, loadProject, setUi, updateProject } from '../state/store'
 import type { EditorWord } from '../timeline/edit'
 import { clipProject, outsideRange } from './batch'
-import { blendLlmScores, clipRatingPrompt, findClips, parseRating, type Clip } from './clips'
-import { generateText, translateTexts } from './client'
+import { blendLlmScores, findClips, type Clip } from './clips'
+import { translateTexts } from './client'
 import { applyEmojiMeta, applyEmphasisMeta, pickEmoji, pickEmphasis } from './emphasis'
 import { energyTrack, type EnergyTrack } from './energy'
-import { suggestMetadata, titlePrompt, withLlmTitle, type ClipMetadata } from './metadata'
+import { suggestMetadata, type ClipMetadata } from './metadata'
+import { readyGenerate, withFallback, llmStore } from './llm/engine'
+import { LLM_TIERS } from './llm/tiers'
+import { rateClips, writeMeta, type Source } from './llm/tasks'
 import {
   buildSubCues,
   isSpaced,
@@ -39,34 +42,48 @@ function liveWords(p: Project): EditorWord[] {
 }
 
 export interface LlmOptions {
+  /** Use the on-device LLM if it is opted in and downloaded (see ./llm/engine.ts). */
   enabled: boolean
   device: Device
   onProgress?: (p: EngineProgress) => void
   signal?: AbortSignal
 }
 
-/** Find the best clips. With `llm.enabled`, a local LLM re-ranks the top candidates. */
+/** The LLM for this action, or null for the rule-based path. */
+function llmFor(llm?: LlmOptions) {
+  return llm?.enabled ? readyGenerate({ onProgress: llm.onProgress, signal: llm.signal }) : null
+}
+
+/**
+ * Find the best clips. The heuristic scorer ranks every sentence-aligned window; with the LLM
+ * ready, the top candidates (twice as many as needed, up to 8) are rated by the model in one
+ * batched call and blended in (25 % on 0.5B, 35 % on 1.5B) before picking the final set.
+ */
 export async function detectClips(opts: { maxClips?: number; llm?: LlmOptions } = {}): Promise<Clip[]> {
   const p = getProject()
   if (!p || !p.words.length) return []
-  const clips = findClips(liveWords(p), {
+  const maxClips = opts.maxClips ?? 5
+  const gen = llmFor(opts.llm)
+  const base = {
     duration: p.media?.duration,
     energy: currentEnergy(),
-    maxClips: opts.maxClips ?? 5,
     spaced: isSpaced(p.language),
-  })
-  if (!opts.llm?.enabled || clips.length < 2) return clips
-  const ratings: (number | null)[] = []
-  for (const c of clips) {
-    const out = await generateText(clipRatingPrompt(c), {
-      device: opts.llm.device,
-      maxNewTokens: 4,
-      onProgress: opts.llm.onProgress,
-      signal: opts.llm.signal,
-    })
-    ratings.push(parseRating(out))
   }
-  return blendLlmScores(clips, ratings)
+  const clips = findClips(liveWords(p), { ...base, maxClips: gen ? Math.min(8, maxClips * 2) : maxClips })
+  if (!gen || clips.length < 2) return clips.slice(0, maxClips)
+  const { value: ratings } = await withFallback(
+    () => rateClips(gen, clips.map((c) => c.text), p.language),
+    clips.map(() => ({ score: null, why: null })),
+  )
+  const tier = llmStore.get().plan?.tier ?? 'small'
+  const withWhy = clips.map((c, i) => (ratings[i]?.why ? { ...c, llmWhy: ratings[i].why ?? undefined } : c))
+  return blendLlmScores(
+    withWhy,
+    ratings.map((r) => r.score),
+    LLM_TIERS[tier].blend,
+  )
+    .slice(0, maxClips)
+    .map((c, k) => ({ ...c, id: `clip-${k + 1}` }))
 }
 
 /** Trim the current project to the clip (undoable: it only adds cuts). */
@@ -92,20 +109,21 @@ export async function openClipAsProject(clip: Pick<Clip, 'start' | 'end'>, name:
   return next
 }
 
-/** Title / hashtag / description ideas for a clip (heuristic, optionally LLM-written). */
-export async function clipMetadata(clip: Pick<Clip, 'start' | 'end' | 'text'>, llm?: LlmOptions): Promise<ClipMetadata> {
+/** Title / hashtag / description ideas for a clip (rule-based, LLM-written when the model is ready). */
+export async function clipMetadata(clip: Pick<Clip, 'start' | 'end' | 'text'>, llm?: LlmOptions): Promise<ClipMetadata & { source: Source }> {
   const p = getProject()
-  if (!p) return { titles: [], hashtags: [], description: '' }
+  if (!p) return { titles: [], hashtags: [], description: '', source: 'rules' }
   const words = liveWords(p).filter((w) => w.end > clip.start && w.start < clip.end)
   const base = suggestMetadata(words, { spaced: isSpaced(p.language) })
-  if (!llm?.enabled) return base
-  const out = await generateText(titlePrompt(clip.text), {
-    device: llm.device,
-    maxNewTokens: 24,
-    onProgress: llm.onProgress,
-    signal: llm.signal,
-  })
-  return withLlmTitle(base, out)
+  const gen = llmFor(llm)
+  if (!gen) return { ...base, source: 'rules' }
+  const { value } = await withFallback(() => writeMeta(gen, clip.text, p.language), null)
+  if (!value) return { ...base, source: 'rules' }
+  const titles = [...value.titles, ...base.titles.filter((t) => !value.titles.some((x) => x.toLowerCase() === t.toLowerCase()))].slice(0, 4)
+  const generic = base.hashtags.filter((h) => /^#(Shorts|Reels|fyp)$/i.test(h))
+  const topical = value.hashtags.length ? value.hashtags : base.hashtags.filter((h) => !generic.includes(h))
+  const hashtags = [...topical.slice(0, 6), ...generic].slice(0, 9)
+  return { titles, hashtags, description: base.description, source: 'llm' }
 }
 
 export type TranslateMode = 'replace' | 'bilingual'

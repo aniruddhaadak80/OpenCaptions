@@ -1,17 +1,24 @@
 /**
  * Main-thread client for the AI worker. The worker (and transformers.js) is only created on
- * the first translate / generate call, so opening the AI panel downloads nothing.
+ * the first translate / generate / load call, so opening the AI panel downloads nothing.
  */
 import type { Device, ProgressCallback } from '../engine/types'
-import type { AiRequest, AiResponse, ChatMessage } from './protocol'
+import type { LlmDtype, LlmTier } from './llm/tiers'
+import type { AiRequest, AiResponse, ChatMessage, LlmTarget } from './protocol'
 import type { TranslationModel } from './translate'
 
 type Body = AiRequest extends infer R ? (R extends { id: number } ? Omit<R, 'id'> : never) : never
-type Pending = { resolve: (v: unknown) => void; reject: (e: Error) => void; onProgress?: ProgressCallback }
+type Pending = { resolve: (v: unknown) => void; reject: (e: Error) => void; onProgress?: ProgressCallback; stage?: string }
 
 let worker: Worker | null = null
 let nextId = 1
 const pending = new Map<number, Pending>()
+/** Model the LLM calls use when the caller doesn't name one (set from the AI panel's choice). */
+let defaultTarget: Required<LlmTarget> | null = null
+
+export function setDefaultLlmTarget(target: Required<LlmTarget> | null): void {
+  defaultTarget = target
+}
 
 function getWorker(): Worker {
   if (worker) return worker
@@ -20,8 +27,10 @@ function getWorker(): Worker {
     const msg = e.data
     const p = pending.get(msg.id)
     if (!p) return
-    if (msg.type === 'progress') p.onProgress?.(msg.progress)
-    else {
+    if (msg.type === 'progress') {
+      p.stage = msg.progress.stage
+      p.onProgress?.(msg.progress)
+    } else {
       pending.delete(msg.id)
       if (msg.type === 'ok') p.resolve(msg.result)
       else p.reject(new Error(msg.message))
@@ -41,13 +50,20 @@ function call<T>(body: Body, onProgress?: ProgressCallback, signal?: AbortSignal
   if (signal?.aborted) return Promise.reject(new DOMException('Aborted', 'AbortError'))
   const id = nextId++
   return new Promise<T>((resolve, reject) => {
-    pending.set(id, { resolve: resolve as (v: unknown) => void, reject, onProgress })
+    const entry: Pending = { resolve: resolve as (v: unknown) => void, reject, onProgress }
+    pending.set(id, entry)
     signal?.addEventListener(
       'abort',
       () => {
-        // A running ONNX session can't be interrupted: terminate the worker (models reload next time).
+        if (!pending.has(id)) return
         pending.delete(id)
-        disposeAi()
+        if (entry.stage === 'generate' && worker) {
+          // The model is loaded and generating: stop it early and keep it in memory.
+          worker.postMessage({ id: nextId++, type: 'interrupt' } satisfies AiRequest)
+        } else {
+          // Downloading / loading can't be interrupted: terminate the worker (cached files stay).
+          disposeAi()
+        }
         reject(new DOMException('Aborted', 'AbortError'))
       },
       { once: true },
@@ -62,12 +78,30 @@ export function translateTexts(model: TranslationModel, texts: string[], onProgr
   return call<string[]>({ type: 'translate', model, texts }, onProgress, signal)
 }
 
-/** Run the small instruct LLM on a chat. Downloads it on first use. */
-export function generateText(
-  messages: ChatMessage[],
-  opts: { device?: Device; maxNewTokens?: number; onProgress?: ProgressCallback; signal?: AbortSignal } = {},
-): Promise<string> {
-  return call<string>({ type: 'generate', device: opts.device ?? 'webgpu', messages, maxNewTokens: opts.maxNewTokens ?? 200 }, opts.onProgress, opts.signal)
+export interface GenerateOptions {
+  device?: Device
+  tier?: LlmTier
+  dtype?: LlmDtype
+  maxNewTokens?: number
+  onProgress?: ProgressCallback
+  signal?: AbortSignal
+}
+
+function target(opts: { device?: Device; tier?: LlmTier; dtype?: LlmDtype }): LlmTarget {
+  if (opts.tier) return { device: opts.device ?? 'webgpu', tier: opts.tier, dtype: opts.dtype }
+  if (defaultTarget) return defaultTarget
+  return { device: opts.device ?? 'webgpu' }
+}
+
+/** Run the instruct LLM on a chat (greedy). Uses the AI panel's model unless one is named. */
+export function generateText(messages: ChatMessage[], opts: GenerateOptions = {}): Promise<string> {
+  const maxNewTokens = Math.max(1, Math.min(1024, Math.round(opts.maxNewTokens ?? 200)))
+  return call<string>({ type: 'generate', ...target(opts), messages, maxNewTokens }, opts.onProgress, opts.signal)
+}
+
+/** Download (when not cached) and initialise an LLM. Resolves with the device it runs on. */
+export function loadLlm(t: Required<LlmTarget>, onProgress?: ProgressCallback, signal?: AbortSignal): Promise<{ device: Device }> {
+  return call<{ device: Device }>({ type: 'load', ...t }, onProgress, signal)
 }
 
 /** Free every AI model and stop the worker. */
@@ -76,4 +110,9 @@ export function disposeAi(): void {
   worker = null
   for (const p of pending.values()) p.reject(new Error('AI models unloaded'))
   pending.clear()
+}
+
+/** True while the AI worker exists (a model may be in memory). */
+export function aiWorkerAlive(): boolean {
+  return worker != null
 }
