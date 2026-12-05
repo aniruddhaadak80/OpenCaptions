@@ -802,6 +802,7 @@ export const en = {
   'style.tagline.cinema': 'Wide-spaced serif for film moments',
   'style.tagline.flip': 'Lines flip open, blue word pops',
   'style.tagline.drop': 'Pages drop in with a red spoken word',
+  'style.tagline.beat-sync': 'Words pop on the beat of your music',
   'roman.title': 'Caption script · Hinglish / Banglish',
   'roman.native': 'Native',
   'roman.native.title': 'Bengali / Devanagari letters, exactly as transcribed',
