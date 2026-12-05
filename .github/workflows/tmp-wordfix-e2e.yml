@@ -1,0 +1,47 @@
+name: tmp wordfix e2e
+on:
+  push:
+    branches: ['tmp/wordfix-e2e']
+permissions:
+  contents: read
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [ui-wordfix, regress]
+    env:
+      NO_PROXY: localhost
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+      # public/sample/sample.mp4 is generated, not committed: build it before build:pages copies public/.
+      - run: npm run sample
+      - run: npx playwright install --with-deps chromium && google-chrome --version
+      # Playwright's open-source Chromium cannot decode H.264; use Google Chrome for the video tests.
+      - run: |
+          sed -i "s/const desktop = { ...devices\['Desktop Chrome'\], /const desktop = { ...devices['Desktop Chrome'], channel: 'chrome', /" playwright.config.ts && grep -n "const desktop" playwright.config.ts
+      - if: matrix.part != 'export-stickers'
+        run: npm run build:pages
+      - name: UI e2e (build:pages)
+        if: matrix.part != 'export-stickers'
+        run: |
+          BASE_PATH=/OpenCaptions/ npx vite preview --port 4980 --strictPort > preview.log 2>&1 &
+          for i in $(seq 60); do curl -sf http://localhost:4980/OpenCaptions/ >/dev/null && break; sleep 1; done
+          if [ "${{ matrix.part }}" = ui-wordfix ]; then SPECS="e2e/wordfix.spec.ts"; else SPECS="e2e/smoke.spec.ts e2e/textedit.spec.ts e2e/projects.spec.ts e2e/malicious.spec.ts"; fi
+          PW_BASE_URL=http://localhost:4980/OpenCaptions/ PW_DEV_URL=http://localhost:4980/ npx playwright test --project=chromium --workers=1 $SPECS --reporter=list
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: test-results-${{ matrix.part }}
+          path: test-results
+          retention-days: 3
