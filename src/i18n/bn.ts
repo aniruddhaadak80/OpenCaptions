@@ -767,7 +767,6 @@ export const bn: Partial<Messages> = {
   'palette.brollAdd': 'বি-রোল মিডিয়া যোগ করুন (ছবি, GIF, ভিডিও)…',
   'palette.brollSuggest': 'গুরুত্বপূর্ণ শব্দে বি-রোল সাজেস্ট করুন',
   'palette.censor': 'অশ্লীল শব্দ ফিল্টার চালু/বন্ধ (গালাগালি বিপ)',
-<<<<<<< HEAD
   'styles.sample': 'প্রতিটি শব্দ হোক দামি',
   'style.tagline.hormozi': 'মোটা বড় হাতের অক্ষর, উজ্জ্বল হলুদ, সবুজ কিওয়ার্ড',
   'style.tagline.beast': 'লাফিয়ে ওঠা মোটা কমিক অক্ষর',
@@ -1112,7 +1111,6 @@ export const bn: Partial<Messages> = {
   'speakers.cam.lowConfidence': 'অডিওর মিল দুর্বল। সিঙ্ক দেখে নিন, ঠোঁট না মিললে একটু সরিয়ে দিন।',
   'speakers.cam.notVideo': 'এই ফাইলে কোনো ভিডিও ট্র্যাক নেই।',
   ...templatesBn,
-=======
   'projfile.save': 'প্রজেক্ট ফাইল সেভ করুন',
   'projfile.save.lede': 'আপনার ক্যাপশন, এডিট আর স্টাইল একটাই .ocproj ফাইলে। যেকোনো ডিভাইসে OpenCaptions-এ খুলুন, শেয়ার করুন বা ব্যাকআপ রাখুন।',
   'projfile.includeVideo': 'ভিডিও সঙ্গে রাখুন',
@@ -1142,5 +1140,4 @@ export const bn: Partial<Messages> = {
   'c2pa.added.d': 'নিজস্ব সাইন: যাচাইকারীরা সাইনারকে অজানা দেখাবে, কিন্তু ভিডিওতে যেকোনো পরিবর্তন করলে সিল ভেঙে যাবে।',
   'c2pa.verify': 'contentcredentials.org-এ যাচাই করুন',
   'c2pa.failed': 'Content Credentials যোগ করা গেল না ({message})। ভিডিওটি সেগুলো ছাড়াই এক্সপোর্ট হয়েছে।',
->>>>>>> 2af4cad (feat(projects): .ocproj project files, crash restore, ASS/CapCut caption import and C2PA Content Credentials on MP4 export)
 }

@@ -767,7 +767,6 @@ export const hi: Partial<Messages> = {
   'palette.brollAdd': 'बी-रोल मीडिया जोड़ें (तस्वीर, GIF, वीडियो)…',
   'palette.brollSuggest': 'अहम शब्दों पर बी-रोल सुझाएँ',
   'palette.censor': 'अपशब्द फ़िल्टर चालू/बंद (गालियों पर बीप)',
-<<<<<<< HEAD
   'styles.sample': 'हर शब्द को ख़ास बनाएँ',
   'style.tagline.hormozi': 'मोटे बड़े अक्षर, चटक पीला, हरे कीवर्ड',
   'style.tagline.beast': 'उछलते हुए मोटे कॉमिक अक्षर',
@@ -1112,7 +1111,6 @@ export const hi: Partial<Messages> = {
   'speakers.cam.lowConfidence': 'ऑडियो का मेल कमज़ोर है। सिंक जाँचें और होंठ न मिलें तो थोड़ा खिसकाएँ।',
   'speakers.cam.notVideo': 'इस फ़ाइल में कोई वीडियो ट्रैक नहीं है।',
   ...templatesHi,
-=======
   'projfile.save': 'प्रोजेक्ट फ़ाइल सेव करें',
   'projfile.save.lede': 'आपके कैप्शन, एडिट और स्टाइल एक ही .ocproj फ़ाइल में। किसी भी डिवाइस पर OpenCaptions में खोलें, शेयर करें या बैकअप रखें।',
   'projfile.includeVideo': 'वीडियो भी शामिल करें',
@@ -1142,5 +1140,4 @@ export const hi: Partial<Messages> = {
   'c2pa.added.d': 'खुद साइन किया गया: जाँचने वाले टूल साइनर को अज्ञात दिखाएँगे, लेकिन वीडियो में कोई भी बदलाव सील तोड़ देगा।',
   'c2pa.verify': 'contentcredentials.org पर जाँचें',
   'c2pa.failed': 'Content Credentials नहीं जुड़ सके ({message})। वीडियो उनके बिना एक्सपोर्ट हुआ है।',
->>>>>>> 2af4cad (feat(projects): .ocproj project files, crash restore, ASS/CapCut caption import and C2PA Content Credentials on MP4 export)
 }

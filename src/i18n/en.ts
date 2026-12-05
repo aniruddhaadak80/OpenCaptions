@@ -766,7 +766,6 @@ export const en = {
   'palette.brollAdd': 'Add B-roll media (image, GIF, video)…',
   'palette.brollSuggest': 'Suggest B-roll at key words',
   'palette.censor': 'Toggle profanity filter (bleep swear words)',
-<<<<<<< HEAD
   'styles.sample': 'Make every word count',
   'style.tagline.hormozi': 'Heavy caps, yellow pop, green keywords',
   'style.tagline.beast': 'Chunky comic caps that bounce',
@@ -1112,7 +1111,6 @@ export const en = {
   'speakers.cam.lowConfidence': 'The audio match is weak. Check the sync and nudge it if lips look off.',
   'speakers.cam.notVideo': 'That file has no video track.',
   ...templatesEn,
-=======
   'projfile.save': 'Save project file',
   'projfile.save.lede': 'One .ocproj file with your captions, edits and styles. Open it on any device with OpenCaptions, share it, or keep it as a backup.',
   'projfile.includeVideo': 'Include the video',
@@ -1142,7 +1140,6 @@ export const en = {
   'c2pa.added.d': 'Self-signed: checkers show the signer as unknown, but any change to the video breaks the seal.',
   'c2pa.verify': 'Check it on contentcredentials.org',
   'c2pa.failed': 'Content Credentials could not be added ({message}). The video was exported without them.',
->>>>>>> 2af4cad (feat(projects): .ocproj project files, crash restore, ASS/CapCut caption import and C2PA Content Credentials on MP4 export)
 } as const
 
 export type MessageKey = keyof typeof en
@@ -1202,5 +1199,9 @@ export type PendingKey = Extract<
   | 'footer.cli'
   | 'footer.mcp'
   | 'compare.freeTier.proLocked'
+  | `projfile.${string}`
+  | `restore.${string}`
+  | `c2pa.${string}`
+  | 'dash.saveFile'
 >
 export type LocaleMessages = Omit<Messages, PendingKey> & Partial<Pick<Messages, PendingKey>>
