@@ -7,7 +7,7 @@
 // It also writes dist/404.html (GitHub Pages fallback, noindex), the live-captions overlay page
 // (dist/live/overlay/, noindex) and dist/sitemap.xml.
 import react from '@vitejs/plugin-react'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { build } from 'vite'
@@ -52,6 +52,18 @@ function page({ lang, head, routeId, body, robots }) {
   return html.replace(ROOT, `<div id="root"${routeId ? ` data-route="${routeId}"` : ''}>${body}</div>`)
 }
 
+// Bengali / Devanagari faces: render-blocking only on pages written in those scripts (elsewhere
+// src/lib/indic-css.ts adds the stylesheet once the page is idle). The client bundle imports the
+// file with ?url, so the right asset is the indic-fonts stylesheet the entry script names.
+const INDIC_LOCALES = new Set(['bn', 'hi', 'mr'])
+const entry = template.match(/<script type="module"[^>]*src="([^"]+)"/)?.[1] ?? ''
+const entryJs = entry ? readFileSync(join(dist, entry.slice(base.length)), 'utf8') : ''
+const indicCss = readdirSync(join(dist, 'assets')).filter((f) => /^indic-fonts-[\w-]+\.css$/.test(f) && entryJs.includes(f))
+if (indicCss.length !== 1) throw new Error(`prerender: expected one indic-fonts stylesheet named by the entry script, found ${indicCss.length}`)
+if (!/@font-face/.test(readFileSync(join(dist, 'assets', indicCss[0]), 'utf8')) || /@fontsource\//.test(readFileSync(join(dist, 'assets', indicCss[0]), 'utf8')))
+  throw new Error(`prerender: ${indicCss[0]} is not a built stylesheet (font URLs unresolved)`)
+const INDIC_LINK = `<link rel="stylesheet" crossorigin href="${base}assets/${indicCss[0]}">`
+
 // 3. One file per route, with sanity checks a crawler would care about.
 const seen = { title: new Set(), description: new Set() }
 for (const route of ROUTES) {
@@ -65,7 +77,8 @@ for (const route of ROUTES) {
   if (h1s !== 1) throw new Error(`prerender: ${route.id} renders ${h1s} <h1> elements`)
   const file = join(dist, route.path, 'index.html')
   mkdirSync(dirname(file), { recursive: true })
-  writeFileSync(file, page({ lang: route.locale, head: headTags(route), routeId: route.id, body }))
+  const head = INDIC_LOCALES.has(route.locale) ? `${INDIC_LINK}\n    ${headTags(route)}` : headTags(route)
+  writeFileSync(file, page({ lang: route.locale, head, routeId: route.id, body }))
 }
 
 // 4. 404 fallback: the landing, never indexed (GitHub Pages serves it with status 404).

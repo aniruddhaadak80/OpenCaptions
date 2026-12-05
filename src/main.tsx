@@ -2,11 +2,9 @@ import { StrictMode, startTransition, type ReactNode } from 'react'
 import { createRoot, hydrateRoot } from 'react-dom/client'
 import './styles/ui-fonts'
 import './styles/index.css'
-// Bengali / Hindi faces (regular to bold). Their unicode-range keeps them from downloading
-// until Bengali or Devanagari text is on screen.
-import './styles/indic-fonts.css'
 import { App } from './app/App'
 import { getLocale, initLocale, loadLocale } from './i18n'
+import { loadIndicFontCss, loadIndicFontCssWhenIdle } from './lib/indic-css'
 import { isOverlayPath } from './live/params'
 import { matchRoute } from './seo/routes'
 
@@ -21,6 +19,10 @@ if (route && (route.kind !== 'home' || route.locale !== 'en')) {
   await loadLocale(route.locale).catch(() => undefined)
   initLocale(route.locale)
 }
+// Bengali / Hindi faces (regular to bold, unicode-range subsets). Pages in those languages have
+// the stylesheet in their <head> already; elsewhere it is added once the page is idle.
+if (route && ['bn', 'hi', 'mr'].includes(route.locale)) void loadIndicFontCss()
+else loadIndicFontCssWhenIdle()
 if (route && document.title !== route.title) document.title = route.title
 
 const root = document.getElementById('root')!
