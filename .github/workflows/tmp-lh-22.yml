@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ref: [cd2b351, perf/landing-islands]
+        ref: [cd2b351e70e61befdf8b9f0bec5c4cf5bd1f4c1c, perf/landing-islands]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -26,8 +26,11 @@ jobs:
       - name: serve + lighthouse
         run: |
           mkdir -p site && cp -a dist site/OpenCaptions
-          (cd site && python3 -m http.server 4173 >/dev/null 2>&1 &)
-          sleep 2
+          npx -y serve@14 -l 4173 site >/dev/null 2>&1 &
+          sleep 8
+          curl -sI -H 'Accept-Encoding: gzip' http://localhost:4173/OpenCaptions/ | head -5
+          # warm-up run (first Chrome start on a fresh runner is an outlier)
+          npx -y lighthouse@12 http://localhost:4173/OpenCaptions/ --only-categories=performance --output=json --output-path=/tmp/warm.json --quiet --chrome-flags='--headless=new --no-sandbox' || true
           mkdir -p lh
           for p in "" "bn/"; do
             for i in 1 2 3; do
