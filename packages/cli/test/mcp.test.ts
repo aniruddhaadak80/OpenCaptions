@@ -107,4 +107,27 @@ describe('MCP server', () => {
     const missing = await call('find_clips', {})
     expect(missing.isError).toBe(true)
   })
+
+  it('refuses outputs with the wrong file type, over an input, or outside OPENCAPTIONS_MCP_ROOT', async () => {
+    const rc = join(dir, '.bashrc')
+    const bad = await call('export_subtitles', { transcript: FIXTURE_TRANSCRIPT, format: 'srt', output: rc })
+    expect(bad.isError).toBe(true)
+    expect(bad.content[0].text).toMatch(/\.srt/)
+    expect(existsSync(rc)).toBe(false)
+    const over = await call('caption_video', { input: video, transcript: FIXTURE_TRANSCRIPT, output: video })
+    expect(over.isError).toBe(true)
+    expect(over.content[0].text).toMatch(/overwrite an input/)
+    const notTranscript = await call('export_subtitles', { transcript: '/etc/hostname', format: 'srt' })
+    expect(notTranscript.isError).toBe(true)
+    expect(notTranscript.content[0].text).toMatch(/must be a/)
+
+    const confined = createServer({ runnerFactory: async () => runner, root: dir })
+    const [a, b] = InMemoryTransport.createLinkedPair()
+    const c2 = new Client({ name: 'test2', version: '1.0.0' })
+    await Promise.all([confined.connect(a), c2.connect(b)])
+    const outside = (await c2.callTool({ name: 'export_subtitles', arguments: { transcript: FIXTURE_TRANSCRIPT, format: 'srt' } })) as ToolResult
+    expect(outside.isError).toBe(true)
+    expect(outside.content[0].text).toMatch(/OPENCAPTIONS_MCP_ROOT/)
+    await c2.close()
+  })
 })
