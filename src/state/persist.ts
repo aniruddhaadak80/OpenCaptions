@@ -74,12 +74,41 @@ export async function loadMusic(id: string): Promise<Blob | null> {
   return b
 }
 
+/** Synthesized dub lines for a project (Dub panel): one clip per segment id, tagged with the dub's audioKey. */
+export interface StoredDub {
+  key: string
+  sampleRate: number
+  clips: Record<string, Float32Array>
+}
+const dubMem = new Map<string, StoredDub>()
+export async function saveDubAudio(id: string, dub: StoredDub): Promise<void> {
+  dubMem.set(id, dub)
+  if (!db) return
+  try {
+    await set(`dub:${id}`, dub, db)
+  } catch (err) {
+    console.warn('[opencaptions] could not store the dub audio', err)
+  }
+}
+
+export async function loadDubAudio(id: string, key: string): Promise<StoredDub | null> {
+  const m = dubMem.get(id)
+  if (m?.key === key) return m
+  if (!db) return null
+  const d = (await get<StoredDub>(`dub:${id}`, db)) ?? null
+  if (!d || d.key !== key) return null
+  dubMem.set(id, d)
+  return d
+}
+
 export async function deleteProject(id: string): Promise<void> {
   if (!db) return
   await del(`project:${id}`, db)
   await del(`media:${id}`, db)
   await del(`thumb:${id}`, db)
   await del(`music:${id}`, db)
+  await del(`dub:${id}`, db)
+  dubMem.delete(id)
   await deleteAssets(id)
   const index = (await get<ProjectSummary[]>(INDEX_KEY, db)) ?? []
   await set(INDEX_KEY, index.filter((s) => s.id !== id), db)
@@ -159,6 +188,8 @@ export async function duplicateStoredProject(id: string, newId: string, name: st
   if (thumb) await set(`thumb:${newId}`, thumb, db)
   const music = await get<Blob>(`music:${id}`, db)
   if (music) await saveMusic(newId, music)
+  const dub = await get<StoredDub>(`dub:${id}`, db)
+  if (dub) await saveDubAudio(newId, dub)
   for (const a of p.broll?.assets ?? []) {
     const b = await get<Blob>(`asset:${id}:${a.id}`, db)
     if (b) await saveAsset(newId, a.id, b)

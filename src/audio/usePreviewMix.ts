@@ -11,6 +11,12 @@ import { integratedLoudness } from './loudness'
 import type { PreviewMix } from './preview'
 import { audioActive, audioOf, dbToGain, LUFS_TARGETS } from './settings'
 import { setAudioStatus } from './status'
+import { dubActive, dubOf } from '../dub/settings'
+import { dubRegions, loadDubClips } from '../dub/apply'
+import { buildDubTrack, type DubClip } from '../dub/track'
+import { useDubStatus } from '../dub/status'
+
+const DUB_PREVIEW_RATE = 24000
 
 type Pcm = { channels: Float32Array[]; sampleRate: number }
 
@@ -34,7 +40,11 @@ export function usePreviewMix(): PreviewMix | null {
   const projectId = useProject((p) => p.id)
   const edit = useEdit()
   const a = useMemo(() => audioOf({ audio: audioRaw }), [audioRaw])
-  const needVoice = !!blob && ((a.denoise.enabled && a.denoise.strength > 0) || a.loudness.target !== 'off')
+  const dubRaw = useProject((p) => p.dub)
+  const d = useMemo(() => dubOf({ dub: dubRaw }), [dubRaw])
+  const dubOn = dubActive(d)
+  // The dub ducks the original voice, so the voice goes through WebAudio while a dub is on.
+  const needVoice = !!blob && ((a.denoise.enabled && a.denoise.strength > 0) || a.loudness.target !== 'off' || dubOn)
 
   const [dry, setDry] = useState<Pcm | null>(null)
   const [wet, setWet] = useState<Float32Array | null>(null)
@@ -116,10 +126,31 @@ export function usePreviewMix(): PreviewMix | null {
     }
   }, [musicKey])
 
+  // Stored dub clips (reloaded when the dub is re-voiced).
+  const clipsBump = useDubStatus((s) => s.clipsKey)
+  const [clips, setClips] = useState<{ key: string; clips: Record<string, DubClip> } | null>(null)
+  const dubKey = dubOn && d.engine !== 'system' ? d.audioKey : ''
+  useEffect(() => {
+    if (!dubKey) return
+    let live = true
+    loadDubClips({ id: projectId, dub: dubRaw })
+      .then((c) => live && setClips(c ? { key: dubKey, clips: c } : null))
+      .catch(() => live && setClips(null))
+    return () => {
+      live = false
+    }
+    // dubRaw changes with every slider drag; the key alone decides when clips reload.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dubKey, projectId, clipsBump])
+  const dubTrack = useMemo(() => {
+    if (!dubOn || !clips || clips.key !== dubKey) return null
+    return buildDubTrack(d.segments, clips.clips, edit.kept.length ? edit.kept : [{ start: 0, end: edit.editedDuration }], DUB_PREVIEW_RATE, edit.editedDuration)
+  }, [dubOn, clips, dubKey, d.segments, edit.kept, edit.editedDuration])
+
   const regions = useMemo(() => duckRegions({ words, autoCuts }, edit.kept, needVoice ? dry : null), [words, autoCuts, edit.kept, needVoice, dry])
 
   return useMemo(() => {
-    if (!blob || !audioActive(a)) return null
+    if (!blob || (!audioActive(a) && !dubOn)) return null
     const target = a.loudness.target === 'off' ? null : LUFS_TARGETS[a.loudness.target]
     const gain = target != null && lufs != null && dry ? dbToGain(Math.min(24, target - lufs)) : 1
     const music =
@@ -142,7 +173,16 @@ export function usePreviewMix(): PreviewMix | null {
       gain,
       limit: target != null,
       music,
+      dub: dubOn
+        ? {
+            track: dubTrack?.data ?? null,
+            sampleRate: DUB_PREVIEW_RATE,
+            regions: dubTrack ? dubTrack.regions : dubRegions(d, edit.kept),
+            depth: d.originalDb <= -60 ? 0 : dbToGain(d.originalDb),
+            gain: dbToGain(d.dubDb),
+          }
+        : null,
       kept: edit.kept,
     }
-  }, [blob, a, lufs, loop, musicKey, edit.editedDuration, edit.kept, regions, needVoice, dry, denoiseOn, wet])
+  }, [blob, a, lufs, loop, musicKey, edit.editedDuration, edit.kept, regions, needVoice, dry, denoiseOn, wet, dubOn, dubTrack, d])
 }

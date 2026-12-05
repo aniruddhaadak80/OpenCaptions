@@ -136,7 +136,7 @@ export function MobileEditor({ transcript, panelBody }: { transcript: ReactNode;
       )}
 
       <nav
-        className="relative z-40 grid shrink-0 grid-cols-8 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur"
+        className="relative z-40 grid shrink-0 grid-cols-9 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur"
         aria-label={t('editor.panels')}
         data-tour="panels"
       >

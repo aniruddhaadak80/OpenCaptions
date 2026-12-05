@@ -24,7 +24,7 @@ import { Button, Dialog, SectionLabel, Segmented, Slider, Toggle } from './ui'
 import { Confetti } from './Confetti'
 import { toast } from '../app/toast'
 
-type Result = { url: string; blob: Blob; encoder: string; ms: number; format: ExportFormat; extension: string }
+type Result = { url: string; blob: Blob; encoder: string; ms: number; format: ExportFormat; extension: string; dubbed?: boolean }
 
 /** Platform presets shown as cards (GIF and overlay are formats, picked below). */
 const PLATFORM_PRESETS: ExportPresetId[] = ['social-30', 'social-60', 'square', 'landscape']
@@ -97,8 +97,8 @@ export function ExportDialog() {
     setStartedAt(t0)
     setNow(t0)
     try {
-      const { blob, encoder, format: f, extension } = await exportVideo(p, m.blob, opts, setProgress, abort.current.signal)
-      setResult({ blob, encoder, format: f, extension, url: URL.createObjectURL(blob), ms: performance.now() - t0 })
+      const { blob, encoder, format: f, extension, dubbed } = await exportVideo(p, m.blob, opts, setProgress, abort.current.signal)
+      setResult({ blob, encoder, format: f, extension, dubbed, url: URL.createObjectURL(blob), ms: performance.now() - t0 })
       setCelebrate((n) => n + 1)
       toast(t('export.toast', { size: formatBytes(blob.size), s: ((performance.now() - t0) / 1000).toFixed(1) }), { kind: 'success' })
     } catch (e) {
@@ -192,8 +192,13 @@ export function ExportDialog() {
               className={cx('mx-auto max-h-[46vh] rounded-2xl', result.format === 'webm-overlay' ? 'bg-[repeating-conic-gradient(#3333_0_25%,transparent_0_50%)] bg-[length:24px_24px]' : 'bg-black')}
             />
           )}
+          {result.dubbed && (
+            <p className="rounded-lg bg-sun/10 px-3 py-2 text-xs text-fg" data-testid="export-dubbed">
+              {t('dub.export.note')}
+            </p>
+          )}
           <div className="flex flex-wrap gap-2">
-            <Button variant="primary" size="lg" onClick={() => downloadBlob(result.blob, `${safeFileName(name)}.${result.extension}`)} data-testid="download-mp4">
+            <Button variant="primary" size="lg" onClick={() => downloadBlob(result.blob, `${safeFileName(name)}${result.dubbed ? '-ai-dubbed' : ''}.${result.extension}`)} data-testid="download-mp4">
               <Download className="size-4" /> {t('export.download', { format: result.extension.toUpperCase() })}
             </Button>
             <Button size="lg" variant="ghost" onClick={() => setResult(null)}>

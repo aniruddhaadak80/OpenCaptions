@@ -13,6 +13,9 @@ async function all(): Promise<[Locale, Partial<Messages>][]> {
 
 // Strings that are identical in every language: formats, units, product names.
 const TECHNICAL = new Set<keyof Messages>([
+  // Engine name and the AI-dub disclosure stamped on exports stay as written.
+  'dub.engine.mms',
+  'dub.label',
   'agents.tab.cli',
   'export.format.mp4',
   'export.format.gif',
@@ -78,8 +81,10 @@ describe('i18n registry', () => {
   })
 })
 
-// Design v5 strings still in English outside en / bn / hi (mirrors PendingKey in en.ts).
+// Newer feature strings still in English outside en / bn / hi (mirrors PendingKey in en.ts).
 const DESIGN_V5_PENDING = new Set([
+  'editor.panel.dub',
+  'palette.dub',
   'nav.themeMenu',
   'theme.midnight',
   'theme.sunset',
@@ -102,7 +107,7 @@ const DESIGN_V5_PENDING = new Set([
   'footer.mcp',
   'compare.freeTier.proLocked',
 ])
-const PENDING = (key: string) => key.startsWith('safe.') || key.startsWith('script.') || key.startsWith('roman.') || key.startsWith('transcribe.hinglish') || key === 'transcribe.model.hinglish' || key === 'palette.script' || key === 'palette.safeZones' || key === 'palette.autoPlace' || key === 'palette.roman' || DESIGN_V5_PENDING.has(key) || /^(langs|privacy|agents)\./.test(key)
+const PENDING = (key: string) => key.startsWith('safe.') || key.startsWith('script.') || key.startsWith('roman.') || key.startsWith('transcribe.hinglish') || key === 'transcribe.model.hinglish' || key === 'palette.script' || key === 'palette.safeZones' || key === 'palette.autoPlace' || key === 'palette.roman' || DESIGN_V5_PENDING.has(key) || /^(langs|privacy|agents|dub)\./.test(key)
 
 describe('dictionaries', () => {
   it('every locale has every key, non-empty, with the same variables and complete plural rules', async () => {

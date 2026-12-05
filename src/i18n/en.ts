@@ -861,6 +861,65 @@ export const en = {
   'footer.cli': 'CLI docs',
   'footer.mcp': 'MCP server',
   'compare.freeTier.proLocked': 'Pro features locked',
+  'editor.panel.dub': "Dub",
+  'dub.intro': "Translate the voice, not just the captions: a new voice-over in another language, made on this device. Each line is fitted to where the original was spoken and the original voice dips underneath.",
+  'dub.disclosure': "Dubbed videos are always labelled “AI dubbed” on screen and in the file name. Only dub your own voice or voices you have permission to use.",
+  'dub.needWords': "Generate or import captions first: the dub is made from the transcript.",
+  'dub.make': "Make a dub",
+  'dub.target': "Dub into",
+  'dub.route.same': "The captions are already in this language: only the voice is made.",
+  'dub.route.chrome': "Translated by your browser’s built-in on-device translator.",
+  'dub.route.model': "Translated on this device (one-time ~{mb} MB model download).",
+  'dub.route.none': "No on-device translation from {from} to {to} yet.",
+  'dub.route.checking': "Checking which translator to use…",
+  'dub.engine': "Voice engine",
+  'dub.engine.kokoro': "Kokoro (natural voice)",
+  'dub.engine.kokoro.d': "Apache-2.0, free for commercial use · one-time ~{mb} MB download",
+  'dub.engine.mms': "MMS-TTS (Meta)",
+  'dub.engine.mms.d': "CC-BY-NC 4.0, non-commercial only · one-time ~{mb} MB download",
+  'dub.engine.system': "System voice (preview only)",
+  'dub.engine.system.d': "Your device’s built-in voices: nothing to download, but they can’t be saved into the video",
+  'dub.nc.notice': "MMS-TTS voices are licensed CC-BY-NC 4.0 by Meta: you may not use videos dubbed with them commercially (ads, sponsored or monetised content). The model downloads from Hugging Face to your browser only after you agree.",
+  'dub.nc.accept': "I understand: non-commercial use only",
+  'dub.system.note': "System voices play in the preview only. Pick Kokoro or MMS to put the dub in your MP4.",
+  'dub.system.unsupported': "This browser has no built-in speech voices.",
+  'dub.voice': "Voice",
+  'dub.voice.f': "female",
+  'dub.voice.m': "male",
+  'dub.voice.auto': "Default for the language",
+  'dub.captions': "Captions",
+  'dub.captions.translated': "Dub language",
+  'dub.captions.bilingual': "Both",
+  'dub.captions.original': "Original",
+  'dub.captions.translated.d': "Captions switch to the dub’s language and follow the new voice.",
+  'dub.captions.bilingual.d': "Original captions with the translation as a second line.",
+  'dub.captions.original.d': "Captions stay as they are.",
+  'dub.generate': "Generate dub",
+  'dub.regenerate': "Re-generate dub",
+  'dub.cancel': "Cancel",
+  'dub.stage.translate': "Translating… {pct}%",
+  'dub.stage.download': "Downloading the voice model… {pct}%",
+  'dub.stage.speak': "Recording the AI voice… {pct}%",
+  'dub.error': "Dubbing failed: {message}",
+  'dub.done': "Dubbed {count} lines into {lang}. Press play to hear it.",
+  'dub.mix': "Dub mix · {lang}",
+  'dub.enabled': "Play the dub",
+  'dub.enabled.hint': "In the preview and in the exported MP4.",
+  'dub.ab': "Preview",
+  'dub.ab.dub': "AI dub",
+  'dub.ab.original': "Original",
+  'dub.original': "Original voice under the dub",
+  'dub.muted': "Muted",
+  'dub.level': "Dub volume",
+  'dub.lines': "Lines ({count})",
+  'dub.seek': "Jump to {time}",
+  'dub.revoice': "Re-voice",
+  'dub.lineLabel': "Dubbed line {n}",
+  'dub.remove': "Remove dub",
+  'dub.privacy': "Nothing is uploaded: translation, the AI voice and the mix all run in your browser. Models download once from Hugging Face and are cached.",
+  'dub.label': "AI dubbed",
+  'dub.export.note': "This video carries an AI dub: it is labelled “AI dubbed” on screen and in the file name.",
+  'palette.dub': "Dub this video into another language (AI voice)",
 } as const
 
 export type MessageKey = keyof typeof en
@@ -877,10 +936,13 @@ export type PendingKey = Extract<
   | 'palette.safeZones'
   | 'palette.autoPlace'
   | 'palette.roman'
-  // Design v5 strings (landing sections, theme menu): translated in en / bn / hi, English elsewhere for now.
+  // Newer feature strings (design v5, dubbing, ...): translated in en / bn / hi, English elsewhere for now.
   | `langs.${string}`
   | `privacy.${string}`
   | `agents.${string}`
+  | `dub.${string}`
+  | 'editor.panel.dub'
+  | 'palette.dub'
   | 'nav.themeMenu'
   | 'theme.midnight'
   | 'theme.sunset'

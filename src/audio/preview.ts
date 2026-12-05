@@ -29,6 +29,15 @@ export interface PreviewMix {
     regions: TimeRange[]
     depth: number
   } | null
+  /** AI dub on the edited timeline (track null = system voice: only the duck applies). */
+  dub: {
+    track: Float32Array | null
+    sampleRate: number
+    regions: TimeRange[]
+    /** Original level under the dub (linear). */
+    depth: number
+    gain: number
+  } | null
   kept: TimeRange[]
 }
 
@@ -48,6 +57,10 @@ export class AudioProPreview {
   private wetGain!: GainNode
   private musicGain!: GainNode
   private voiceGate!: GainNode
+  private voiceDuck!: GainNode
+  private dubGain!: GainNode
+  private dubBuf: AudioBuffer | null = null
+  private dubRun: Running | null = null
   private dryBuf: AudioBuffer | null = null
   private wetBuf: AudioBuffer | null = null
   private musicBuf: AudioBuffer | null = null
@@ -69,9 +82,13 @@ export class AudioProPreview {
     this.wetGain = ctx.createGain()
     this.musicGain = ctx.createGain()
     this.voiceGate = ctx.createGain()
+    this.voiceDuck = ctx.createGain()
+    this.dubGain = ctx.createGain()
     this.dryGain.connect(this.voiceGate)
     this.wetGain.connect(this.voiceGate)
-    this.voiceGate.connect(this.master)
+    this.voiceGate.connect(this.voiceDuck)
+    this.voiceDuck.connect(this.master)
+    this.dubGain.connect(this.master)
     this.musicGain.connect(this.master)
     this.master.connect(ctx.destination)
     this.ctx = ctx
@@ -82,7 +99,7 @@ export class AudioProPreview {
   set(mix: PreviewMix | null): void {
     const prev = this.mix
     this.mix = mix
-    const ctx = mix && (mix.dry || mix.music) ? this.audio() : this.ctx
+    const ctx = mix && (mix.dry || mix.music || mix.dub) ? this.audio() : this.ctx
     if (!ctx || !mix) {
       this.stopAll()
       return
@@ -98,6 +115,10 @@ export class AudioProPreview {
     if (mix.music?.loop !== prev?.music?.loop) {
       this.stopBed()
       this.musicBuf = mix.music ? toBuffer(ctx, [mix.music.loop], mix.music.sampleRate) : null
+    }
+    if (mix.dub?.track !== prev?.dub?.track) {
+      this.stopDub()
+      this.dubBuf = mix.dub?.track ? toBuffer(ctx, [mix.dub.track], mix.dub.sampleRate) : null
     }
     const s = this.wetBuf ? mix.strength : 0
     this.dryGain.gain.value = 1 - s
@@ -121,6 +142,7 @@ export class AudioProPreview {
     const playing = !!video && !video.paused
     const voiceOn = !this.bypass && !!mix && !!this.dryBuf
     const bedOn = !this.bypass && !!mix?.music && !!this.musicBuf
+    const dubOn = !this.bypass && !!mix?.dub
     // Hand the voice to WebAudio (or back to the video).
     if (video) {
       if (voiceOn) {
@@ -132,7 +154,7 @@ export class AudioProPreview {
         this.ownsVideoVolume = false
       }
     }
-    if (!ctx || !mix || !playing || (!voiceOn && !bedOn)) {
+    if (!ctx || !mix || !playing || (!voiceOn && !bedOn && !dubOn)) {
       this.stopAll()
       return
     }
@@ -175,6 +197,32 @@ export class AudioProPreview {
       const g = m.volume * fadeAt(e, m.total, m.fadeIn, m.fadeOut) * duckGainAt(m.regions, e + 0.05, { depth: m.depth })
       this.musicGain.gain.setTargetAtTime(g, ctx.currentTime, 0.03)
     } else this.stopBed()
+    // AI dub: the original voice dips under each dubbed line, the dub plays on the edited timeline.
+    const e = sourceToEditedTime(time, mix.kept) ?? nearestEdited(time, mix.kept)
+    if (dubOn && mix.dub) {
+      const d = mix.dub
+      this.voiceDuck.gain.setTargetAtTime(duckGainAt(d.regions, e + 0.05, { depth: d.depth, attack: 0.12, release: 0.3 }), ctx.currentTime, 0.02)
+      this.dubGain.gain.value = d.gain
+      if (this.dubBuf && e < this.dubBuf.duration) {
+        if (!this.dubRun || Math.abs(expected(this.dubRun, ctx, rate) - e) > DRIFT) {
+          this.stopDub()
+          const src = ctx.createBufferSource()
+          src.buffer = this.dubBuf
+          src.playbackRate.value = rate
+          src.connect(this.dubGain)
+          src.start(ctx.currentTime, e)
+          this.dubRun = { nodes: [src], offset: e, at: ctx.currentTime }
+        }
+      } else this.stopDub()
+    } else {
+      this.voiceDuck.gain.setTargetAtTime(1, ctx.currentTime, 0.02)
+      this.stopDub()
+    }
+  }
+
+  private stopDub(): void {
+    this.dubRun?.nodes.forEach(stop)
+    this.dubRun = null
   }
 
   private stopVoice(): void {
@@ -188,6 +236,7 @@ export class AudioProPreview {
   stopAll(): void {
     this.stopVoice()
     this.stopBed()
+    this.stopDub()
   }
 
   /** Give the audio back to the video and release the context. */
@@ -200,8 +249,8 @@ export class AudioProPreview {
   }
 
   /** For tests: is WebAudio currently driving the voice / the bed? */
-  get state(): { voice: boolean; music: boolean } {
-    return { voice: !!this.voice, music: !!this.bed }
+  get state(): { voice: boolean; music: boolean; dub: boolean } {
+    return { voice: !!this.voice, music: !!this.bed, dub: !!this.dubRun }
   }
 }
 

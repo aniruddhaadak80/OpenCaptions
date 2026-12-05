@@ -80,6 +80,7 @@
     "idb-keyval": "^6.3.0",
     "lucide-react": "^1.87.0",
     "mediabunny": "^1.66.5",
+    "phonemize": "^2.0.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

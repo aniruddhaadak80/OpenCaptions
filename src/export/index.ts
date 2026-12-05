@@ -26,6 +26,8 @@ import { getDict } from '../translit/dictionary'
 import { applyCensorAudio, audioEffect, censoredIds, censorOf, censorRanges, maskCaptionWords } from '../censor'
 import { resolveBroll, type Broll } from '../broll/types'
 import { assetBlobsFor } from '../broll/assets'
+import { withDub } from '../dub/apply'
+import { AI_DUB_LABEL } from '../dub/settings'
 
 export type { ExportProgress, ExportProgressFn, ExportFormat, EncoderId } from './types'
 export { DEFAULT_EXPORT, DEFAULT_QUALITY, EXPORT_PRESETS, applyPreset, type ExportOptions, type ExportPreset, type ExportPresetId } from './presets'
@@ -115,6 +117,8 @@ export interface ExportResult {
   /** Rendered in the export worker (true) or on the main thread. */
   worker: boolean
   stats: PipelineResult['stats']
+  /** The audio carries an AI dub (the frames carry the "AI dubbed" label). */
+  dubbed: boolean
 }
 
 function workerSupported(): boolean {
@@ -197,6 +201,10 @@ export async function exportVideo(p: Project, media: Blob, opts: ExportOptions, 
       const censored = applyCensorAudio(src.channels, src.sampleRate, censorRanges(p.words, censoredIds(p.words, cs), cs.mode), audioEffect(cs.mode))
       audio = { channels: spliceAudio(censored, src.sampleRate, plan.kept), sampleRate: src.sampleRate }
     }
+    // AI dub over the ducked original (edited timeline), before SFX and the music bed.
+    const dub = await withDub(audio, p, plan.kept, keptDuration(plan.kept))
+    audio = dub.audio
+    if (dub.dubbed) plan.aiLabel = AI_DUB_LABEL
     audio = await withSfx(audio, p, plan)
     audio = await finishMix(audio, p, plan.kept, keptDuration(plan.kept))
     onProgress({ phase: 'audio', progress: 1 })
@@ -246,6 +254,7 @@ export async function exportVideo(p: Project, media: Blob, opts: ExportOptions, 
     decoder: result.decoder,
     worker: inWorker,
     stats: result.stats,
+    dubbed: !!plan.aiLabel,
   }
 }
 

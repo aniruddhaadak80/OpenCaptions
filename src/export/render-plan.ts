@@ -10,6 +10,7 @@ import type { SubCue } from '../ai/translate'
 import { reframeAt, type FxPlan } from '../ai/fx'
 import { drawBroll, type BrollFrameSource } from '../broll/render'
 import type { Broll } from '../broll/types'
+import { drawAiLabel } from '../dub/label'
 
 /** Everything needed to render the final video, independent of the UI. */
 export interface RenderPlan {
@@ -36,6 +37,8 @@ export interface RenderPlan {
   fx?: FxPlan
   /** B-roll clips with media (placeholders are dropped), drawn over the video under the captions. */
   broll?: Broll
+  /** Disclosure burned into every frame when the audio carries an AI dub ("AI dubbed"). */
+  aiLabel?: string
 }
 
 export function planDuration(plan: RenderPlan): number {
@@ -103,6 +106,7 @@ export function composeFrame(
       })
     }
   }
+  if (plan.aiLabel && !plan.transparent) drawAiLabel(ctx, plan.aiLabel, plan.width, plan.height)
 }
 
 /**
