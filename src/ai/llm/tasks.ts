@@ -37,12 +37,12 @@ const LANG_NAMES: Record<string, string> = {
   mr: 'Marathi',
 }
 
-export function languageName(lang: string | undefined): string {
+export function languageName(lang?: string | null): string {
   return LANG_NAMES[(lang ?? 'en').slice(0, 2)] ?? 'the same language as the transcript'
 }
 
 /** Token budget: Qwen's tokenizer spends ~3x more tokens per word on Indic scripts. */
-export function budget(tokens: number, lang?: string): number {
+export function budget(tokens: number, lang?: string | null): number {
   const l = (lang ?? 'en').slice(0, 2)
   const factor = l === 'bn' || l === 'hi' || l === 'mr' || l === 'ta' || l === 'te' || l === 'ur' ? 3 : 1
   return Math.min(768, Math.round(tokens * factor))
@@ -76,7 +76,7 @@ export interface ClipRating {
 
 const CLIP_CHARS = 420
 
-export function clipBatchPrompt(texts: readonly string[], lang?: string): ChatMessage[] {
+export function clipBatchPrompt(texts: readonly string[], lang?: string | null): ChatMessage[] {
   const list = texts.map((t, i) => `Clip ${i + 1}: "${t.replace(/\s+/g, ' ').slice(0, CLIP_CHARS)}"`).join('\n')
   return [
     {
@@ -115,7 +115,7 @@ export function parseClipBatch(raw: string, count: number): ClipRating[] | null 
  * Rate clips in one batched call; clips the batch answer missed get a single-number prompt
  * each (cheap, 4 tokens). Returns one rating per clip (null = keep the heuristic score).
  */
-export async function rateClips(gen: Generate, texts: readonly string[], lang?: string): Promise<ClipRating[]> {
+export async function rateClips(gen: Generate, texts: readonly string[], lang?: string | null): Promise<ClipRating[]> {
   if (!texts.length) return []
   const batch = parseClipBatch(await gen(clipBatchPrompt(texts, lang), { maxNewTokens: budget(40 + texts.length * 28, lang) }), texts.length)
   const out = batch ?? texts.map(() => ({ score: null, why: null }))
@@ -133,7 +133,7 @@ export interface LlmMeta {
   hashtags: string[]
 }
 
-export function metaPrompt(text: string, lang?: string): ChatMessage[] {
+export function metaPrompt(text: string, lang?: string | null): ChatMessage[] {
   const name = languageName(lang)
   return [
     {
@@ -172,13 +172,13 @@ export function parseMeta(raw: string, transcript: string): LlmMeta | null {
   return { titles, hashtags }
 }
 
-export async function writeMeta(gen: Generate, text: string, lang?: string): Promise<LlmMeta | null> {
+export async function writeMeta(gen: Generate, text: string, lang?: string | null): Promise<LlmMeta | null> {
   return parseMeta(await gen(metaPrompt(text, lang), { maxNewTokens: budget(120, lang) }), text)
 }
 
 /* ───────────────────────── Chapter titles ───────────────────────── */
 
-export function chapterTitlesPrompt(texts: readonly string[], lang?: string): ChatMessage[] {
+export function chapterTitlesPrompt(texts: readonly string[], lang?: string | null): ChatMessage[] {
   const per = Math.max(160, Math.floor(2400 / Math.max(1, texts.length)))
   const list = texts.map((t, i) => `Chapter ${i + 1}: "${t.replace(/\s+/g, ' ').slice(0, per)}"`).join('\n')
   return [
@@ -212,7 +212,7 @@ export function parseChapterTitles(raw: string, texts: readonly string[]): (stri
   return out.some(Boolean) ? out : null
 }
 
-export async function titleChapters(gen: Generate, texts: readonly string[], lang?: string): Promise<(string | null)[]> {
+export async function titleChapters(gen: Generate, texts: readonly string[], lang?: string | null): Promise<(string | null)[]> {
   if (!texts.length) return []
   const parsed = parseChapterTitles(await gen(chapterTitlesPrompt(texts, lang), { maxNewTokens: budget(24 + texts.length * 16, lang) }), texts)
   return parsed ?? texts.map(() => null)
@@ -220,7 +220,7 @@ export async function titleChapters(gen: Generate, texts: readonly string[], lan
 
 /* ───────────────────────── Fix this caption ───────────────────────── */
 
-export function fixPrompt(text: string, lang?: string): ChatMessage[] {
+export function fixPrompt(text: string, lang?: string | null): ChatMessage[] {
   return [
     {
       role: 'system',
@@ -240,7 +240,7 @@ export function parseFix(raw: string, original: string): string | null {
   return isFaithfulRewrite(original, fixed) ? fixed : null
 }
 
-export async function fixCaption(gen: Generate, text: string, lang?: string): Promise<string | null> {
+export async function fixCaption(gen: Generate, text: string, lang?: string | null): Promise<string | null> {
   const t = text.trim()
   if (!t) return null
   return parseFix(await gen(fixPrompt(t, lang), { maxNewTokens: budget(Math.min(256, 24 + Math.ceil(t.length / 2)), lang) }), t)

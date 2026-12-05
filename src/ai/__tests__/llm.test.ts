@@ -66,7 +66,7 @@ function model(...replies: (string | Error)[]): Generate & { prompts: ChatMessag
     const r = replies.shift() ?? ''
     if (r instanceof Error) throw r
     return r
-  }) as Generate & { prompts: ChatMessage[][] }
+  }) as unknown as Generate & { prompts: ChatMessage[][] }
   g.prompts = prompts
   return g
 }
