@@ -16,9 +16,7 @@ import '@fontsource/instrument-serif/latin-400.css'
 import '@fontsource/instrument-serif/latin-400-italic.css'
 import '@fontsource/caveat/latin-700.css'
 import '../styles/indic-fonts.css'
-import '@fontsource-variable/geist'
-import '@fontsource-variable/bricolage-grotesque'
-import '@fontsource-variable/geist-mono'
+// Interface faces (Geist, Bricolage, Geist Mono) come with every page from src/styles/ui-fonts.ts.
 import { restoreCustomFonts } from './custom-fonts'
 
 /** Scripts the latin display fonts lack fall back to these. */
