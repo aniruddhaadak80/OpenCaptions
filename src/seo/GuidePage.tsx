@@ -311,7 +311,7 @@ function Comparison({ guide, locale }: { guide: Guide; locale: SeoLocale }) {
   return (
     <section className="mx-auto max-w-5xl px-5 pb-20" aria-labelledby="compare-title">
       <SectionHeading reveal={false} id="compare-title" kicker={t('compare.kicker')} title={c.title} lede={c.lede} />
-      <div className="oc-scroll overflow-x-auto rounded-[var(--radius-card)] border border-line bg-surface" tabIndex={0} role="region" aria-labelledby="compare-title">
+      <div className="oc-scroll overflow-x-auto rounded-[var(--radius-card)] border border-line bg-surface" tabIndex={0} role="region" aria-label={t('compare.tableRegion')}>
         <table className="w-full min-w-[640px] text-left text-sm" data-testid="guide-compare">
           <caption className="sr-only">{t('compare.caption', { date: formatDate(c.checked, locale) })}</caption>
           <thead>
