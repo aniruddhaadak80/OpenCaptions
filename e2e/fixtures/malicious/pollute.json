@@ -1,0 +1,19 @@
+{
+  "__proto__": { "polluted": "yes" },
+  "constructor": { "prototype": { "polluted": "yes" } },
+  "version": 1,
+  "generator": "OpenCaptions",
+  "transcript": {
+    "language": "<img src=x onerror=alert(1)>",
+    "durationSec": 1e308,
+    "__proto__": { "polluted": "yes" },
+    "words": [
+      { "id": "__proto__", "text": "<script>window.__pwned='json'</script>Hi", "start": 0, "end": 0.5 },
+      { "id": "w1", "text": "<img src=x onerror=\"window.__pwned='json-img'\">there", "start": 0.5, "end": 1e308 },
+      { "id": "w2", "text": "fine", "start": -5, "end": "NaN" },
+      { "text": { "toString": "x" }, "start": 1, "end": 2 },
+      null, 42, "string"
+    ]
+  },
+  "pages": [{ "lines": [[{ "text": "<iframe src=javascript:alert(1)>", "start": 0, "end": 1 }]], "__proto__": { "polluted": "yes" } }]
+}
