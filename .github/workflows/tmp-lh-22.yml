@@ -1,4 +1,4 @@
-name: tmp-lighthouse-22 # rev 1796500244
+name: tmp-lighthouse-22 # rev 1796500268
 on:
   push:
     branches: ['tmp/lh-22']
