@@ -90,7 +90,7 @@ export function downloadBlob(blob: Blob, fileName: string): void {
  */
 export function safeFileName(name: string): string {
   const s = name
-    .replace(/[^\p{L}\p{N}._ -]+/gu, '')
+    .replace(/[^\p{L}\p{M}\p{N}._ -]+/gu, '')
     .trim()
     .replace(/\s+/g, '-')
     .replace(/^[.-]+/, '')
