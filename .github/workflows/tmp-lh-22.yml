@@ -51,7 +51,7 @@ jobs:
             console.log('DIAG', f, 'render-blocking-insight', JSON.stringify(items('render-blocking-insight').map((i) => [i.url, i.wastedMs])))
             console.log('DIAG', f, 'lcp-el', JSON.stringify(items('largest-contentful-paint-element')).slice(0, 900))
             console.log('DIAG', f, 'lcp-phases', JSON.stringify(a['lcp-breakdown-insight'] && a['lcp-breakdown-insight'].details).slice(0, 600))
-            console.log('DIAG', f, 'shifts', JSON.stringify(items('layout-shifts')).slice(0, 900))
+            for (const it of items('layout-shifts')) console.log('SHIFT', f, it.score, it.node && it.node.selector, JSON.stringify(it.subItems || '').slice(0, 600))
             console.log('DIAG', f, 'chains', JSON.stringify(a['critical-request-chains'] && a['critical-request-chains'].details).slice(0, 1500))
             const net = items('network-requests').sort((x, y) => (y.transferSize || 0) - (x.transferSize || 0)).slice(0, 12)
             for (const n of net) console.log('NET', f, n.resourceType, n.transferSize, Math.round(n.networkRequestTime || 0), Math.round(n.networkEndTime || 0), n.priority, n.url)
@@ -75,6 +75,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build:pages
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
       - run: npx playwright install --with-deps chromium
       - name: e2e perf-landing + smoke + seo + site-pages
         run: |
