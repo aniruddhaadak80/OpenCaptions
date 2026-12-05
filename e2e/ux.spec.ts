@@ -43,6 +43,8 @@ test.describe('landing', () => {
 
   test('dragging a file anywhere shows the full-window drop target', async ({ page }) => {
     await page.goto('./')
+    // The window-wide drop listener belongs to the app, which starts after the first paint.
+    await page.waitForFunction(() => document.documentElement.dataset.ocReady === '1')
     await page.evaluate(() => {
       const dt = new DataTransfer()
       dt.items.add(new File(['x'], 'a.mp4', { type: 'video/mp4' }))
