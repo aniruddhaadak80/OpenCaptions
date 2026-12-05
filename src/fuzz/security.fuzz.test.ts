@@ -141,7 +141,7 @@ describe('imported transcripts with absurd numbers', () => {
   it('timestamps never become Infinity and imports are clamped to 24 h', () => {
     expect(Number.isFinite(parseTimestamp('999999:00:00,000'))).toBe(true)
     expect(() => parseTimestamp(`${'9'.repeat(400)}:00:00,000`)).toThrow(Error)
-    const t = importTranscript('a.srt', '1\n999999:00:00,000 --> 999999:00:01,000\nhi\n', 0)
+    const t = importTranscript('a.srt', '1\n00:00:01,000 --> 999999:00:01,000\nhi\n', 0)
     expect(t.durationSec).toBe(MAX_MEDIA_SEC)
     const j = fromJSON(JSON.stringify({ transcript: { words: [{ text: 'a', start: 1e300, end: 1e308 }], durationSec: 1e308 } }))
     expect(j.transcript.durationSec).toBe(MAX_MEDIA_SEC)

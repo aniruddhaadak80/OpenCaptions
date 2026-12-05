@@ -53,7 +53,7 @@ export function generateToken(): string {
 /** Constant-time check of the `token` query parameter of an upgrade request URL. */
 export function tokenMatches(reqUrl: string | undefined, token: string | null): boolean {
   if (token == null) return true
-  let got: string | null = null
+  let got: string | null
   try {
     got = new URL(reqUrl ?? '/', 'http://relay.invalid').searchParams.get('token')
   } catch {
