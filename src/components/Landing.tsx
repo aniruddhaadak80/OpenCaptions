@@ -11,6 +11,7 @@ import { REPO_URL, TopControls, GithubIcon } from './TopControls'
 import { Button } from './ui'
 import { cx } from '../lib/cx'
 import { afterSettle } from '../lib/after-settle'
+import { releaseIslands, whenNear } from '../lib/hydrate-near'
 import { COMPETITORS } from './landing/pricing'
 import { WordPop } from './landing/Section'
 import { NAV_SECTIONS } from './landing/nav'
@@ -18,32 +19,35 @@ import { OfflineBadge } from './landing/OfflineBadge'
 
 // Everything below the first screen, and the hero's canvas demo (which pulls in the caption
 // renderer), is its own chunk behind a Suspense boundary. The prerendered HTML already shows all
-// of it; React hydrates the first screen first and each section once its chunk arrives, in
-// separate short tasks, so a phone is never blocked adopting the whole page at once (mobile TBT).
+// of it; React hydrates the first screen first and each section once it comes near the viewport
+// (whenNear), so a phone is never blocked adopting the whole page at once (mobile TBT).
 const HeroDemo = lazy(() => import('./landing/HeroDemo').then((m) => ({ default: m.HeroDemo })))
-const BeforeAfter = lazy(() => import('./landing/BeforeAfter').then((m) => ({ default: m.BeforeAfter })))
-const UseCases = lazy(() => import('./landing/UseCases').then((m) => ({ default: m.UseCases })))
-const StarCta = lazy(() => import('./landing/StarCta').then((m) => ({ default: m.StarCta })))
-const Dashboard = lazy(() => import('./landing/Dashboard').then((m) => ({ default: m.Dashboard })))
-const FeatureGrid = lazy(() => import('./landing/FeatureGrid').then((m) => ({ default: m.FeatureGrid })))
-const HowItWorks = lazy(() => import('./landing/HowItWorks').then((m) => ({ default: m.HowItWorks })))
-const StylesShowcase = lazy(() => import('./landing/StylesShowcase').then((m) => ({ default: m.StylesShowcase })))
-const Languages = lazy(() => import('./landing/Languages').then((m) => ({ default: m.Languages })))
-const Privacy = lazy(() => import('./landing/Privacy').then((m) => ({ default: m.Privacy })))
-const CompareTable = lazy(() => import('./landing/CompareTable').then((m) => ({ default: m.CompareTable })))
-const Agents = lazy(() => import('./landing/Agents').then((m) => ({ default: m.Agents })))
-const Faq = lazy(() => import('./landing/Faq').then((m) => ({ default: m.Faq })))
-const Footer = lazy(() => import('./landing/Footer').then((m) => ({ default: m.Footer })))
+const BeforeAfter = lazy(() => whenNear('before-after').then(() => import('./landing/BeforeAfter')).then((m) => ({ default: m.BeforeAfter })))
+const UseCases = lazy(() => whenNear('use-cases').then(() => import('./landing/UseCases')).then((m) => ({ default: m.UseCases })))
+const StarCta = lazy(() => whenNear('star').then(() => import('./landing/StarCta')).then((m) => ({ default: m.StarCta })))
+const Dashboard = lazy(() => whenNear('demo').then(() => import('./landing/Dashboard')).then((m) => ({ default: m.Dashboard })))
+const FeatureGrid = lazy(() => whenNear('features').then(() => import('./landing/FeatureGrid')).then((m) => ({ default: m.FeatureGrid })))
+const HowItWorks = lazy(() => whenNear('how').then(() => import('./landing/HowItWorks')).then((m) => ({ default: m.HowItWorks })))
+const StylesShowcase = lazy(() => whenNear('styles').then(() => import('./landing/StylesShowcase')).then((m) => ({ default: m.StylesShowcase })))
+const Languages = lazy(() => whenNear('languages').then(() => import('./landing/Languages')).then((m) => ({ default: m.Languages })))
+const Privacy = lazy(() => whenNear('privacy').then(() => import('./landing/Privacy')).then((m) => ({ default: m.Privacy })))
+const CompareTable = lazy(() => whenNear('compare').then(() => import('./landing/CompareTable')).then((m) => ({ default: m.CompareTable })))
+const Agents = lazy(() => whenNear('agents').then(() => import('./landing/Agents')).then((m) => ({ default: m.Agents })))
+const Faq = lazy(() => whenNear('faq').then(() => import('./landing/Faq')).then((m) => ({ default: m.Faq })))
+const Footer = lazy(() => whenNear('footer').then(() => import('./landing/Footer')).then((m) => ({ default: m.Footer })))
 
 // Opening a video or a project loads the editor's actions on demand: the landing never needs them
 // to paint.
 const actions = () => import('../app/actions')
 const projectFile = () => import('../app/project-file')
 
-/** One lazily loaded landing section. `cv` skips its rendering work until it nears the viewport. */
-function Island({ children, cv = true }: { children: ReactNode; cv?: boolean }) {
+/**
+ * One lazily loaded landing section. `oc-cv` skips its rendering work until it nears the viewport;
+ * `name` is how its lazy import finds the prerendered markup to wait for (src/lib/hydrate-near.ts).
+ */
+function Island({ children, name }: { children: ReactNode; name: string }) {
   return (
-    <div className={cv ? 'oc-cv' : undefined}>
+    <div className="oc-cv" data-island={name}>
       <Suspense fallback={null}>{children}</Suspense>
     </div>
   )
@@ -68,6 +72,7 @@ export function Landing() {
   // settled, so none of it competes with the first screen.
   useEffect(() => {
     afterSettle(() => void import('../captions/fonts'))
+    return releaseIslands
   }, [])
 
   useEffect(() => {
@@ -420,40 +425,40 @@ export function Landing() {
           </section>
         </div>
 
-        <Island>
+        <Island name="demo">
           <Dashboard onError={showError} />
         </Island>
-        <Island>
+        <Island name="before-after">
           <BeforeAfter />
         </Island>
-        <Island>
+        <Island name="features">
           <FeatureGrid />
         </Island>
-        <Island>
+        <Island name="how">
           <HowItWorks />
         </Island>
-        <Island>
+        <Island name="use-cases">
           <UseCases />
         </Island>
-        <Island>
+        <Island name="styles">
           <StylesShowcase />
         </Island>
-        <Island>
+        <Island name="languages">
           <Languages />
         </Island>
-        <Island>
+        <Island name="privacy">
           <Privacy />
         </Island>
-        <Island>
+        <Island name="compare">
           <CompareTable onStart={focusDrop} />
         </Island>
-        <Island>
+        <Island name="agents">
           <Agents />
         </Island>
-        <Island>
+        <Island name="faq">
           <Faq />
         </Island>
-        <Island>
+        <Island name="star">
           <StarCta />
         </Island>
 
@@ -490,7 +495,7 @@ export function Landing() {
         </section>
       </main>
 
-      <Island>
+      <Island name="footer">
         <Footer />
       </Island>
 

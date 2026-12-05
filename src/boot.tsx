@@ -3,6 +3,7 @@ import { StrictMode, startTransition, type ReactNode } from 'react'
 import { createRoot, hydrateRoot } from 'react-dom/client'
 import { App } from './app/App'
 import { getLocale, initLocale, loadLocale } from './i18n'
+import { markHydrating } from './lib/hydrate-near'
 import { loadIndicFontCss, loadIndicFontCssWhenIdle } from './lib/indic-css'
 import { isOverlayPath } from './live/params'
 import { matchRoute } from './seo/routes'
@@ -36,6 +37,7 @@ const root = document.getElementById('root')!
 function mount(app: ReactNode, prerendered: boolean) {
   const tree = <StrictMode>{app}</StrictMode>
   if (prerendered && route && root.firstElementChild && getLocale() === route.locale) {
+    markHydrating()
     startTransition(() => {
       hydrateRoot(root, tree, {
         onRecoverableError(err) {
