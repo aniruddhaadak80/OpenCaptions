@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>OpenCaptions</title>
+    <link rel="stylesheet" href="./popup.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <img src="/icons/icon-48.png" width="28" height="28" alt="" />
+        <h1 data-i18n="popupHeading">Live captions for this tab</h1>
+      </header>
+
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+
+      <button id="toggle" type="button" class="primary" data-i18n="start">Start captions</button>
+
+      <form id="settings" class="grid" autocomplete="off">
+        <label for="language" data-i18n="language">Spoken language</label>
+        <select id="language" name="language"></select>
+
+        <label for="model" data-i18n="model">Accuracy</label>
+        <select id="model" name="model"></select>
+
+        <label for="styleId" data-i18n="style">Caption style</label>
+        <select id="styleId" name="styleId"></select>
+
+        <label for="size" data-i18n="size">Size</label>
+        <select id="size" name="size"></select>
+
+        <label for="position" data-i18n="position">Position</label>
+        <select id="position" name="position"></select>
+
+        <label for="translateTo" data-i18n="translate">Translation line</label>
+        <select id="translateTo" name="translateTo" aria-describedby="translate-hint"></select>
+        <p id="translate-hint" class="hint" data-i18n="translateHint"></p>
+      </form>
+
+      <section class="export" aria-labelledby="words-count">
+        <p id="words-count" class="muted"></p>
+        <div class="row">
+          <button id="export" type="button" data-i18n="exportSrt" disabled>Download SRT</button>
+          <button id="export-translated" type="button" data-i18n="exportTranslatedSrt" hidden>Download translated SRT</button>
+        </div>
+      </section>
+
+      <section class="privacy" aria-labelledby="privacy-title">
+        <h2 id="privacy-title" data-i18n="privacyTitle">Private by design</h2>
+        <p data-i18n="privacyBody"></p>
+        <a id="editor" href="https://aniruddhaadak80.github.io/OpenCaptions/" target="_blank" rel="noopener noreferrer" data-i18n="openEditor">Open the OpenCaptions editor</a>
+      </section>
+    </main>
+    <script type="module" src="./popup.ts"></script>
+  </body>
+</html>

@@ -296,7 +296,12 @@ Toggle **TikTok, Reels, Shorts** or an all-platforms box over the preview (never
 [**/live/**](https://aniruddhaadak80.github.io/OpenCaptions/live/): your **microphone or a browser tab** → rolling-window Whisper on your device → the same **word-by-word animated styles** while you talk, with a **latency meter** and an optional on-device **translation line**. Put them on stream with a **transparent OBS overlay** (`npx opencaptions live` relays captions to OBS's browser source) or a pop-out window.
 
 </td>
-<td></td>
+<td valign="top">
+
+### 🧩 Caption any video (Chrome extension)
+Live captions on **any video in a Chrome tab** (YouTube, Instagram, X, lectures), made on your device by the same Whisper engine and drawn in the editor's styles, with an optional **on-device translation line** (e.g. Bengali → English) and **SRT download** of what you watched. Minimal permissions, no uploads, never downloads the site's media. [docs/EXTENSION.md](docs/EXTENSION.md)
+
+</td>
 </tr>
 </table>
 
@@ -455,6 +460,8 @@ npm run dev        # http://localhost:5173
 | `npm run test:e2e` | End-to-end tests (Playwright) |
 | `npm run build:cli` | Bundle the `opencaptions` CLI and MCP server to `packages/cli/dist/` |
 | `npm run test:cli` | CLI / MCP tests (Node, needs ffmpeg) |
+| `npm run build:extension` | Build the Chrome extension to `packages/extension/dist/` (unpacked folder + zip) |
+| `npm run test:extension:e2e` | Playwright with the unpacked extension loaded |
 
 ## 🤖 Terminal and AI agents
 
@@ -523,12 +530,14 @@ OpenCaptions/
 │   ├── export/          # Worker render pipeline (WebCodecs + Mediabunny, ffmpeg.wasm fallback)
 │   └── ...              # React UI: editor, landing, dashboard, command palette, mobile sheets
 ├── packages/cli/        # `opencaptions` CLI + MCP server (Node: Whisper, ffmpeg, @napi-rs/canvas)
+├── packages/extension/  # "Caption any video" Chrome extension (MV3: tabCapture + offscreen Whisper)
 ├── public/              # Icons, favicon, PWA assets, robots.txt, sitemap.xml
 ├── scripts/             # Sample media, screenshots and demo GIF generators
 ├── docs/
 │   ├── assets/          # Hero, logo, comparison art, social preview, screenshots
 │   ├── ARCHITECTURE.md  # How the pieces fit, with a diagram
 │   ├── CLI.md  MCP.md   # Terminal and AI-agent guides
+│   ├── EXTENSION.md     # Chrome extension: install, permissions, privacy
 │   ├── ROADMAP.md       # What's next, linked to issues
 │   ├── LAUNCH.md        # Launch copy (X, Product Hunt, Reddit, DEV)
 │   └── SELF_HOSTING.md
