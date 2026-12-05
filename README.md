@@ -211,6 +211,8 @@ The whole interface is available in **English**, **বাংলা**, **हि�
 ### 📝 Edit by text
 Switch the transcript to **Text edit** and edit the video like a document: select words and press Delete to cut them, one-click **Clean up** of fillers, stutters and pauses, **find & replace**, split or merge caption lines and nudge word timing. Everything stays undoable.
 
+**AI word fix:** misspoke a word? Select it, retype it, and OpenCaptions regenerates just that word or phrase **in your own voice, on your device** (Chatterbox, MIT, opt-in ~1.5 GB download, English), matched in loudness and pitch, crossfaded in and laid over room tone taken from your own pauses. Captions follow the new words, the fix is marked **AI** in the transcript and recorded as an AI voice in the export's Content Credentials. No model, or not English? **Cut** or **Bleep** the words instead. ([details](docs/AI.md#ai-word-fix))
+
 </td>
 <td valign="top">
 
@@ -459,6 +461,8 @@ Models are the `onnx-community/whisper-*_timestamped` checkpoints, which include
 | [Kokoro-82M](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX) (q8) | English, Hindi | ~92 MB | Apache-2.0: fine for commercial videos |
 | [MMS-TTS](https://huggingface.co/facebook/mms-tts) (Meta, VITS) | Bengali, Hindi, Tamil, Telugu, Marathi, Spanish, French, German, Portuguese, English | ~38 to 115 MB | **CC-BY-NC 4.0: non-commercial only**, opt-in behind a licence notice |
 | Your browser's system voices | Whatever your device has | none | Preview only (can't be saved into the video) |
+
+**AI word fix voice** downloads only when you press *Download voice model* in the word-fix dialog, and is cached: [Chatterbox](https://huggingface.co/ResembleAI/chatterbox) by Resemble AI (MIT), ONNX export [onnx-community/chatterbox-ONNX](https://huggingface.co/onnx-community/chatterbox-ONNX), ~1.5 GB (4-bit language model, fp32 speech encoder / decoder), English. See [THIRD_PARTY.md](THIRD_PARTY.md).
 
 Phonemes for Kokoro come from [phonemize](https://github.com/hans00/phonemize) (MIT, English) and our own Devanagari rules (Hindi); no espeak-ng (GPL) is used.
 

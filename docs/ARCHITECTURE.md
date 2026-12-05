@@ -72,6 +72,7 @@ flowchart TB
 | `src/export/` | Export worker, render plan, WebCodecs/Mediabunny, ffmpeg.wasm fallback, GIF, presets | No |
 | `src/sfx/` | Sound-effect bank, event placement, audio mixing | No |
 | `src/textedit/`, `src/timeline/` | Edit-by-text and timeline edits over the cut model | Partly |
+| `src/wordfix/` | AI word fix: voice-clone worker (Chatterbox), splice maths (loudness, pitch, room tone, crossfades), fix records and their validation, preview playback ([AI.md](AI.md#ai-word-fix)) | No (except `wordfix/ui`) |
 | `src/state/` | Project model, tiny external store, IndexedDB persistence | No |
 | `src/app/` | App shell, player, command palette, shortcuts, theme, toasts | Yes |
 | `src/components/` | Editor, preview, timeline, panels, landing, dashboard, mobile layout | Yes |

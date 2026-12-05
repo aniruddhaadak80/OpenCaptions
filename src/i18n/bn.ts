@@ -1,6 +1,7 @@
 import type { Messages } from './en'
 import { templatesBn } from './templates'
 import { llmBn } from './llm'
+import { wordfixBn } from './wordfix'
 
 /** বাংলা (Bengali). Missing keys fall back to English at runtime; src/i18n/i18n.test.ts fails until every key is translated. */
 export const bn: Partial<Messages> = {
@@ -1227,4 +1228,5 @@ export const bn: Partial<Messages> = {
   'c2pa.verify': 'contentcredentials.org-এ যাচাই করুন',
   'c2pa.failed': 'Content Credentials যোগ করা গেল না ({message})। ভিডিওটি সেগুলো ছাড়াই এক্সপোর্ট হয়েছে।',
   ...llmBn,
+  ...wordfixBn,
 }

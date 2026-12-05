@@ -6,6 +6,7 @@ import { DEFAULT_BRAND } from '../captions/types'
 import { DEFAULT_CENSOR } from '../censor'
 import { DEFAULT_REFRAME } from '../render/frame'
 import { DEFAULT_CUTS, type Project } from '../state/project'
+import { sanitizeWordFixes } from '../wordfix/types'
 
 /**
  * Validation for project JSON that arrives from outside (an .ocproj someone sent you).
@@ -247,8 +248,13 @@ export function validateProject(raw: unknown): Project {
     for (const [k, v] of Object.entries(cs.overrides ?? {})) if (ids.has(k) && typeof v === 'boolean') overrides[k] = v
     project.censor = { ...cs, overrides }
   }
+  // Word fixes carry their patch audio (base64, larger than the generic string cap): validated on their own.
+  if (raw.wordFixes !== undefined) {
+    const fixes = sanitizeWordFixes(raw.wordFixes, c.media?.duration || undefined)
+    if (fixes.length) project.wordFixes = fixes
+  }
   // Fields added by later features are carried over as plain, sanitised JSON.
-  const known = new Set([...Object.keys(coreSchema.shape), 'reframe', 'cutSettings', 'brand', 'overlays', 'fx', 'audio', 'censor'])
+  const known = new Set([...Object.keys(coreSchema.shape), 'reframe', 'cutSettings', 'brand', 'overlays', 'fx', 'audio', 'censor', 'wordFixes'])
   for (const [k, v] of Object.entries(raw)) {
     if (known.has(k) || FORBIDDEN_KEYS.has(k)) continue
     const s = jsonSafe(v)
