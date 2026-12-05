@@ -23,8 +23,16 @@ export async function renderRoute(id: string): Promise<string> {
   await loadLocale(route.locale)
   initLocale(route.locale)
   // Same wrapper as App renders around the landing, so the static markup matches the live page.
-  if (route.kind === 'site') return renderToString(<div><SitePage route={route} /></div>)
-  const page = route.kind === 'home' ? <Landing /> : route.kind === 'live' ? <LivePage route={route} /> : <GuidePage route={route} />
+  const page =
+    route.kind === 'home' ? (
+      <Landing />
+    ) : route.kind === 'live' ? (
+      <LivePage route={route} />
+    ) : route.kind === 'site' ? (
+      <SitePage route={route} />
+    ) : (
+      <GuidePage route={route} />
+    )
   // prerender (not renderToString) waits for the landing's lazy sections, so their full markup is
   // in the HTML, inside the Suspense boundaries the browser then hydrates one at a time.
   const { prelude } = await prerender(<div>{page}</div>)
