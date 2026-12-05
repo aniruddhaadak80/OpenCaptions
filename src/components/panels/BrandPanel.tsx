@@ -14,6 +14,7 @@ import {
 } from '../../captions/custom-fonts'
 import { deleteKit, kitFile, kitFileName, listKits, parseKitFile, saveKit, subscribeKits, type KitFile, type NamedKit } from '../../captions/brand-kits'
 import { saveBrandKit } from '../../state/brand'
+import { MAX_TEXT_FILE_BYTES } from '../../lib/limits'
 import { autoPlaceWithToast } from '../../app/safe-zone-actions'
 import { useT, type MessageKey } from '../../i18n'
 import { getProject, updateProject, useProject } from '../../state/store'
@@ -93,7 +94,7 @@ export function BrandPanel() {
   }
 
   const onImport = async (file: File) => {
-    const res = parseKitFile(await file.text())
+    const res = file.size <= MAX_TEXT_FILE_BYTES ? parseKitFile(await file.text()) : ({ ok: false, error: 'json' } as const)
     if (!res.ok) {
       setNote({ ok: false, text: t('brand.kitError') })
       return

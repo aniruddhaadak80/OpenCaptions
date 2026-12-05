@@ -1,3 +1,4 @@
+import { assertTextFileSize } from '../lib/limits'
 import {
   buildCutList,
   decodeToMono16k,
@@ -115,6 +116,7 @@ export async function runTranscription(
 /** Load an .srt / .vtt / .json caption file onto the current video. */
 export async function importCaptionFile(file: File): Promise<void> {
   const p = getProject()
+  assertTextFileSize(file)
   const t = importTranscript(file.name, await file.text(), p?.media?.duration ?? 0)
   applyTranscript(t)
 }

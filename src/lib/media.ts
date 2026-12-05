@@ -84,6 +84,17 @@ export function downloadBlob(blob: Blob, fileName: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 10_000)
 }
 
+/**
+ * A download name from user text (a project name, a file title): letters, digits, `._ -` only,
+ * no leading dots (hidden files, `..`), at most 100 characters, never a Windows device name.
+ */
 export function safeFileName(name: string): string {
-  return name.replace(/[^\p{L}\p{N}._ -]+/gu, '').trim().replace(/\s+/g, '-') || 'opencaptions'
+  const s = name
+    .replace(/[^\p{L}\p{N}._ -]+/gu, '')
+    .trim()
+    .replace(/\s+/g, '-')
+    .replace(/^[.-]+/, '')
+    .slice(0, 100)
+    .replace(/[.-]+$/, '')
+  return !s || /^(con|prn|aux|nul|com\d|lpt\d)(\..*)?$/i.test(s) ? 'opencaptions' : s
 }
