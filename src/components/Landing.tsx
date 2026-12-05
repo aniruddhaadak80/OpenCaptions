@@ -58,6 +58,70 @@ function Island({ children, name }: { children: ReactNode; name: string }) {
   )
 }
 
+/**
+ * The lazily hydrated sections, memoised as a whole: a landing re-render (scroll state, an error
+ * message) must not reach a section that has not hydrated yet, or React would drop its server
+ * markup and client-render it instead.
+ */
+const Sections = memo(function Sections({ onError: showError }: { onError: (msg: string) => void }) {
+  return (
+    <>
+      <Island name="demo">
+        <Dashboard onError={showError} />
+      </Island>
+      <Island name="before-after">
+        <BeforeAfter />
+      </Island>
+      <Island name="features">
+        <FeatureGrid />
+      </Island>
+      <Island name="how">
+        <HowItWorks />
+      </Island>
+      <Island name="use-cases">
+        <UseCases />
+      </Island>
+      <Island name="styles">
+        <StylesShowcase />
+      </Island>
+      <Island name="languages">
+        <Languages />
+      </Island>
+      <Island name="privacy">
+        <Privacy />
+      </Island>
+      <Island name="compare">
+        <CompareTable onStart={focusDrop} />
+      </Island>
+      <Island name="agents">
+        <Agents />
+      </Island>
+      <Island name="faq">
+        <Faq />
+      </Island>
+      <Island name="star">
+        <StarCta />
+      </Island>
+    </>
+  )
+})
+
+const HeroDemoIsland = memo(function HeroDemoIsland() {
+  return (
+    <Suspense fallback={null}>
+      <HeroDemo />
+    </Suspense>
+  )
+})
+
+const FooterIsland = memo(function FooterIsland() {
+  return (
+    <Island name="footer">
+      <Footer />
+    </Island>
+  )
+})
+
 export function Landing() {
   const t = useT()
   const [drag, setDrag] = useState(false)
@@ -420,48 +484,11 @@ export function Landing() {
           </section>
 
           <section className="relative mx-auto" aria-label={t('hero.previewLabel')}>
-            <Suspense fallback={null}>
-              <HeroDemo />
-            </Suspense>
+            <HeroDemoIsland />
           </section>
         </div>
 
-        <Island name="demo">
-          <Dashboard onError={showError} />
-        </Island>
-        <Island name="before-after">
-          <BeforeAfter />
-        </Island>
-        <Island name="features">
-          <FeatureGrid />
-        </Island>
-        <Island name="how">
-          <HowItWorks />
-        </Island>
-        <Island name="use-cases">
-          <UseCases />
-        </Island>
-        <Island name="styles">
-          <StylesShowcase />
-        </Island>
-        <Island name="languages">
-          <Languages />
-        </Island>
-        <Island name="privacy">
-          <Privacy />
-        </Island>
-        <Island name="compare">
-          <CompareTable onStart={focusDrop} />
-        </Island>
-        <Island name="agents">
-          <Agents />
-        </Island>
-        <Island name="faq">
-          <Faq />
-        </Island>
-        <Island name="star">
-          <StarCta />
-        </Island>
+        <Sections onError={showError} />
 
         <section className="oc-section" aria-labelledby="cta-title">
           <div className="oc-reveal relative overflow-hidden rounded-[var(--radius-hero)] bg-[#0b0b12] px-6 py-16 text-center text-white ring-1 ring-white/10 sm:px-12 sm:py-20">
@@ -496,9 +523,7 @@ export function Landing() {
         </section>
       </main>
 
-      <Island name="footer">
-        <Footer />
-      </Island>
+      <FooterIsland />
 
       {drag && (
         <div className="pointer-events-none fixed inset-0 z-[60] grid animate-fade place-items-center bg-overlay p-6 backdrop-blur-md" data-testid="drop-overlay" aria-hidden>
