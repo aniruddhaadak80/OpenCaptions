@@ -8,6 +8,7 @@ import { updateProject, useProject } from '../../state/store'
 import { DemoCanvas } from '../DemoCanvas'
 import { Segmented } from '../ui'
 import { OverlaysPanel } from './OverlaysPanel'
+import { TemplateGallery } from '../../templates/TemplateGallery'
 import { useStyleTab } from './style-tab'
 import { cx } from '../../lib/cx'
 import { RomanSection } from '../../translit/RomanSection'
@@ -28,6 +29,7 @@ export function StylePanel() {
         onChange={setTab}
         options={[
           { value: 'styles', label: t('styles.tab.styles') },
+          { value: 'templates', label: t('styles.tab.templates') },
           { value: 'overlays', label: t('styles.tab.overlays') },
         ]}
       />
@@ -36,6 +38,8 @@ export function StylePanel() {
           <RomanSection />
           <StyleGallery />
         </>
+      ) : tab === 'templates' ? (
+        <TemplateGallery />
       ) : (
         <OverlaysPanel />
       )}

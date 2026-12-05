@@ -64,7 +64,7 @@ export function sanitizeBrand(raw: unknown): BrandKit {
   return brand
 }
 
-function sanitizeProgress(raw: unknown): ProgressBarOverlay | undefined {
+export function sanitizeProgress(raw: unknown): ProgressBarOverlay | undefined {
   if (!raw || typeof raw !== 'object') return undefined
   const r = raw as Record<string, unknown>
   const d = DEFAULT_OVERLAYS.progress
@@ -77,7 +77,7 @@ function sanitizeProgress(raw: unknown): ProgressBarOverlay | undefined {
   }
 }
 
-function sanitizeTitle(raw: unknown): Omit<TitleOverlay, 'text'> | undefined {
+export function sanitizeTitle(raw: unknown): Omit<TitleOverlay, 'text'> | undefined {
   if (!raw || typeof raw !== 'object') return undefined
   const r = raw as Record<string, unknown>
   const d = DEFAULT_OVERLAYS.title

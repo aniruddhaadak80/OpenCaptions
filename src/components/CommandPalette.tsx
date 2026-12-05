@@ -12,6 +12,9 @@ import {
   FileText,
   Film,
   ImagePlus,
+  Image as ImageIcon,
+  LayoutTemplate,
+  ListOrdered,
   Keyboard,
   Languages,
   Layers,
@@ -234,6 +237,39 @@ export function CommandPalette() {
           run: () => {
             setStyleTab('overlays')
             openPanel('style')
+          },
+        },
+        {
+          id: 'templates',
+          label: t('palette.templates'),
+          group: g.nav,
+          icon: LayoutTemplate,
+          keywords: 'template templates look preset niche podcast gaming fitness education news vlog one click',
+          run: () => {
+            setStyleTab('templates')
+            openPanel('style')
+          },
+        },
+        {
+          id: 'chapters',
+          label: t('palette.chapters'),
+          group: g.actions,
+          icon: ListOrdered,
+          keywords: 'chapters timestamps youtube description seo',
+          run: () => {
+            openPanel('ai')
+            setTimeout(() => document.querySelector('[data-testid="chapters-section"]')?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 50)
+          },
+        },
+        {
+          id: 'thumbnail',
+          label: t('palette.thumbnail'),
+          group: g.actions,
+          icon: ImageIcon,
+          keywords: 'thumbnail cover image png best frame youtube shorts',
+          run: () => {
+            openPanel('ai')
+            setTimeout(() => document.querySelector('[data-testid="thumbnail-section"]')?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 50)
           },
         },
         {
