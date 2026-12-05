@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react'
-import { ArrowRight, Check, ChevronRight, Lock, Monitor, Moon, Plus, Scale, Star, Sun, Infinity as InfinityIcon } from 'lucide-react'
+import { ArrowRight, Check, ChevronRight, Lock, Plus, Scale, Star, Infinity as InfinityIcon } from 'lucide-react'
 import changelogMd from '../../CHANGELOG.md?raw'
 import roadmapMd from '../../docs/ROADMAP.md?raw'
 import { cycleTheme, useThemePref, type ThemePref } from '../app/theme'
+import { THEME_ICON } from '../app/theme-icons'
 import { Footer } from '../components/landing/Footer'
 import { SectionHeading } from '../components/landing/CompareTable'
 import { Logo, Wordmark } from '../components/Logo'
@@ -18,7 +19,6 @@ import { ABOUT, COMPARE, COMPARE_SOURCES, PRIVACY, type ProsePage, type SiteLink
 import { parentOf, sitePageOf } from './site/routes'
 import { CHECKED, VS_PAGES, vsPage, type Edge } from './site/vs'
 
-const THEME_ICON = { dark: Moon, light: Sun, system: Monitor } as const
 const LANGUAGE_NAMES: Record<SeoLocale, string> = { en: 'English', bn: 'বাংলা', hi: 'हिन्दी' }
 
 /** A route in `locale` when translated, else the English one. */
