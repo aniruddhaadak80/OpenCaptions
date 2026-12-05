@@ -137,7 +137,9 @@ test('multicam + speaker colours render identically in the worker and on the mai
   // Speaker A's shot is the main camera; speaker B's shot is the (green) second camera.
   expect(greenShare(pw, 0.5)).toBeLessThan(0.05)
   expect(greenShare(pw, Math.max(firstB + 0.3, 2.2))).toBeGreaterThan(0.5)
-  // Speaker A's captions are recoloured (palette colour) compared with the plain export.
-  expect(changed(pw, plain, 0.5)).toBeGreaterThan(0.0005)
+  // Speaker A's captions are recoloured (palette colour) compared with the plain export. Sampled
+  // mid-word ("so", 0.84-1.2 s): the first caption only appears at 0.52 s, so a 0.5 s frame
+  // has captions or not depending on the encoder's frame timestamps (H.264 MP4 vs VP9 WebM).
+  expect(changed(pw, plain, 1.0)).toBeGreaterThan(0.0005)
   expect(errors).toEqual([])
 })

@@ -146,7 +146,7 @@ test('podcast multicam: finds both faces, cuts by speaker, and syncs a second ca
   await expect(page.getByTestId('ai-note')).toContainText('Found 2 person', { timeout: 120_000 })
   await expect(page.getByTestId('multicam-enable').locator('input')).toBeChecked()
   await expect(page.getByTestId('multicam-enable')).toContainText(/[2-9] shot\(s\)/)
-  await expect(page.getByText('1080×1920')).toBeVisible()
+  await expect(page.getByText('1080×1920', { exact: true })).toBeVisible()
   // Each speaker sits in their own seat, left to right.
   const seats = page.getByRole('combobox', { name: /Where .* sits/ })
   await expect(seats).toHaveCount(2)

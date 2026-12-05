@@ -18,6 +18,7 @@ import {
 } from '../engine'
 import { checkpointKey, idbCheckpointStore, mediaFingerprint } from '../engine/resume'
 import { importTranscript } from '../captions/parse'
+import { getVideo } from './player'
 import { computePeaks, probeVideo } from '../lib/media'
 import { getMedia, patchMedia, setMedia } from '../state/media'
 import { flushAutosave, loadAssets, loadStoredProject, saveMedia, saveProject } from '../state/persist'
@@ -151,7 +152,14 @@ export async function openSample(base = import.meta.env.BASE_URL): Promise<void>
   // Park the playhead on a spoken line so the first thing a visitor sees is a caption,
   // not an empty frame before the first word. Preview applies it once the video loads.
   const show = transcript.words[Math.min(4, transcript.words.length - 1)]
-  if (show) setUi({ time: show.start + 0.15 })
+  if (show) {
+    const time = show.start + 0.15
+    setUi({ time })
+    // If the preview's metadata already loaded (fast local blob), its one-shot restore has run
+    // with time 0: seek it now, or the sample opens on the empty first frame.
+    const v = getVideo()
+    if (v && v.readyState >= 1 && v.currentTime === 0) v.currentTime = time
+  }
 }
 
 /** Recompute automatic cuts (silences + fillers) from the current settings. */

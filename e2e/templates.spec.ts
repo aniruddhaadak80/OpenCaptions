@@ -126,7 +126,9 @@ test('templates: save your own, export JSON, delete, import it back; bad files a
   await expect(mine.first()).toHaveAttribute('aria-checked', 'true')
 
   // Saved templates survive a reload.
+  // The reload lands on the landing with the crash-restore banner (#40): reopen the project from it.
   await page.reload()
+  await page.getByTestId('restore-open').click()
   await expect(page.getByTestId('transcript')).toBeVisible({ timeout: 60_000 })
   await openTemplates(page)
   await page.getByTestId('template-filter-mine').click()

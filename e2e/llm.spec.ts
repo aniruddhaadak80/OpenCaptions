@@ -29,7 +29,10 @@ async function openAi(page: Page, video = 'e2e/fixtures/tiny.mp4', srt = 'e2e/fi
   await expect(page.getByTestId('preview-canvas')).toBeVisible()
   await page.getByTestId('import-captions').setInputFiles(srt)
   await expect(page.getByTestId('transcript')).not.toBeEmpty()
-  await page.getByTestId('panel-ai').click()
+  // Desktop has side-panel tabs; phones open panels from the bottom sheet's tab bar.
+  const desktopTab = page.getByTestId('panel-ai')
+  if (await desktopTab.isVisible()) await desktopTab.click()
+  else await page.getByTestId('sheet-tab-ai').click()
   await expect(page.getByTestId('ai-panel')).toBeVisible()
 }
 
@@ -53,7 +56,9 @@ test('LLM is opt-in: nothing downloads until Download; a blocked download shows 
   expect(modelRequests).toEqual([])
 
   // The opt-in survives a reload and still downloads nothing by itself.
+  // The reload lands on the crash-restore banner (#40): reopen the project from it.
   await page.reload()
+  await page.getByTestId('restore-open').click()
   await page.getByTestId('panel-ai').click()
   await expect(llmSwitch(page)).toBeChecked()
   await expect(page.getByTestId('llm-download')).toBeVisible()

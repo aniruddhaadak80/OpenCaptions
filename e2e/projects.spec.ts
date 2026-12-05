@@ -119,7 +119,7 @@ test('a malicious project file is refused with a clear message', async ({ page }
 test('reopens the project that was open when the tab went away', async ({ page }) => {
   await openVideoWithCaptions(page)
   await page.getByRole('textbox', { name: /project name/i }).fill('Crashy')
-  await expect(page.getByText('● Saved')).toBeVisible()
+  await expect(page.locator('header').getByText('Saved', { exact: true })).toBeVisible()
   await page.reload()
   const banner = page.getByTestId('restore-banner')
   await expect(banner).toContainText('Crashy')
