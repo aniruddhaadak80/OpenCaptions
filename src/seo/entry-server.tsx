@@ -42,7 +42,9 @@ export async function renderRoute(id: string): Promise<string> {
   // time.
   await toHtml(<div>{page}</div>)
   const html = await toHtml(<div>{page}</div>)
-  if (/<script|<template|\$RC|hidden="" id="S:|hidden id="S:/.test(html)) throw new Error(`renderRoute(${id}): streamed (incomplete) markup`)
+  const streamed = /<script|<template|\$RC|hidden="" id="S:|hidden id="S:/.exec(html)
+  if (streamed)
+    throw new Error(`renderRoute(${id}): streamed (incomplete) markup near: ${html.slice(Math.max(0, streamed.index - 300), streamed.index + 200)}`)
   return html
 }
 
