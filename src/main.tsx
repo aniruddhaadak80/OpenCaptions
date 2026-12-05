@@ -15,7 +15,7 @@ import { matchRoute } from './seo/routes'
 const route = matchRoute(location.pathname, import.meta.env.BASE_URL)
 // A page written in one language shows its interface in that language. The English home page
 // keeps the visitor's saved or browser language, as before.
-if (route && (route.kind === 'guide' || route.locale !== 'en')) initLocale(route.locale)
+if (route && (route.kind !== 'home' || route.locale !== 'en')) initLocale(route.locale)
 if (route && document.title !== route.title) document.title = route.title
 
 const root = document.getElementById('root')!
@@ -57,6 +57,15 @@ if (isOverlayPath(location.pathname, import.meta.env.BASE_URL)) {
     createRoot(root).render(
       <StrictMode>
         <App page={<LivePage route={route} />} />
+      </StrictMode>,
+    ),
+  )
+} else if (route?.kind === 'site') {
+  // Company pages (compare, vs, changelog, roadmap, privacy, about) load their own chunk.
+  void import('./seo/SitePage').then(({ SitePage }) =>
+    createRoot(root).render(
+      <StrictMode>
+        <App page={<SitePage route={route} />} />
       </StrictMode>,
     ),
   )

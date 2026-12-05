@@ -14,6 +14,11 @@ const LANGUAGE_NAMES = { en: 'English', bn: 'বাংলা', hi: 'हिन्
 export function Footer({ home = '' }: { home?: string }) {
   const t = useT()
   const base = import.meta.env.BASE_URL
+  // A company page in the current interface language when it has been translated.
+  const page = (id: string) => {
+    const en = routeById(id)
+    return hrefOf(ROUTES.find((x) => x.group === en.group && x.locale === getLocale()) ?? en, base)
+  }
   const cols: { title: string; links: { label: string; href: string; external?: boolean }[] }[] = [
     {
       title: t('footer.product'),
@@ -25,6 +30,8 @@ export function Footer({ home = '' }: { home?: string }) {
         { label: t('footer.agents'), href: `${home}#agents` },
         { label: t('footer.live'), href: hrefOf(routeById('live'), base) },
         { label: t('footer.faq'), href: `${home}#faq` },
+        { label: t('footer.compareTools'), href: page('compare') },
+        { label: t('footer.about'), href: page('about') },
       ],
     },
     {
@@ -43,7 +50,8 @@ export function Footer({ home = '' }: { home?: string }) {
         { label: t('footer.selfHost'), href: `${REPO_URL}/blob/main/docs/SELF_HOSTING.md`, external: true },
         { label: t('footer.cli'), href: `${REPO_URL}/blob/main/docs/CLI.md`, external: true },
         { label: t('footer.mcp'), href: `${REPO_URL}/blob/main/docs/MCP.md`, external: true },
-        { label: t('footer.changelog'), href: `${REPO_URL}/blob/main/CHANGELOG.md`, external: true },
+        { label: t('footer.changelog'), href: page('changelog') },
+        { label: t('footer.roadmap'), href: page('roadmap') },
         { label: t('footer.issues'), href: `${REPO_URL}/issues`, external: true },
       ],
     },
@@ -51,7 +59,7 @@ export function Footer({ home = '' }: { home?: string }) {
       title: t('footer.legal'),
       links: [
         { label: t('footer.license'), href: `${REPO_URL}/blob/main/LICENSE`, external: true },
-        { label: t('footer.privacy'), href: `${home}#privacy` },
+        { label: t('footer.privacy'), href: page('privacy') },
         { label: t('footer.security'), href: `${REPO_URL}/blob/main/SECURITY.md`, external: true },
       ],
     },

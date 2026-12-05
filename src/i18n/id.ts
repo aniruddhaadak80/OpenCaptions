@@ -116,7 +116,7 @@ export const id: LocaleMessages = {
   'tour.1.title': 'Transkrip Anda ada di sini',
   'tour.1.body': 'Buat teks di perangkat, atau coba contohnya. Klik kata untuk melompat, klik dua kali untuk memperbaiki, tekan X untuk memotong.',
   'tour.2.title': 'Pilih gaya teks',
-  'tour.2.body': 'Empat belas preset animasi. Merek mengatur font dan warna, Format mengubah bingkai ke 9:16, Potongan membuang jeda.',
+  'tour.2.body': '{count} preset animasi. Merek mengatur font dan warna, Format mengubah bingkai ke 9:16, Potongan membuang jeda.',
   'tour.3.title': 'Ekspor kalau sudah puas',
   'tour.3.body': 'Merender MP4 langsung di browser, tanpa watermark. File SRT dan VTT juga ada di sini.',
   'tour.step': 'Langkah {n} dari {total}',

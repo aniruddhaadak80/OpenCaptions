@@ -2,7 +2,7 @@ import { Plus } from 'lucide-react'
 import { useT, type MessageKey } from '../../i18n'
 import { SectionHeading } from './Section'
 
-const QUESTIONS = [1, 2, 3, 4, 5, 6, 7] as const
+const QUESTIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9] as const
 
 /** Native <details> accordion: keyboard and screen-reader friendly with no script. */
 export function Faq() {
