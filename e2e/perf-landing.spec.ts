@@ -84,7 +84,26 @@ test('sections below the fold stay interactive after hydration', async ({ page }
   const before = await page.locator('#styles figure').count()
   await page.getByTestId('styles-filter').getByRole('radio').nth(1).click()
   await expect.poll(() => page.locator('#styles figure').count()).toBeLessThan(before)
+  // Scrolling re-renders the landing header; sections that have not hydrated yet must keep their
+  // server markup (no client-render fallback) and hydrate as they come into view.
+  await page.locator('footer').scrollIntoViewIfNeeded()
+  await expect(page.getByTestId('star-github')).toBeAttached()
+  await expect(page.locator('footer a').first()).toBeVisible()
+  expect(await page.evaluate(() => (window as { __ocHydrateErrors?: number }).__ocHydrateErrors ?? 0)).toBe(0)
   expect(errors).toEqual([])
+})
+
+test('sections far below the fold are not hydrated (or downloaded) until they come near', async ({ page }) => {
+  const { scripts } = watch(page)
+  await page.goto('./')
+  await expect(page.locator('html')).toHaveAttribute('data-oc-ready', '1')
+  await page.waitForLoadState('networkidle')
+  // Still on screen as static HTML…
+  await expect(page.locator('#faq')).toBeAttached()
+  // …but its chunk only loads once the visitor scrolls there.
+  expect(chunk(scripts, 'Faq')).toEqual([])
+  await page.locator('#faq').scrollIntoViewIfNeeded()
+  await expect.poll(() => chunk(scripts, 'Faq').length).toBeGreaterThan(0)
 })
 
 test.describe('phones', () => {

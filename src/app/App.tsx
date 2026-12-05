@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { Landing } from '../components/Landing'
 import { startAutosave } from '../state/persist'
 import { startSessionTracking } from './session'
@@ -45,6 +45,9 @@ export function App({ page }: { page?: ReactNode } = {}) {
   }, [])
   useEffect(() => startSessionTracking(), [])
   // Each view starts at the top (opening a project from far down the landing page).
+  // The same element every render: when `mounted` flips right after hydration (to add the
+  // overlays), React skips re-rendering the whole page instead of redoing it in one long task.
+  const landing = useMemo(() => page ?? <Landing />, [page])
   const first = useRef(true)
   const [switched, setSwitched] = useState(false)
   useEffect(() => {
@@ -64,7 +67,7 @@ export function App({ page }: { page?: ReactNode } = {}) {
             <Editor />
           </Suspense>
         ) : (
-          (page ?? <Landing />)
+          landing
         )}
       </div>
       {mounted && (

@@ -2,6 +2,7 @@
  * Build-time renderer (scripts/prerender.mjs). Renders each public page to static HTML so search
  * engines and link previews see real text; the browser then renders the same page on top of it.
  */
+import type { ReactNode } from 'react'
 import { prerender } from 'react-dom/static'
 import { Landing } from '../components/Landing'
 import { initLocale, loadLocale } from '../i18n'
@@ -33,8 +34,24 @@ export async function renderRoute(id: string): Promise<string> {
     ) : (
       <GuidePage route={route} />
     )
-  // prerender (not renderToString) waits for the landing's lazy sections, so their full markup is
-  // in the HTML, inside the Suspense boundaries the browser then hydrates one at a time.
-  const { prelude } = await prerender(<div>{page}</div>)
+  // The first pass starts every React.lazy import of the page and waits for them. Left at that,
+  // sections that resolve after the shell would be streamed out of order: hidden segments plus
+  // inline $RC scripts, which the CSP blocks, so the static page would show only the first screen
+  // and hydration would fail. In the second pass every lazy module is already resolved, so each
+  // section renders in place, complete, inside the Suspense markers the browser hydrates one at a
+  // time.
+  await toHtml(<div>{page}</div>)
+  const html = await toHtml(<div>{page}</div>)
+  const streamed = /<script|<template|\$RC|hidden="" id="S:|hidden id="S:/.exec(html)
+  if (streamed)
+    throw new Error(`renderRoute(${id}): streamed (incomplete) markup near: ${html.slice(Math.max(0, streamed.index - 300), streamed.index + 200)}`)
+  return html
+}
+
+async function toHtml(node: ReactNode): Promise<string> {
+  // React outlines a finished boundary bigger than progressiveChunkSize (about 12 kB) into a hidden
+  // segment that an inline script moves into place; a static, CSP-locked page needs every section
+  // written in place instead.
+  const { prelude } = await prerender(node, { progressiveChunkSize: Number.POSITIVE_INFINITY })
   return await new Response(prelude).text()
 }

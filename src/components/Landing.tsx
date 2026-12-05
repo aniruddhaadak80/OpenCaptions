@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
+import { lazy, memo, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowRight, Check, FolderOpen, History, Loader2, Play, Upload } from 'lucide-react'
 import type { ProjectBundle } from '../app/project-file'
 import { clearSessionMark, readSessionMark, type SessionMark } from '../app/session'
@@ -10,6 +10,8 @@ import { Logo, Wordmark } from './Logo'
 import { REPO_URL, TopControls, GithubIcon } from './TopControls'
 import { Button } from './ui'
 import { cx } from '../lib/cx'
+import { afterSettle } from '../lib/after-settle'
+import { releaseIslands, whenNear } from '../lib/hydrate-near'
 import { COMPETITORS } from './landing/pricing'
 import { WordPop } from './landing/Section'
 import { NAV_SECTIONS } from './landing/nav'
@@ -17,36 +19,108 @@ import { OfflineBadge } from './landing/OfflineBadge'
 
 // Everything below the first screen, and the hero's canvas demo (which pulls in the caption
 // renderer), is its own chunk behind a Suspense boundary. The prerendered HTML already shows all
-// of it; React hydrates the first screen first and each section once its chunk arrives, in
-// separate short tasks, so a phone is never blocked adopting the whole page at once (mobile TBT).
+// of it; React hydrates the first screen first and each section once it comes near the viewport
+// (whenNear), so a phone is never blocked adopting the whole page at once (mobile TBT).
 const HeroDemo = lazy(() => import('./landing/HeroDemo').then((m) => ({ default: m.HeroDemo })))
-const BeforeAfter = lazy(() => import('./landing/BeforeAfter').then((m) => ({ default: m.BeforeAfter })))
-const UseCases = lazy(() => import('./landing/UseCases').then((m) => ({ default: m.UseCases })))
-const StarCta = lazy(() => import('./landing/StarCta').then((m) => ({ default: m.StarCta })))
-const Dashboard = lazy(() => import('./landing/Dashboard').then((m) => ({ default: m.Dashboard })))
-const FeatureGrid = lazy(() => import('./landing/FeatureGrid').then((m) => ({ default: m.FeatureGrid })))
-const HowItWorks = lazy(() => import('./landing/HowItWorks').then((m) => ({ default: m.HowItWorks })))
-const StylesShowcase = lazy(() => import('./landing/StylesShowcase').then((m) => ({ default: m.StylesShowcase })))
-const Languages = lazy(() => import('./landing/Languages').then((m) => ({ default: m.Languages })))
-const Privacy = lazy(() => import('./landing/Privacy').then((m) => ({ default: m.Privacy })))
-const CompareTable = lazy(() => import('./landing/CompareTable').then((m) => ({ default: m.CompareTable })))
-const Agents = lazy(() => import('./landing/Agents').then((m) => ({ default: m.Agents })))
-const Faq = lazy(() => import('./landing/Faq').then((m) => ({ default: m.Faq })))
-const Footer = lazy(() => import('./landing/Footer').then((m) => ({ default: m.Footer })))
+const BeforeAfter = memo(lazy(() => whenNear('before-after').then(() => import('./landing/BeforeAfter')).then((m) => ({ default: m.BeforeAfter }))))
+const UseCases = memo(lazy(() => whenNear('use-cases').then(() => import('./landing/UseCases')).then((m) => ({ default: m.UseCases }))))
+const StarCta = memo(lazy(() => whenNear('star').then(() => import('./landing/StarCta')).then((m) => ({ default: m.StarCta }))))
+const Dashboard = memo(lazy(() => whenNear('demo').then(() => import('./landing/Dashboard')).then((m) => ({ default: m.Dashboard }))))
+const FeatureGrid = memo(lazy(() => whenNear('features').then(() => import('./landing/FeatureGrid')).then((m) => ({ default: m.FeatureGrid }))))
+const HowItWorks = memo(lazy(() => whenNear('how').then(() => import('./landing/HowItWorks')).then((m) => ({ default: m.HowItWorks }))))
+const StylesShowcase = memo(lazy(() => whenNear('styles').then(() => import('./landing/StylesShowcase')).then((m) => ({ default: m.StylesShowcase }))))
+const Languages = memo(lazy(() => whenNear('languages').then(() => import('./landing/Languages')).then((m) => ({ default: m.Languages }))))
+const Privacy = memo(lazy(() => whenNear('privacy').then(() => import('./landing/Privacy')).then((m) => ({ default: m.Privacy }))))
+const CompareTable = memo(lazy(() => whenNear('compare').then(() => import('./landing/CompareTable')).then((m) => ({ default: m.CompareTable }))))
+const Agents = memo(lazy(() => whenNear('agents').then(() => import('./landing/Agents')).then((m) => ({ default: m.Agents }))))
+const Faq = memo(lazy(() => whenNear('faq').then(() => import('./landing/Faq')).then((m) => ({ default: m.Faq }))))
+const Footer = memo(lazy(() => whenNear('footer').then(() => import('./landing/Footer')).then((m) => ({ default: m.Footer }))))
 
 // Opening a video or a project loads the editor's actions on demand: the landing never needs them
 // to paint.
 const actions = () => import('../app/actions')
 const projectFile = () => import('../app/project-file')
 
-/** One lazily loaded landing section. `cv` skips its rendering work until it nears the viewport. */
-function Island({ children, cv = true }: { children: ReactNode; cv?: boolean }) {
+function focusDrop() {
+  window.scrollTo({ top: 0, behavior: 'smooth' })
+  document.querySelector<HTMLElement>('[data-testid="dropzone"]')?.focus({ preventScroll: true })
+}
+
+/**
+ * One lazily loaded landing section. `oc-cv` skips its rendering work until it nears the viewport;
+ * `name` is how its lazy import finds the prerendered markup to wait for (src/lib/hydrate-near.ts).
+ */
+function Island({ children, name }: { children: ReactNode; name: string }) {
   return (
-    <div className={cv ? 'oc-cv' : undefined}>
+    <div className="oc-cv" data-island={name}>
       <Suspense fallback={null}>{children}</Suspense>
     </div>
   )
 }
+
+/**
+ * The lazily hydrated sections, memoised as a whole: a landing re-render (scroll state, an error
+ * message) must not reach a section that has not hydrated yet, or React would drop its server
+ * markup and client-render it instead.
+ */
+const Sections = memo(function Sections({ onError: showError }: { onError: (msg: string) => void }) {
+  return (
+    <>
+      <Island name="demo">
+        <Dashboard onError={showError} />
+      </Island>
+      <Island name="before-after">
+        <BeforeAfter />
+      </Island>
+      <Island name="features">
+        <FeatureGrid />
+      </Island>
+      <Island name="how">
+        <HowItWorks />
+      </Island>
+      <Island name="use-cases">
+        <UseCases />
+      </Island>
+      <Island name="styles">
+        <StylesShowcase />
+      </Island>
+      <Island name="languages">
+        <Languages />
+      </Island>
+      <Island name="privacy">
+        <Privacy />
+      </Island>
+      <Island name="compare">
+        <CompareTable onStart={focusDrop} />
+      </Island>
+      <Island name="agents">
+        <Agents />
+      </Island>
+      <Island name="faq">
+        <Faq />
+      </Island>
+      <Island name="star">
+        <StarCta />
+      </Island>
+    </>
+  )
+})
+
+const HeroDemoIsland = memo(function HeroDemoIsland() {
+  return (
+    <Suspense fallback={null}>
+      <HeroDemo />
+    </Suspense>
+  )
+})
+
+const FooterIsland = memo(function FooterIsland() {
+  return (
+    <Island name="footer">
+      <Footer />
+    </Island>
+  )
+})
 
 export function Landing() {
   const t = useT()
@@ -63,9 +137,11 @@ export function Landing() {
   const [restore, setRestore] = useState<SessionMark | null>(null)
   const handleRef = useRef<(f: File) => void>(() => undefined)
 
-  // Caption fonts for the style samples: after first paint, never render-blocking.
+  // Caption fonts for the style samples (and the Indic faces they pull in): once the page has
+  // settled, so none of it competes with the first screen.
   useEffect(() => {
-    void import('../captions/fonts')
+    afterSettle(() => void import('../captions/fonts'))
+    return releaseIslands
   }, [])
 
   useEffect(() => {
@@ -204,15 +280,11 @@ export function Landing() {
     }
   }
 
-  const focusDrop = () => {
-    window.scrollTo({ top: 0, behavior: 'smooth' })
-    document.querySelector<HTMLElement>('[data-testid="dropzone"]')?.focus({ preventScroll: true })
-  }
-
-  const showError = (msg: string) => {
+  // Stable, so the memoised sections that take it (Dashboard) skip re-rendering with the hero.
+  const showError = useCallback((msg: string) => {
     setError(msg)
     focusDrop()
-  }
+  }, [])
 
   return (
     <div className="relative min-h-dvh overflow-x-clip">
@@ -412,48 +484,11 @@ export function Landing() {
           </section>
 
           <section className="relative mx-auto" aria-label={t('hero.previewLabel')}>
-            <Suspense fallback={null}>
-              <HeroDemo />
-            </Suspense>
+            <HeroDemoIsland />
           </section>
         </div>
 
-        <Island cv={false}>
-          <Dashboard onError={showError} />
-        </Island>
-        <Island>
-          <BeforeAfter />
-        </Island>
-        <Island>
-          <FeatureGrid />
-        </Island>
-        <Island>
-          <HowItWorks />
-        </Island>
-        <Island>
-          <UseCases />
-        </Island>
-        <Island>
-          <StylesShowcase />
-        </Island>
-        <Island>
-          <Languages />
-        </Island>
-        <Island>
-          <Privacy />
-        </Island>
-        <Island>
-          <CompareTable onStart={focusDrop} />
-        </Island>
-        <Island>
-          <Agents />
-        </Island>
-        <Island>
-          <Faq />
-        </Island>
-        <Island>
-          <StarCta />
-        </Island>
+        <Sections onError={showError} />
 
         <section className="oc-section" aria-labelledby="cta-title">
           <div className="oc-reveal relative overflow-hidden rounded-[var(--radius-hero)] bg-[#0b0b12] px-6 py-16 text-center text-white ring-1 ring-white/10 sm:px-12 sm:py-20">
@@ -488,9 +523,7 @@ export function Landing() {
         </section>
       </main>
 
-      <Island>
-        <Footer />
-      </Island>
+      <FooterIsland />
 
       {drag && (
         <div className="pointer-events-none fixed inset-0 z-[60] grid animate-fade place-items-center bg-overlay p-6 backdrop-blur-md" data-testid="drop-overlay" aria-hidden>
