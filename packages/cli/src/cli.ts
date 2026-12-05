@@ -8,7 +8,7 @@ import { toJSON } from '../../../src/engine/exporters'
 import type { EngineProgress, ModelSize, Transcript } from '../../../src/engine/types'
 import type { AspectId } from '../../../src/render/frame'
 import { findClips } from './clips'
-import { DEFAULT_RELAY_PORT, liveUrls, startLiveRelay, type LiveRelay } from './live'
+import { DEFAULT_RELAY_PORT, generateToken, isLoopbackHost, liveUrls, startLiveRelay, type LiveRelay } from './live'
 import { cutMedia, editedTranscript, planCuts, type CutOptions } from './cuts'
 import { siblingPath, startStdioServer } from './mcp'
 import { ASPECT_IDS, captionVideo } from './render'
@@ -73,6 +73,7 @@ clips options
 
 live options
   --port <n> (7878)  --host <addr> (127.0.0.1)  --allow-origin <url>  (extra site allowed to connect)
+  --token  (require a random access token, printed in the URLs; always on when --host is not loopback)
 
 Examples
   opencaptions transcribe talk.mp4 -m tiny
@@ -120,6 +121,7 @@ const OPTIONS = {
   port: { type: 'string' },
   host: { type: 'string' },
   'allow-origin': { type: 'string', multiple: true },
+  token: { type: 'boolean' },
 } as const
 
 export class UsageError extends Error {
@@ -322,8 +324,8 @@ export async function runCli(argv: readonly string[], io: CliIO = defaultIO): Pr
             throw new UsageError(`--allow-origin must be a URL like https://example.com (got ${x})`)
           }
         })
-        const relay = await startLiveRelay({ port, host, allowOrigins, log: (l) => log(`${l}\n`) })
-        const urls = liveUrls(relay.port)
+        const relay = await startLiveRelay({ port, host, allowOrigins, token: o.token ? generateToken() : undefined, log: (l) => log(`${l}\n`) })
+        const urls = liveUrls(relay.port, relay.token)
         print(
           { relay: `ws://${host}:${relay.port}`, ...urls },
           [
@@ -333,7 +335,7 @@ export async function runCli(argv: readonly string[], io: CliIO = defaultIO): Pr
             'Press Ctrl+C to stop.',
           ].join('\n'),
         )
-        if (host !== '127.0.0.1' && host !== 'localhost' && host !== '::1') log('warning: the relay is reachable from other machines on this network\n')
+        if (!isLoopbackHost(host)) log('warning: the relay is reachable from other machines on this network; clients need the token in the URLs above\n')
         io.onRelay?.(relay)
         const stop = () => void relay.close().then(() => process.exit(0))
         if (!io.onRelay) {

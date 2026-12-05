@@ -5,10 +5,12 @@
  * small text messages.
  *
  * Safety: binds to 127.0.0.1 by default; browser connections must come from an allowed origin
- * (the public site and localhost by default); only well-formed OpenCaptions live messages up to
- * 64 KiB are relayed, to every other client, and nothing is stored.
+ * (the public site and localhost by default); an access token is required whenever the relay
+ * listens beyond loopback (and on request with --token); at most MAX_CLIENTS connections; only
+ * well-formed OpenCaptions live messages up to 64 KiB are relayed, to every other client, and
+ * nothing is stored.
  */
-import { createHash } from 'node:crypto'
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
 import { createServer, type IncomingMessage } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import type { Duplex } from 'node:stream'
@@ -19,18 +21,55 @@ export const LIVE_PAGE_URL = 'https://aniruddhaadak80.github.io/OpenCaptions/liv
 export const DEFAULT_RELAY_PORT = 7878
 const GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11'
 export const MAX_MESSAGE_BYTES = 64 * 1024
+/** Connection cap: a control page plus a handful of overlays is the real-world maximum. */
+export const MAX_CLIENTS = 32
+/** Tokens are URL-safe so they survive copy-paste into OBS: 16-128 of [A-Za-z0-9_-]. */
+export const TOKEN_RE = /^[A-Za-z0-9_-]{16,128}$/
 
 export interface RelayOptions {
   port?: number
   host?: string
   /** Extra allowed browser origins (exact, e.g. https://my-mirror.example). */
   allowOrigins?: readonly string[]
+  /**
+   * Access token clients must send as `?token=` in the WebSocket URL. Required (one is generated
+   * when omitted) whenever `host` is not a loopback address; on loopback none is required unless given.
+   */
+  token?: string | null
   log?: (line: string) => void
+}
+
+/** Whether a listen address only accepts connections from this machine. */
+export function isLoopbackHost(host: string): boolean {
+  const h = host.replace(/^\[|\]$/g, '').toLowerCase()
+  return h === 'localhost' || h === '::1' || /^127(\.\d{1,3}){3}$/.test(h)
+}
+
+/** A fresh random relay token (128 bits, base64url). */
+export function generateToken(): string {
+  return randomBytes(16).toString('base64url')
+}
+
+/** Constant-time check of the `token` query parameter of an upgrade request URL. */
+export function tokenMatches(reqUrl: string | undefined, token: string | null): boolean {
+  if (token == null) return true
+  let got: string | null = null
+  try {
+    got = new URL(reqUrl ?? '/', 'http://relay.invalid').searchParams.get('token')
+  } catch {
+    return false
+  }
+  if (got == null) return false
+  const a = Buffer.from(got)
+  const b = Buffer.from(token)
+  return a.length === b.length && timingSafeEqual(a, b)
 }
 
 export interface LiveRelay {
   readonly port: number
   readonly host: string
+  /** Token clients must present (null when none is required). */
+  readonly token: string | null
   clientCount(): number
   close(): Promise<void>
 }
@@ -113,6 +152,9 @@ export function startLiveRelay(opts: RelayOptions = {}): Promise<LiveRelay> {
   const host = opts.host ?? '127.0.0.1'
   const log = opts.log ?? (() => undefined)
   const clients = new Set<Client>()
+  if (opts.token != null && !TOKEN_RE.test(opts.token)) return Promise.reject(new Error('Relay token must be 16-128 characters of A-Z, a-z, 0-9, _ or -'))
+  // Beyond loopback anyone on the network could connect without an Origin header: always demand a token.
+  const token = opts.token ?? (isLoopbackHost(host) ? null : generateToken())
 
   const server = createServer((_req, res) => {
     res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8', 'x-content-type-options': 'nosniff' })
@@ -139,6 +181,8 @@ export function startLiveRelay(opts: RelayOptions = {}): Promise<LiveRelay> {
       if ('error' in r) return drop(c, r.error)
       c.buf = c.buf.subarray(r.used)
       const { fin, opcode, payload } = r.frame
+      // Control frames are at most 125 bytes and never fragmented (RFC 6455 §5.5).
+      if (opcode >= 0x8 && (payload.length > 125 || !fin)) return drop(c, 1002)
       if (opcode === 0x8) return drop(c, 1000)
       if (opcode === 0x9) {
         c.socket.write(encodeFrame(0xa, payload))
@@ -166,6 +210,16 @@ export function startLiveRelay(opts: RelayOptions = {}): Promise<LiveRelay> {
       socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n')
       return
     }
+    if (!tokenMatches(req.url, token)) {
+      log('refused a connection without the relay token')
+      socket.end('HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n')
+      return
+    }
+    if (clients.size >= MAX_CLIENTS) {
+      log(`refused a connection: ${MAX_CLIENTS} clients already connected`)
+      socket.end('HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\n\r\n')
+      return
+    }
     const accept = createHash('sha1').update(key + GUID).digest('base64')
     socket.write(['HTTP/1.1 101 Switching Protocols', 'Upgrade: websocket', 'Connection: Upgrade', `Sec-WebSocket-Accept: ${accept}`, '', ''].join('\r\n'))
     const c: Client = { socket, buf: Buffer.alloc(0) }
@@ -184,6 +238,7 @@ export function startLiveRelay(opts: RelayOptions = {}): Promise<LiveRelay> {
       resolve({
         port,
         host,
+        token,
         clientCount: () => clients.size,
         close: () =>
           new Promise<void>((done) => {
@@ -196,6 +251,7 @@ export function startLiveRelay(opts: RelayOptions = {}): Promise<LiveRelay> {
 }
 
 /** URLs printed by `opencaptions live`. */
-export function liveUrls(port: number): { control: string; overlay: string } {
-  return { control: `${LIVE_PAGE_URL}?ws=${port}`, overlay: `${LIVE_PAGE_URL}overlay/?ws=${port}` }
+export function liveUrls(port: number, token: string | null = null): { control: string; overlay: string } {
+  const t = token ? `&token=${encodeURIComponent(token)}` : ''
+  return { control: `${LIVE_PAGE_URL}?ws=${port}${t}`, overlay: `${LIVE_PAGE_URL}overlay/?ws=${port}${t}` }
 }

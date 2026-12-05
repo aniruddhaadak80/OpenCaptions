@@ -19,7 +19,7 @@ import { captureSupported, NoAudioTrackError, type LiveSource } from './capture'
 import { demoEngine, whisperEngine, type LiveEngineId } from './engine'
 import { formatLatency } from './latency'
 import { LiveCanvas } from './LiveCanvas'
-import { DEFAULT_WS_PORT, overlayUrl, parsePort, type OverlayBackground, type OverlayShow } from './params'
+import { DEFAULT_WS_PORT, overlayUrl, parsePort, parseRelayToken, type OverlayBackground, type OverlayShow } from './params'
 import { DEFAULT_ROOM } from './protocol'
 import { IDLE_STATE, LiveSession, type LiveState } from './session'
 import { LiveTranslator } from './translate'
@@ -95,6 +95,9 @@ function loadSettings(): Settings {
 
 const clock = () => performance.now() / 1000
 
+/** Relay access token from the page URL (`opencaptions live --token` prints it); never stored. */
+const urlRelayToken = (): string | null => (typeof location === 'undefined' ? null : parseRelayToken(new URLSearchParams(location.search).get('token')))
+
 function errorKey(name: string): MessageKey | null {
   if (name === 'NotAllowedError' || name === 'SecurityError') return 'live.error.permission'
   if (name === 'NotFoundError' || name === 'OverconstrainedError') return 'live.error.noDevice'
@@ -149,7 +152,7 @@ export function LivePage({ route }: { route: SeoRoute }) {
     const transports: Transport[] = []
     const ch = channelTransport(DEFAULT_ROOM)
     if (ch) transports.push(ch)
-    if (settings.relay) transports.push(new RelaySocket(settings.port, DEFAULT_ROOM, setRelayStatus))
+    if (settings.relay) transports.push(new RelaySocket(settings.port, DEFAULT_ROOM, setRelayStatus, undefined, undefined, urlRelayToken()))
     const b = new Broadcaster(DEFAULT_ROOM, transports, clock)
     broadcaster.current = b
     return () => {
@@ -182,7 +185,7 @@ export function LivePage({ route }: { route: SeoRoute }) {
   const stop = () => void session?.stop()
 
   const liveHref = mounted ? new URL(hrefOf(route, base), location.origin).href : canonicalOf(route)
-  const obsUrl = overlayUrl(liveHref, { ws: settings.relay ? settings.port : null, bg: settings.bg, show: settings.show })
+  const obsUrl = overlayUrl(liveHref, { ws: settings.relay ? settings.port : null, token: mounted ? urlRelayToken() : null, bg: settings.bg, show: settings.show })
   const popout = () => {
     const url = overlayUrl(liveHref, { bg: settings.bg === 'transparent' ? 'black' : settings.bg, show: settings.show })
     window.open(url, 'oc-live-overlay', 'popup,width=960,height=540')

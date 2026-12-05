@@ -39,6 +39,7 @@ export class RelaySocket implements Transport {
     private readonly onStatus: (s: RelayStatus) => void,
     private readonly onMessage?: Listener,
     private readonly host = '127.0.0.1',
+    private readonly token: string | null = null,
   ) {
     this.connect()
   }
@@ -48,7 +49,7 @@ export class RelaySocket implements Transport {
     this.onStatus('connecting')
     let ws: WebSocket
     try {
-      ws = new WebSocket(`ws://${this.host}:${this.port}/`)
+      ws = new WebSocket(`ws://${this.host}:${this.port}/${this.token ? `?token=${encodeURIComponent(this.token)}` : ''}`)
     } catch {
       this.onStatus('error')
       return

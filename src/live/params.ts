@@ -22,11 +22,19 @@ export interface OverlayParams {
   /** Overrides of the control tab's position / size, or null to follow it. */
   pos: number | null
   scale: number | null
+  /** Access token of a relay started with `--token` (or on a non-loopback host), else null. */
+  token: string | null
 }
 
 export const DEFAULT_WS_PORT = 7878
 const STYLE_IDS = new Set(PRESETS.map((p) => p.id))
 const LANG_RE = /^[a-z]{2,3}$/
+const TOKEN_RE = /^[A-Za-z0-9_-]{16,128}$/
+
+/** A relay access token from a URL, or null when absent or malformed. */
+export function parseRelayToken(v: string | null): string | null {
+  return v != null && TOKEN_RE.test(v) ? v : null
+}
 
 function num(v: string | null, lo: number, hi: number): number | null {
   if (v == null || v.trim() === '') return null
@@ -55,6 +63,7 @@ export function parseOverlayParams(search: string): OverlayParams {
     bg: bg === 'green' || bg === 'black' ? bg : 'transparent',
     pos: num(q.get('pos'), 0, 1),
     scale: num(q.get('scale'), 0.3, 3),
+    token: parseRelayToken(q.get('token')),
   }
 }
 
@@ -69,6 +78,7 @@ export function overlayUrl(liveHref: string, p: Partial<OverlayParams>): string 
   if (p.bg && p.bg !== 'transparent') u.searchParams.set('bg', p.bg)
   if (p.pos != null) u.searchParams.set('pos', String(p.pos))
   if (p.scale != null) u.searchParams.set('scale', String(p.scale))
+  if (p.ws && p.token) u.searchParams.set('token', p.token)
   return u.href
 }
 

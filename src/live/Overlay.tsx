@@ -53,9 +53,9 @@ export function Overlay() {
     const transports: Transport[] = []
     const ch = channelTransport(params.room, onMessage)
     if (ch) transports.push(ch)
-    if (params.ws) transports.push(new RelaySocket(params.ws, params.room, () => undefined, onMessage))
+    if (params.ws) transports.push(new RelaySocket(params.ws, params.room, () => undefined, onMessage, undefined, params.token))
     return () => transports.forEach((x) => x.close())
-  }, [params.room, params.ws])
+  }, [params.room, params.ws, params.token])
 
   const msg = rx?.msg
   const style = getPreset(params.style ?? msg?.styleId ?? '')
