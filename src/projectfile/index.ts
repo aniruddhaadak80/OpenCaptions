@@ -1,4 +1,5 @@
 import type { Project } from '../state/project'
+import { packedAssets } from './assets'
 import { CURRENT_VERSION, FORMAT_ID, migrate } from './migrate'
 import { ProjectFileError, validateProject } from './schema'
 import { entryBlob, entryBytes, GiB, MiB, readZip, safeSegment, writeZip, ZipError, type ZipEntry, type ZipInput } from './zip'
@@ -89,7 +90,7 @@ export async function saveProjectFile(project: Project, opts: SaveOptions = {}):
     files.music = ref('music', src && src.kind === 'file' ? src.name : 'music', opts.music, 'mp3')
     entries.push({ name: files.music.path, data: opts.music })
   }
-  for (const a of project.broll?.assets ?? []) {
+  for (const a of packedAssets(project)) {
     const blob = opts.assets?.[a.id]
     if (!blob) continue
     const r = { ...ref('assets', `${a.id}.${extOf(blob.type || a.mime, 'bin')}`, blob, 'bin'), name: a.name, id: a.id }
@@ -169,12 +170,13 @@ export async function readProjectFile(file: Blob): Promise<ProjectBundle> {
   const thumbEntry = entries.get('thumb.jpg')
   const thumb = thumbEntry ? await entryBlob(thumbEntry, 8 * MiB, 'image/jpeg').catch(() => null) : null
   const assets: Record<string, Blob> = {}
-  const known = new Set((project.broll?.assets ?? []).map((a) => a.id))
+  const listed = packedAssets(project)
+  const known = new Set(listed.map((a) => a.id))
   for (const a of Array.isArray(files.assets) ? files.assets.slice(0, PROJECT_LIMITS.maxEntries) : []) {
     const r = fileRef(a, 'assets')
     const id = (a as Record<string, unknown>)?.id
     if (!r || typeof id !== 'string' || !known.has(id)) continue
-    const mime = project.broll?.assets.find((x) => x.id === id)?.mime ?? r.type
+    const mime = listed.find((x) => x.id === id)?.mime || r.type
     assets[id] = await entryBlob(need(entries, r.path), PROJECT_LIMITS.maxAssetBytes, mime)
   }
   const prov = m.provenance as { aiVoice?: unknown } | undefined

@@ -5,6 +5,7 @@ import { getMedia } from '../state/media'
 import { getThumb, loadAssets, loadMusic, loadStoredProject, saveAsset, saveMedia, saveMusic, saveProject, saveThumb } from '../state/persist'
 import { newId, type Project } from '../state/project'
 import { getProject } from '../state/store'
+import { packedAssets } from '../projectfile/assets'
 import { openStored } from './actions'
 
 /**
@@ -24,7 +25,7 @@ export function usesAiVoice(p: Pick<Project, 'provenance'> & { dub?: { enabled?:
 
 async function pack(project: Project, media: Blob | null, opts: { includeMedia: boolean; onProgress?: (p: number) => void }): Promise<Blob> {
   const { saveProjectFile } = await loadFormat()
-  const ids = (project.broll?.assets ?? []).map((a) => a.id)
+  const ids = packedAssets(project).map((a) => a.id)
   const live = assetBlobsFor(ids)
   const missing = ids.filter((id) => !live[id])
   const assets = missing.length ? { ...(await loadAssets(project.id, missing)), ...live } : live

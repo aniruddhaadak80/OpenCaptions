@@ -105,6 +105,7 @@ const wordSchema = z.object({
   cut: z.boolean().optional(),
   brk: z.enum(['split', 'join']).optional(),
   speaker: str(64).optional(),
+  script: z.enum(['low', 'adlib']).optional(),
 })
 
 const mediaSchema = z.object({

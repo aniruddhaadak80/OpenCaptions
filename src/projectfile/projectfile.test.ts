@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { deflateSync } from 'fflate'
 import { createProject, type Project } from '../state/project'
+import { DEFAULT_MULTICAM, DEFAULT_SPEAKERS } from '../speakers/types'
 import { CURRENT_VERSION, FORMAT_ID, readProjectFile, saveProjectFile } from './index'
 import { detectVersion, migrate } from './migrate'
 import { conform, jsonSafe, validateProject } from './schema'
@@ -119,6 +120,17 @@ describe('.ocproj round trip', () => {
     expect(back.media!.type).toBe('video/mp4')
     expect(back.assets.a1.size).toBe(900)
     expect(back.thumb?.size).toBe(10)
+  })
+
+  it('keeps speakers, script flags and the multicam second camera', async () => {
+    const p = sampleProject()
+    p.words = p.words.map((w, i) => ({ ...w, speaker: i ? 'S2' : 'S1', ...(i === 2 ? { script: 'adlib' as const } : {}) }))
+    p.speakers = { ...DEFAULT_SPEAKERS, multicam: { ...DEFAULT_MULTICAM, enabled: true, camB: { assetId: 'camb', name: 'cam-b.mp4', width: 1920, height: 1080, duration: 12, offset: 0.8, confidence: 0.9 } } }
+    const camB = new Blob([bytes(700, 5)], { type: 'video/mp4' })
+    const back = await readProjectFile(await saveProjectFile(p, { assets: { camb: camB } }))
+    expect(back.project).toEqual(p)
+    expect(back.assets.camb.size).toBe(700)
+    expect(back.assets.camb.type).toBe('video/mp4')
   })
 
   it('saves without media (captions-only project)', async () => {
