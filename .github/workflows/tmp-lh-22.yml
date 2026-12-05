@@ -1,4 +1,4 @@
-name: tmp-lighthouse-22 # rev 1796498493
+name: tmp-lighthouse-22 # rev 1796498651
 on:
   push:
     branches: ['tmp/lh-22']
@@ -65,7 +65,7 @@ jobs:
           node diag.cjs
   e2e:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
         with:
@@ -84,4 +84,4 @@ jobs:
           mkdir -p site && cp -a dist site/OpenCaptions
           npx -y serve@14 -l 4173 site >/dev/null 2>&1 &
           sleep 8
-          PW_BASE_URL=http://localhost:4173/OpenCaptions/ PW_DEV_URL=http://localhost:4174/ npx playwright test --project=chromium --workers=1 e2e/perf-landing.spec.ts e2e/smoke.spec.ts e2e/seo.spec.ts e2e/site-pages.spec.ts
+          PW_BASE_URL=http://localhost:4173/OpenCaptions/ PW_DEV_URL=http://localhost:4174/ npx playwright test --project=chromium --workers=1 e2e/perf-landing.spec.ts e2e/smoke.spec.ts e2e/seo.spec.ts e2e/site-pages.spec.ts --max-failures=6
