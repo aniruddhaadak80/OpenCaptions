@@ -1,5 +1,6 @@
 import type { Messages } from './en'
 import { templatesBn } from './templates'
+import { llmBn } from './llm'
 
 /** বাংলা (Bengali). Missing keys fall back to English at runtime; src/i18n/i18n.test.ts fails until every key is translated. */
 export const bn: Partial<Messages> = {
@@ -271,9 +272,6 @@ export const bn: Partial<Messages> = {
   'export.sizeGif': 'GIF-এর মাপ কোয়ালিটি অনুযায়ী।',
   'ai.title': 'ডিভাইসেই AI',
   'ai.intro': 'এই ট্যাবেই চলে। কিছুই আপলোড হয় না; কোনো ফিচার ব্যবহার করলে তবেই মডেল ডাউনলোড হয়।',
-  'ai.llm': 'লোকাল LLM ব্যবহার করুন (Qwen2.5 0.5B)',
-  'ai.llm.hint': 'পরীক্ষামূলক: ক্লিপ স্কোর একটু ঠিক করে আর একটা টাইটেল আইডিয়া দেয়। একবার ~{mb} MB ডাউনলোড।',
-  'ai.llm.hintGpu': 'পরীক্ষামূলক: ক্লিপ স্কোর একটু ঠিক করে আর একটা টাইটেল আইডিয়া দেয়। একবার ~{mb} MB ডাউনলোড, WebGPU-তে সবচেয়ে ভালো চলে।',
   'ai.needWords': 'আগে ক্যাপশন তৈরি বা ইমপোর্ট করুন: প্রতিটি AI টুল ট্রান্সক্রিপ্ট থেকে কাজ করে।',
   'ai.stage.working': 'কাজ চলছে…',
   'ai.stage.progress': 'কাজ চলছে · {pct}',
@@ -1140,4 +1138,5 @@ export const bn: Partial<Messages> = {
   'c2pa.added.d': 'নিজস্ব সাইন: যাচাইকারীরা সাইনারকে অজানা দেখাবে, কিন্তু ভিডিওতে যেকোনো পরিবর্তন করলে সিল ভেঙে যাবে।',
   'c2pa.verify': 'contentcredentials.org-এ যাচাই করুন',
   'c2pa.failed': 'Content Credentials যোগ করা গেল না ({message})। ভিডিওটি সেগুলো ছাড়াই এক্সপোর্ট হয়েছে।',
+  ...llmBn,
 }
