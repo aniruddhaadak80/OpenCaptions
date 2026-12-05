@@ -269,6 +269,14 @@ export function Landing() {
   useEffect(() => {
     handleRef.current = (f) => void handle(f)
   })
+  // A video picked before the app started is still on the input: open it now.
+  useEffect(() => {
+    const input = inputRef.current
+    const f = input?.files?.[0]
+    if (!input || !f) return
+    input.value = ''
+    handleRef.current(f)
+  }, [])
 
   const startSample = async () => {
     setBusy(true)

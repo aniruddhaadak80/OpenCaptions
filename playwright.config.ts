@@ -7,7 +7,10 @@ const EXTERNAL = process.env.PW_BASE_URL
 // PW_DEV_URL does the same for the Vite dev server used by e2e/export-api.spec.ts.
 const EXTERNAL_DEV = process.env.PW_DEV_URL
 
-const desktop = { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } }
+// PW_CHANNEL=chrome runs Google Chrome instead of Playwright's Chromium, which cannot decode the
+// H.264 fixtures (CI sets it; see .github/workflows/e2e.yml).
+const channel = process.env.PW_CHANNEL || undefined
+const desktop = { ...devices['Desktop Chrome'], ...(channel ? { channel } : {}), viewport: { width: 1440, height: 900 } }
 
 export default defineConfig({
   testDir: 'e2e',

@@ -104,6 +104,15 @@ test('per-word colour and size show on the preview', async ({ page }) => {
 
 test('overlays: sticker, title card and progress bar draw on the preview; stickers drag', async ({ page }) => {
   const errors = await openSample(page)
+  // Stickers drop at the playhead and last 2.5 s. Seek with the keyboard so the video frame and the
+  // editor's playhead agree before adding one (the sample parks the playhead on a spoken line).
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+  await page.keyboard.press('ArrowRight')
+  await page.keyboard.press('ArrowLeft')
+  await page.waitForTimeout(300)
+  const from: [number, number, number, number] = [0.24, 0.25, 0.4, 0.39]
+  const to: [number, number, number, number] = [0.44, 0.25, 0.6, 0.39]
+  const bare = await grabRegion(page, from)
   await page.getByText('Overlays', { exact: true }).click()
   await expect(page.getByTestId('overlays-panel')).toBeVisible()
   // The picker opens on animated stickers; the static emoji palette is the second tab.
@@ -115,9 +124,9 @@ test('overlays: sticker, title card and progress bar draw on the preview; sticke
   await page.waitForTimeout(300)
   // Title pill (yellow) near the top, progress bar (yellow) along the bottom edge.
   await expect.poll(() => countPixels(page, [0.05, 0.1, 0.95, 0.22], 'yellow')).toBeGreaterThan(300)
-  // Sticker starts at x≈0.32; drag it 20% to the right. The video is paused, so only the sticker moves.
-  const from: [number, number, number, number] = [0.24, 0.25, 0.4, 0.39]
-  const to: [number, number, number, number] = [0.44, 0.25, 0.6, 0.39]
+  // The sticker is on the preview at x≈0.32, y≈0.32.
+  await expect.poll(async () => changed(bare, await grabRegion(page, from))).toBeGreaterThan(0.05)
+  // Drag it 20% to the right. The video is paused, so only the sticker moves.
   const [a0, b0] = [await grabRegion(page, from), await grabRegion(page, to)]
   const canvas = page.getByTestId('preview-canvas')
   const box = (await canvas.boundingBox())!
@@ -149,10 +158,9 @@ test('caption block drags in both directions and the safe-area guide toggles', a
   await page.mouse.move(cx - box.width * 0.1, cy - box.height * 0.1, { steps: 5 })
   await page.mouse.move(cx - box.width * 0.2, cy - box.height * 0.2, { steps: 5 })
   await page.mouse.up()
-  const sliders = page.locator('input[type="range"]')
-  // Size, vertical, horizontal.
-  const vertical = Number(await sliders.nth(1).inputValue())
-  const horizontal = Number(await sliders.nth(2).inputValue())
+  // By name: the editor has other sliders (e.g. elsewhere in the side panel) before the brand ones.
+  const vertical = Number(await page.getByRole('slider', { name: 'Vertical position', exact: true }).inputValue())
+  const horizontal = Number(await page.getByRole('slider', { name: 'Horizontal position', exact: true }).inputValue())
   expect(vertical).toBeLessThan(0.6)
   expect(horizontal).toBeLessThan(0.4)
   expect(errors).toEqual([])
@@ -186,7 +194,7 @@ test('custom font upload persists, and brand kits export and import as JSON', as
   const kit = { kind: 'opencaptions/brand-kit', version: 1, kits: [{ name: 'Imported', styleId: 'neon-tube', brand: { textColor: '#00ff00', positionY: 0.5, scale: 1.2, safeZone: 'reels' } }] }
   await page.getByTestId('kit-import').setInputFiles({ name: 'imported.ockit.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(kit)) })
   await expect(page.getByTestId('kit-list')).toContainText('Imported')
-  await expect(page.getByTestId('brand-note')).toContainText('1 kits imported')
+  await expect(page.getByTestId('brand-note')).toContainText('1 kit imported')
 
   // Uploaded fonts survive a reload (IndexedDB).
   await page.reload()

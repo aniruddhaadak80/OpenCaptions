@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { replayEarlyInput } from '../lib/early-input'
 import { Landing } from '../components/Landing'
 import { startAutosave } from '../state/persist'
 import { startSessionTracking } from './session'
@@ -31,6 +32,8 @@ export function App({ page }: { page?: ReactNode } = {}) {
   useEffect(() => {
     // Marks the page as interactive (tests wait for it instead of guessing).
     document.documentElement.dataset.ocReady = '1'
+    // A button pressed before the app had started (src/main.tsx) is pressed again now.
+    replayEarlyInput()
     const stop = startAutosave()
     const events = ['pointerdown', 'keydown', 'dragenter', 'touchstart'] as const
     const warm = () => {

@@ -65,7 +65,8 @@ test.describe('i18n', () => {
     await expect(page.getByTestId('dropzone')).toContainText('এখানে ভিডিও ছাড়ুন')
     await openSample(page)
     // Previously English leftovers in the editor.
-    await expect(page.getByText('22টি শব্দ')).toBeVisible()
+    // Counts may use Bengali digits in the Bengali UI.
+    await expect(page.getByText(/^(22|২২)টি শব্দ$/)).toBeVisible()
     await page.getByTestId('panel-cuts').click()
     await expect(page.getByText('অটো-কাট', { exact: true })).toBeVisible()
   })

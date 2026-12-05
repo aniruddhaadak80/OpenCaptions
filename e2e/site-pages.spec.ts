@@ -133,6 +133,9 @@ test.describe('landing additions', () => {
   })
 
   test('landing is axe clean and has no horizontal scroll at 390px', async ({ page }) => {
+    // Scroll-driven reveals fade sections in as they enter the viewport; axe would measure a
+    // half-faded button's contrast. Reduced motion shows every section as is.
+    await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto('./')
     await expect(page.getByTestId('dropzone')).toBeVisible()

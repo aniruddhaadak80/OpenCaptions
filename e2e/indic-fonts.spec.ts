@@ -151,11 +151,15 @@ for (const [locale, family, script] of [
 
 test('every bundled Bengali / Devanagari face is script-only (unicode-range), so Latin text never fetches it', async ({ page }) => {
   await page.goto('./')
-  const faces = await page.evaluate(() =>
-    [...document.fonts]
-      .filter((f) => /Noto Sans (Bengali|Devanagari)/.test(f.family))
-      .map((f) => ({ family: f.family.replace(/["']/g, ''), weight: f.weight, range: f.unicodeRange, display: f.display })),
-  )
+  // On English pages the Indic stylesheet is added once the page is idle (mobile LCP, #22).
+  const read = () =>
+    page.evaluate(() =>
+      [...document.fonts]
+        .filter((f) => /Noto Sans (Bengali|Devanagari)/.test(f.family))
+        .map((f) => ({ family: f.family.replace(/["']/g, ''), weight: f.weight, range: f.unicodeRange, display: f.display })),
+    )
+  await expect.poll(async () => (await read()).length, { timeout: 15_000 }).toBeGreaterThan(0)
+  const faces = await read()
   // 400 to 700 for both scripts, nothing else (no Latin subsets, no duplicate faces without a range).
   expect(faces).toHaveLength(8)
   for (const f of faces) {

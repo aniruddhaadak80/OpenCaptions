@@ -32,7 +32,8 @@ test.describe('landing', () => {
     for (const name of ['Submagic', 'OpusClip', 'Captions.ai', 'Descript', 'OpenCaptions']) await expect(table).toContainText(name)
     await expect(table).toContainText('from $12/mo')
     await expect(table).toContainText('from $29.99/mo')
-    await expect(page.getByText(/Prices from public pricing pages, checked 2026-12-04/)).toBeVisible()
+    // The check date is written out in the page's locale (dateStyle long).
+    await expect(page.getByText(/Prices from public pricing pages, checked (December 4, 2026|4 December 2026)/)).toBeVisible()
     const faq = page.getByTestId('faq')
     await faq.getByText('Is my video uploaded anywhere?').click()
     await expect(faq.getByText(/read, transcribed, edited and exported inside your browser tab/)).toBeVisible()
@@ -42,6 +43,8 @@ test.describe('landing', () => {
 
   test('dragging a file anywhere shows the full-window drop target', async ({ page }) => {
     await page.goto('./')
+    // The window-wide drop listener belongs to the app, which starts after the first paint.
+    await page.waitForFunction(() => document.documentElement.dataset.ocReady === '1')
     await page.evaluate(() => {
       const dt = new DataTransfer()
       dt.items.add(new File(['x'], 'a.mp4', { type: 'video/mp4' }))
@@ -94,8 +97,11 @@ test.describe('command palette', () => {
   test('Ctrl+K on the landing page switches theme and language by search', async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'dark' })
     await page.goto('./')
-    await page.keyboard.press('ControlOrMeta+k')
     const palette = page.getByTestId('command-palette')
+    // The palette is part of the app chrome that mounts after hydration (#51): wait until its
+    // shortcut is listening before pressing it.
+    await expect(palette).toBeAttached()
+    await page.keyboard.press('ControlOrMeta+k')
     await expect(palette).toBeVisible()
     await expect(page.getByTestId('palette-input')).toBeFocused()
     await page.keyboard.type('light')

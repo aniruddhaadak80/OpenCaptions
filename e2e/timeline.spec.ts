@@ -65,13 +65,19 @@ for (const [locale, sample] of [
     await page.goto('./')
     await page.evaluate(() => document.fonts.ready)
     const family = locale === 'bn' ? 'Noto Sans Bengali' : 'Noto Sans Devanagari'
-    const ok = await page.evaluate(
-      async ({ family, sample }) => {
-        await document.fonts.load(`400 16px "${family}"`, sample)
-        return [...document.fonts].some((f) => f.family.replace(/"/g, '') === family && f.weight === '400' && f.status === 'loaded')
-      },
-      { family, sample },
-    )
-    expect(ok).toBe(true)
+    // The app (and the Indic stylesheet it adds) starts after the first paint: poll.
+    await expect
+      .poll(
+        () =>
+          page.evaluate(
+            async ({ family, sample }) => {
+              await document.fonts.load(`400 16px "${family}"`, sample)
+              return [...document.fonts].some((f) => f.family.replace(/"/g, '') === family && f.weight === '400' && f.status === 'loaded')
+            },
+            { family, sample },
+          ),
+        { timeout: 15_000 },
+      )
+      .toBe(true)
   })
 }
