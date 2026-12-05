@@ -76,8 +76,8 @@ function reframe(v: unknown): Project['reframe'] {
   return { ...v, ...r } as Project['reframe']
 }
 
-/** Optional feature blocks are kept only when they have the right container type. */
-const OPTIONAL_RECORDS = ['overlays', 'fx', 'audio', 'broll', 'censor', 'captionScript', 'script', 'dub', 'beat'] as const
+const CORE_KEYS = new Set(['id', 'name', 'createdAt', 'updatedAt', 'media', 'language', 'words', 'meta', 'autoCuts', 'cutSettings', 'styleId', 'brand', 'reframe', 'subtitles'])
+const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
 
 /** A stored project, validated and clamped, or null when the record is not a project. */
 export function sanitizeStoredProject(raw: unknown): Project | null {
@@ -106,11 +106,27 @@ export function sanitizeStoredProject(raw: unknown): Project | null {
     reframe: reframe(raw.reframe),
   }
   if (Array.isArray(raw.subtitles)) p.subtitles = raw.subtitles.filter(isRecord) as unknown as Project['subtitles']
-  for (const key of OPTIONAL_RECORDS) {
-    const v = raw[key]
-    if (isRecord(v)) (p as unknown as Record<string, unknown>)[key] = v
+  // Feature blocks (overlays, audio, B-roll, speakers, …) keep their own defaults; carry over
+  // only plain values under safe keys.
+  for (const [key, v] of Object.entries(raw)) {
+    if (CORE_KEYS.has(key) || FORBIDDEN_KEYS.has(key)) continue
+    if (isRecord(v) || Array.isArray(v) || typeof v === 'string' || typeof v === 'boolean' || finite(v)) (p as unknown as Record<string, unknown>)[key] = v
   }
   return p
+}
+
+/**
+ * A stored project through the full .ocproj schema (zod, loaded lazily) when it passes, else the
+ * lenient checks above, so an older project that misses a newer field still opens.
+ */
+export async function restoreStoredProject(raw: unknown): Promise<Project | null> {
+  if (!isRecord(raw) || !isProjectId(raw.id)) return null
+  try {
+    const { validateProject } = await import('../projectfile/schema')
+    return validateProject(raw)
+  } catch {
+    return sanitizeStoredProject(raw)
+  }
 }
 
 /** The stored project list, keeping only well-formed entries. */

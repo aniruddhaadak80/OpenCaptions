@@ -1,7 +1,7 @@
 import { createStore as createIdb, del, get, keys, set } from 'idb-keyval'
 import type { Project } from './project'
 import { projectStore } from './store'
-import { sanitizeStoredProject, sanitizeSummaries } from './restore'
+import { restoreStoredProject, sanitizeSummaries } from './restore'
 
 const db = typeof indexedDB !== 'undefined' ? createIdb('opencaptions', 'kv') : undefined
 
@@ -41,7 +41,7 @@ export async function saveProject(p: Project): Promise<void> {
 
 export async function loadStoredProject(id: string): Promise<{ project: Project; media: Blob | null } | null> {
   if (!db) return null
-  const project = sanitizeStoredProject(await get<unknown>(`project:${id}`, db))
+  const project = await restoreStoredProject(await get<unknown>(`project:${id}`, db))
   if (!project || project.id !== id) return null
   const media = await get<unknown>(`media:${id}`, db)
   return { project, media: media instanceof Blob ? media : null }
@@ -176,7 +176,7 @@ export function startAutosave(delay = 700): () => void {
 /** Rename a stored project without opening it. */
 export async function renameStoredProject(id: string, name: string): Promise<void> {
   if (!db) return
-  const p = sanitizeStoredProject(await get<unknown>(`project:${id}`, db))
+  const p = await restoreStoredProject(await get<unknown>(`project:${id}`, db))
   if (!p) return
   await saveProject({ ...p, name, updatedAt: Date.now() })
 }
@@ -184,7 +184,7 @@ export async function renameStoredProject(id: string, name: string): Promise<voi
 /** Copy a stored project (and its video and thumbnail) under a new id. Returns the new summary id. */
 export async function duplicateStoredProject(id: string, newId: string, name: string): Promise<string | null> {
   if (!db) return null
-  const p = sanitizeStoredProject(await get<unknown>(`project:${id}`, db))
+  const p = await restoreStoredProject(await get<unknown>(`project:${id}`, db))
   if (!p) return null
   const now = Date.now()
   const [media, thumb] = await Promise.all([get<Blob>(`media:${id}`, db), get<Blob>(`thumb:${id}`, db)])

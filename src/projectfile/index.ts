@@ -163,10 +163,12 @@ export async function readProjectFile(file: Blob): Promise<ProjectBundle> {
   const m = migrate(doc)
   const project = validateProject(m.project)
   const files = (m.files && typeof m.files === 'object' ? m.files : {}) as Record<string, unknown>
+  // Only media types become Blob types: an archive cannot mint a text/html blob: URL.
+  const mediaType = (t: string) => (/^(image|video|audio)\/[\w.+-]+$/.test(t) ? t : '')
   const mediaRef = fileRef(files.media, 'media')
   const musicRef = fileRef(files.music, 'music')
-  const media = mediaRef ? await entryBlob(need(entries, mediaRef.path), PROJECT_LIMITS.maxMediaBytes, mediaRef.type || project.media?.type || '') : null
-  const music = musicRef ? await entryBlob(need(entries, musicRef.path), PROJECT_LIMITS.maxAssetBytes, musicRef.type) : null
+  const media = mediaRef ? await entryBlob(need(entries, mediaRef.path), PROJECT_LIMITS.maxMediaBytes, mediaType(mediaRef.type || project.media?.type || '')) : null
+  const music = musicRef ? await entryBlob(need(entries, musicRef.path), PROJECT_LIMITS.maxAssetBytes, mediaType(musicRef.type)) : null
   const thumbEntry = entries.get('thumb.jpg')
   const thumb = thumbEntry ? await entryBlob(thumbEntry, 8 * MiB, 'image/jpeg').catch(() => null) : null
   const assets: Record<string, Blob> = {}
@@ -176,8 +178,9 @@ export async function readProjectFile(file: Blob): Promise<ProjectBundle> {
     const r = fileRef(a, 'assets')
     const id = (a as Record<string, unknown>)?.id
     if (!r || typeof id !== 'string' || !known.has(id)) continue
-    const mime = listed.find((x) => x.id === id)?.mime || r.type
-    assets[id] = await entryBlob(need(entries, r.path), PROJECT_LIMITS.maxAssetBytes, mime)
+    const mime = mediaType(listed.find((x) => x.id === id)?.mime || r.type)
+    // defineProperty: an asset id of "__proto__" (allowed by the id alphabet) stays an own key.
+    Object.defineProperty(assets, id, { value: await entryBlob(need(entries, r.path), PROJECT_LIMITS.maxAssetBytes, mime), enumerable: true, writable: true, configurable: true })
   }
   const prov = m.provenance as { aiVoice?: unknown } | undefined
   return { project, media, music, thumb, assets, sourceVersion, provenance: { aiVoice: prov?.aiVoice === true } }
