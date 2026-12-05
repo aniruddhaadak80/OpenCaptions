@@ -13,6 +13,10 @@ async function all(): Promise<[Locale, Partial<Messages>][]> {
 
 // Strings that are identical in every language: formats, units, product names.
 const TECHNICAL = new Set<keyof Messages>([
+  // On-device LLM: backend / licence names and the short "AI" badge.
+  'llm.backend.webgpu',
+  'llm.license',
+  'llm.source.llm',
   // Engine name and the AI-dub disclosure stamped on exports stay as written.
   'dub.engine.mms',
   'dub.label',

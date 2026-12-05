@@ -157,7 +157,12 @@ describe('LLM JSON extraction', () => {
 
   it('closes output truncated by the token limit, dropping the partial item', () => {
     expect(extractJson('{"titles": ["One", "Two", "Thr')).toEqual({ titles: ['One', 'Two'] })
-    expect(extractJson('{"ratings":[{"clip":1,"score":7},{"clip":2,"sco')).toEqual({ ratings: [{ clip: 1, score: 7 }] })
+    // A half-written object keeps its complete fields; the task validators then drop it.
+    expect(extractJson('{"ratings":[{"clip":1,"score":7},{"clip":2,"sco')).toEqual({ ratings: [{ clip: 1, score: 7 }, { clip: 2 }] })
+    expect(parseClipBatch('{"ratings":[{"clip":1,"score":7},{"clip":2,"sco', 2)).toEqual([
+      { score: 7, why: null },
+      { score: null, why: null },
+    ])
   })
 
   it('returns null for text without JSON or with mismatched brackets', () => {
@@ -470,7 +475,7 @@ describe('LLM engine', () => {
 
 describe('detectClips with the LLM', () => {
   it('rates a doubled candidate pool in one batch, blends scores and keeps the reason', async () => {
-    loadProject(project(script(VIRAL, 0.35)))
+    loadProject(project(script([...VIRAL, ...VIRAL, ...VIRAL], 0.35)))
     setReady(true)
     const ratings = Array.from({ length: 8 }, (_, i) => ({ clip: i + 1, score: (i * 3) % 11, why: `Reason ${i + 1}` }))
     fake.replies = [JSON.stringify({ ratings })]
@@ -485,7 +490,7 @@ describe('detectClips with the LLM', () => {
   })
 
   it('keeps the heuristic ranking when the model fails', async () => {
-    loadProject(project(script(VIRAL, 0.35)))
+    loadProject(project(script([...VIRAL, ...VIRAL, ...VIRAL], 0.35)))
     setReady(false)
     const base = await detectClips({ maxClips: 2 })
     setReady(true)
@@ -496,7 +501,7 @@ describe('detectClips with the LLM', () => {
   })
 
   it('does not touch the model when it is not downloaded', async () => {
-    loadProject(project(script(VIRAL, 0.35)))
+    loadProject(project(script([...VIRAL, ...VIRAL, ...VIRAL], 0.35)))
     setReady(false)
     await detectClips({ maxClips: 2, llm: llmOpts })
     expect(fake.calls).toHaveLength(0)
@@ -505,7 +510,7 @@ describe('detectClips with the LLM', () => {
 
 describe('clipMetadata', () => {
   it('uses rules without a model and LLM titles when ready', async () => {
-    loadProject(project(script(VIRAL, 0.35)))
+    loadProject(project(script([...VIRAL, ...VIRAL, ...VIRAL], 0.35)))
     const clip = { start: 0, end: 6, text: VIRAL.slice(0, 2).join(' ') }
     setReady(false)
     const rules = await clipMetadata(clip, llmOpts)
@@ -537,7 +542,7 @@ describe('Fix this caption', () => {
     loadProject(project(words()))
     setUi({ selectedWordId: 'b' })
     setReady(true)
-    fake.replies = ['{"fixed":"I do not know."}']
+    fake.replies = ['{"fixed":"I don\'t know!"}']
     expect((await proposeFix(captionTarget()!, llmOpts)).source).toBe('llm')
     fake.replies = ['{"fixed":"Nobody knows anything about the future of the stock market."}']
     expect((await proposeFix(captionTarget()!, llmOpts)).source).toBe('rules')

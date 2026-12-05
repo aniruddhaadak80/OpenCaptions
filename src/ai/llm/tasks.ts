@@ -164,7 +164,9 @@ export function parseMeta(raw: string, transcript: string): LlmMeta | null {
   if (Array.isArray(json.hashtags))
     for (const h of json.hashtags) {
       const line = cleanLine(h, 40)
-      const tag = line ? toHashtag(line.replace(/^#+/, '')) : null
+      const body = line ? line.replace(/^#+/, '') : ''
+      // Keep the model's CamelCase ("#MoneyTips"); multi-word answers ("money tips") are joined by toHashtag.
+      const tag = /^[\p{L}\p{N}]{2,40}$/u.test(body) ? `#${body[0].toLocaleUpperCase()}${body.slice(1)}` : body ? toHashtag(body) : null
       if (tag && !GENERIC_TAGS.has(tag.toLowerCase()) && !hashtags.some((x) => x.toLowerCase() === tag.toLowerCase())) hashtags.push(tag)
       if (hashtags.length >= 6) break
     }
