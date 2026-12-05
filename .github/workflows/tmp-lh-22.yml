@@ -1,0 +1,42 @@
+name: tmp-lighthouse-22
+on:
+  push:
+    branches: ['tmp/lh-22']
+permissions:
+  contents: read
+jobs:
+  lh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        ref: [cd2b351, perf/landing-islands]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build:pages
+      - name: serve + lighthouse
+        run: |
+          mkdir -p site && cp -a dist site/OpenCaptions
+          (cd site && python3 -m http.server 4173 >/dev/null 2>&1 &)
+          sleep 2
+          mkdir -p lh
+          for p in "" "bn/"; do
+            for i in 1 2 3; do
+              n=$( [ -z "$p" ] && echo home || echo bn )
+              npx -y lighthouse@12 "http://localhost:4173/OpenCaptions/$p" --only-categories=performance \
+                --output=json --output-path="lh/$n-$i.json" --quiet \
+                --chrome-flags="--headless=new --no-sandbox" || true
+              node -e "const r=require('./lh/$n-$i.json');const a=r.audits;console.log('RESULT ${{ matrix.ref }} $n run$i perf='+Math.round(r.categories.performance.score*100)+' TBT='+Math.round(a['total-blocking-time'].numericValue)+' LCP='+Math.round(a['largest-contentful-paint'].numericValue)+' FCP='+Math.round(a['first-contentful-paint'].numericValue)+' SI='+Math.round(a['speed-index'].numericValue)+' CLS='+a['cumulative-layout-shift'].numericValue.toFixed(3)+' mainthread='+Math.round(a['mainthread-work-breakdown'].numericValue)+' bootup='+Math.round(a['bootup-time'].numericValue)+' js='+Math.round((a['total-byte-weight'].numericValue)/1024)+'KB')"
+            done
+          done
+      - name: top scripts (home run1)
+        run: node -e "const r=require('./lh/home-1.json');for(const i of r.audits['bootup-time'].details.items.slice(0,8))console.log('BOOT',Math.round(i.total),Math.round(i.scripting),i.url)"
