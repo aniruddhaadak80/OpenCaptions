@@ -5,6 +5,7 @@ import { composeFrame, frameTimes, type RenderPlan } from './render-plan'
 import { abortError, type AudioPCM, type EncoderId, type ExportFormat, type ExportProgressFn } from './types'
 import { createExportBroll, type ExportBroll } from '../broll/export-frames'
 import { createExportCam, type ExportCam } from '../speakers/export-cam'
+import { createDiskOutput } from './opfs'
 import { createMediabunnySink, pickAudioCodec, pickVideoCodec, type FrameSink } from './webcodecs'
 
 /** Everything the render loop needs; structured-clonable so it can be posted to a worker. */
@@ -19,10 +20,13 @@ export interface PipelineJob {
   audio: AudioPCM | null
   /** B-roll media (and the multicam second camera) by asset id (only the ones the plan uses). */
   assets?: Record<string, Blob>
+  /** Stream the encoded file to disk (OPFS) instead of memory; long exports (see ./memory). */
+  stream?: boolean
 }
 
 export interface PipelineResult {
-  buffer: ArrayBuffer
+  /** The encoded file: an ArrayBuffer, or a disk-backed File when the job streamed to OPFS. */
+  output: ArrayBuffer | Blob
   /** Codec summary, e.g. "avc (hardware preferred) + opus". */
   codecs: string
   decoder: FrameProvider['kind'] | 'none'
@@ -69,7 +73,8 @@ async function createSink(job: PipelineJob, ctx: Ctx2D, onProgress: ExportProgre
     const choice = await pickAudioCodec(job.audio.sampleRate, job.audio.channels.length, container, audioBitrate(job.quality))
     if (choice) audio = { pcm: job.audio, choice }
   }
-  return createMediabunnySink({ container, width: plan.width, height: plan.height, fps: plan.fps, video, alpha: overlay, audio })
+  const disk = job.stream ? await createDiskOutput(container) : null
+  return createMediabunnySink({ container, width: plan.width, height: plan.height, fps: plan.fps, video, alpha: overlay, audio, disk })
 }
 
 /**
@@ -145,9 +150,9 @@ export async function runPipeline(
     }
     if (signal?.aborted) throw abortError()
     onProgress({ phase: 'finalize', progress: 0 })
-    const buffer = await sink.finish()
+    const output = await sink.finish()
     onProgress({ phase: 'finalize', progress: 1 })
-    return { buffer, codecs: sink.description, decoder: provider?.kind ?? 'none', frames: i, ms: performance.now() - started, stats }
+    return { output, codecs: sink.description, decoder: provider?.kind ?? 'none', frames: i, ms: performance.now() - started, stats }
   } catch (e) {
     await sink?.cancel()
     if (signal?.aborted) throw abortError()

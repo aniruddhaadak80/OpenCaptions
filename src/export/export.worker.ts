@@ -47,7 +47,8 @@ scope.onmessage = async (e) => {
         scope.postMessage({ type: 'progress', progress })
       }
     })
-    scope.postMessage({ type: 'done', result }, [result.buffer])
+    // A streamed export is a disk-backed File: posting it copies a reference, not the bytes.
+    scope.postMessage({ type: 'done', result }, result.output instanceof ArrayBuffer ? [result.output] : [])
   } catch (err) {
     const error = err as Error
     scope.postMessage({ type: 'error', name: error.name, message: error.message, setup: error instanceof PipelineSetupError })

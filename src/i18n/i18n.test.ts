@@ -120,6 +120,16 @@ const DESIGN_V5_PENDING = new Set([
   'footer.mcp',
   'compare.freeTier.proLocked',
   'dash.saveFile',
+  'transcribe.chunk',
+  'transcribe.eta',
+  'transcribe.resumed',
+  'transcribe.long',
+  'export.streamed',
+  'export.warn.title',
+  'export.warn.4k60',
+  'export.warn.memory',
+  'export.warn.use30',
+  'export.warn.anyway',
 ])
 const PENDING = (key: string) => key.startsWith('safe.') || key.startsWith('script.') || key.startsWith('roman.') || key.startsWith('transcribe.hinglish') || key === 'transcribe.model.hinglish' || key === 'palette.script' || key === 'palette.safeZones' || key === 'palette.autoPlace' || key === 'palette.roman' || DESIGN_V5_PENDING.has(key) || /^(langs|privacy|agents|dub|beat|live|speakers|templates|publish|tpl|projfile|restore|c2pa|llm)\./.test(key)
 

@@ -2,7 +2,11 @@ import { useEffect, useRef, useState } from 'react'
 import { BadgeCheck, Download, ExternalLink, FileText, Film, RefreshCcw, ShieldCheck } from 'lucide-react'
 import {
   applyPreset,
+  buildPlan,
   DEFAULT_EXPORT,
+  exportMemoryPlan,
+  formatBytesShort,
+  type ExportPlanDecision,
   exportSubtitles,
   exportVideo,
   type ExportFormat,
@@ -11,7 +15,7 @@ import {
   type ExportProgress,
   type SubtitleFormat,
 } from '../export'
-import { gifShortSide } from '../export/presets'
+import { clampQuality, gifShortSide } from '../export/presets'
 import { useT, type MessageKey } from '../i18n'
 import { downloadBlob, formatBytes, safeFileName } from '../lib/media'
 import { getMedia } from '../state/media'
@@ -117,10 +121,30 @@ export function ExportDialog() {
     setUi({ dialog: null })
   }
 
+  /** Memory warnings shown before a heavy export (4K source at 60 fps, over the memory budget). */
+  const [warn, setWarn] = useState<ExportPlanDecision | null>(null)
+  const memoryPlan = (): ExportPlanDecision | null => {
+    const p = getProject()
+    if (!p?.media) return null
+    try {
+      return exportMemoryPlan(p, buildPlan(p, opts), format, clampQuality(opts.quality))
+    } catch {
+      return null
+    }
+  }
+  const streamed = open && media ? memoryPlan()?.stream === true : false
+
+  const requestStart = () => {
+    const plan = memoryPlan()
+    if (plan?.warnings.length) setWarn(plan)
+    else void start()
+  }
+
   const start = async () => {
     const p = getProject()
     const m = getMedia()
     if (!p || !m) return
+    setWarn(null)
     pause()
     setError(null)
     setResult(null)
@@ -403,7 +427,39 @@ export function ExportDialog() {
                 {error}
               </p>
             )}
-            <Button variant="primary" size="lg" className="w-full" onClick={start} disabled={!media} data-testid="export-start">
+            {streamed && (
+              <p className="rounded-xl bg-raised px-3 py-2 text-xs text-muted" data-testid="export-streamed">
+                {t('export.streamed')}
+              </p>
+            )}
+            {warn && (
+              <div role="alert" className="space-y-2 rounded-xl border border-sun/40 bg-sun/10 px-3 py-3 text-sm text-fg" data-testid="export-warning">
+                <p className="font-medium">{t('export.warn.title')}</p>
+                {warn.warnings.includes('4k60') && <p>{t('export.warn.4k60')}</p>}
+                {warn.warnings.includes('memory') && (
+                  <p>{t('export.warn.memory', { need: formatBytesShort(warn.estimate.total), have: formatBytesShort(warn.budget) })}</p>
+                )}
+                <div className="flex flex-wrap gap-2 pt-1">
+                  {opts.fps > 30 && (
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => {
+                        change({ fps: 30 })
+                        setWarn(null)
+                      }}
+                      data-testid="export-warn-30fps"
+                    >
+                      {t('export.warn.use30')}
+                    </Button>
+                  )}
+                  <Button size="sm" onClick={() => void start()} data-testid="export-anyway">
+                    {t('export.warn.anyway')}
+                  </Button>
+                </div>
+              </div>
+            )}
+            <Button variant="primary" size="lg" className="w-full" onClick={requestStart} disabled={!media} data-testid="export-start">
               <Download className="size-4" /> {t('export.start', { format: formatName })} {size && <span className="font-mono text-xs opacity-70">{size.width}×{size.height}</span>}
             </Button>
             <p className="text-center text-xs text-muted">{t('export.noWatermark')}</p>

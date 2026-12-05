@@ -5,6 +5,7 @@ import {
   Mp4OutputFormat,
   Output,
   Quality,
+  StreamTarget,
   VideoSample,
   VideoSampleSource,
   WebMOutputFormat,
@@ -13,6 +14,7 @@ import {
   type AudioCodec,
   type VideoCodec,
 } from 'mediabunny'
+import type { DiskOutput } from './opfs'
 import type { AudioPCM } from './types'
 
 export type { ExportProgress, ExportProgressFn } from './types'
@@ -91,7 +93,8 @@ export async function pickAudioCodec(sampleRate: number, channels: number, conta
 /** Receives composed frames and produces the output file. */
 export interface FrameSink {
   addFrame(canvas: OffscreenCanvas | HTMLCanvasElement, index: number): Promise<void>
-  finish(): Promise<ArrayBuffer>
+  /** The encoded file: in memory, or a disk-backed File when the output was streamed. */
+  finish(): Promise<ArrayBuffer | Blob>
   cancel(): Promise<void>
   /** Human-readable codec summary, e.g. "avc (hardware) + opus". */
   readonly description: string
@@ -109,10 +112,14 @@ export async function createMediabunnySink(opts: {
   video: VideoChoice
   alpha?: boolean
   audio?: { pcm: AudioPCM; choice: AudioChoice } | null
+  /** Stream the file to disk as it is muxed (long exports) instead of holding it in memory. */
+  disk?: DiskOutput | null
 }): Promise<FrameSink> {
+  const disk = opts.disk ?? null
   const output = new Output({
-    format: opts.container === 'mp4' ? new Mp4OutputFormat({ fastStart: 'in-memory' }) : new WebMOutputFormat(),
-    target: new BufferTarget(),
+    // Streaming writes the index at the end (no fast start): nothing but the sample tables stays in memory.
+    format: opts.container === 'mp4' ? new Mp4OutputFormat({ fastStart: disk ? false : 'in-memory' }) : new WebMOutputFormat(),
+    target: disk ? new StreamTarget(disk.writable, { chunked: true, chunkSize: 8 * 1024 * 1024 }) : new BufferTarget(),
   })
   const video = new VideoSampleSource({
     codec: opts.video.codec,
@@ -152,7 +159,7 @@ export async function createMediabunnySink(opts: {
   }
 
   return {
-    description: `${opts.video.codec}${opts.video.hardwareAcceleration === 'prefer-hardware' ? ' (hardware preferred)' : ''}${opts.alpha ? ' + alpha' : ''}${opts.audio ? ` + ${opts.audio.choice.codec}` : ''}`,
+    description: `${opts.video.codec}${opts.video.hardwareAcceleration === 'prefer-hardware' ? ' (hardware preferred)' : ''}${opts.alpha ? ' + alpha' : ''}${opts.audio ? ` + ${opts.audio.choice.codec}` : ''}${disk ? ' · streamed to disk' : ''}`,
     async addFrame(canvas, index) {
       const sample = new VideoSample(canvas, { timestamp: index / opts.fps, duration: 1 / opts.fps })
       try {
@@ -165,10 +172,12 @@ export async function createMediabunnySink(opts: {
       video.close()
       await audioDone
       await output.finalize()
-      return output.target.buffer as ArrayBuffer
+      if (disk) return disk.file()
+      return (output.target as BufferTarget).buffer as ArrayBuffer
     },
     async cancel() {
       await output.cancel().catch(() => undefined)
+      await disk?.discard()
     },
   }
 }

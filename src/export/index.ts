@@ -15,6 +15,7 @@ import { spliceAudio, type RenderPlan } from './render-plan'
 import { decodeAudioFull } from './sources'
 import { abortError, EXTENSION, MIME, type EncoderId, type ExportFormat, type ExportProgressFn } from './types'
 import { pickVideoCodec } from './webcodecs'
+import { deviceBudget, planExportMemory, type ExportPlanDecision } from './memory'
 import { buildFxPlan, fxOf } from '../ai/fx'
 import { isSpaced } from '../ai/translate'
 import { withSfx } from '../sfx/apply'
@@ -34,6 +35,7 @@ import { buildMulticamPlan, buildSpeakerCaptionPlan, speakerFontFamilies } from 
 import { speakerColor, speakerNames, speakersOf } from '../speakers/types'
 
 export type { ExportProgress, ExportProgressFn, ExportFormat, EncoderId } from './types'
+export { formatBytesShort, type ExportPlanDecision, type ExportWarning } from './memory'
 export { DEFAULT_EXPORT, DEFAULT_QUALITY, EXPORT_PRESETS, applyPreset, type ExportOptions, type ExportPreset, type ExportPresetId } from './presets'
 
 /**
@@ -110,6 +112,32 @@ export function buildPlan(p: Project, opts: ExportOptions): RenderPlan {
     speakers,
     multicam: format === 'webm-overlay' ? undefined : multicam,
   }
+}
+
+/** Whether this browser can stream an export to disk (OPFS writable files). */
+function canStreamToDisk(): boolean {
+  return typeof navigator !== 'undefined' && !!navigator.storage?.getDirectory && typeof FileSystemFileHandle !== 'undefined' && 'createWritable' in FileSystemFileHandle.prototype
+}
+
+/** Memory plan for exporting `p` with these options (also used by the dialog to warn first). */
+export function exportMemoryPlan(p: Project, plan: RenderPlan, format: ExportFormat, quality?: number): ExportPlanDecision {
+  const media = p.media
+  const durationSec = keptDuration(plan.kept)
+  return planExportMemory(
+    {
+      width: plan.width,
+      height: plan.height,
+      fps: plan.fps,
+      durationSec,
+      sourceDurationSec: media?.duration ?? durationSec,
+      sourceWidth: media?.width ?? plan.width,
+      sourceHeight: media?.height ?? plan.height,
+      quality,
+      audioChannels: format === 'mp4' ? 2 : 0,
+    },
+    deviceBudget(),
+    { canStream: format !== 'gif' && canStreamToDisk() },
+  )
 }
 
 /** Which encoder `auto` will use in this browser. */
@@ -205,10 +233,18 @@ export async function exportVideo(p: Project, media: Blob, opts: ExportOptions, 
   if (format === 'gif') encoder = 'webcodecs'
   else if (opts.engine === 'auto') encoder = await detectEncoder(plan.width, plan.height, plan.fps, format)
 
+  // Memory plan: long exports stream the file to disk and may mix the audio to mono (./memory).
+  const memory = exportMemoryPlan(p, plan, format, quality)
+  // ffmpeg.wasm keeps every frame and the output in its in-memory file system (and wasm32 caps it
+  // at 4 GB): a long export uses the browser's (hardware) WebCodecs encoder whenever it has one.
+  if (encoder === 'ffmpeg' && (memory.stream || memory.warnings.includes('memory'))) {
+    if ((await detectEncoder(plan.width, plan.height, plan.fps, format)) === 'webcodecs') encoder = 'webcodecs'
+  }
+
   let audio: PipelineJob['audio'] = null
   if (format === 'mp4') {
     onProgress({ phase: 'audio', progress: 0 })
-    const full = await decodeAudioFull(media)
+    const full = await decodeAudioFull(media, 48000, { channels: memory.monoAudio ? 1 : undefined, signal })
     if (full && full.channels.length) {
       // Voice chain on the source timeline: noise removal first (shared with the preview's cached
       // pass), then the censor bleep / mute on the cleaned voice (so RNNoise never eats the bleep),
@@ -230,7 +266,7 @@ export async function exportVideo(p: Project, media: Blob, opts: ExportOptions, 
 
   const assetIds = [...(plan.broll?.assets.map((a) => a.id) ?? []), ...(plan.multicam?.camB ? [plan.multicam.camB.assetId] : [])]
   const assets = assetIds.length ? assetBlobsFor(assetIds) : undefined
-  const job: PipelineJob = { plan, format, quality, encoder, allowHardware: true, audio, assets }
+  const job: PipelineJob = { plan, format, quality, encoder, allowHardware: true, audio, assets, stream: (opts.stream ?? memory.stream) && canStreamToDisk() }
   let result: PipelineResult | null = null
   let inWorker = false
 
@@ -265,7 +301,7 @@ export async function exportVideo(p: Project, media: Blob, opts: ExportOptions, 
     result = await runPipeline(job, media, onProgress, signal)
   }
   return {
-    blob: new Blob([result.buffer], { type: MIME[format] }),
+    blob: result.output instanceof Blob ? result.output.slice(0, result.output.size, MIME[format]) : new Blob([result.output], { type: MIME[format] }),
     encoder,
     format,
     mime: MIME[format],

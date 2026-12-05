@@ -1,3 +1,6 @@
+import type { ChunkPlanOptions } from './chunks'
+import type { CheckpointStore } from './resume'
+
 /** A single recognised word with timing in seconds (relative to the start of the media). */
 export interface Word {
   id: string
@@ -45,6 +48,13 @@ export interface EngineProgress {
   progress: number
   /** Optional human-readable detail (file name, device in use, ...). */
   detail?: string
+  /** Transcribe stage: chunks finished and total (long media is transcribed in overlapping chunks). */
+  chunk?: number
+  chunks?: number
+  /** Transcribe stage: estimated seconds left, once a chunk has finished. */
+  etaSec?: number
+  /** Transcribe stage: chunks restored from an earlier interrupted run. */
+  resumed?: number
 }
 
 export type ProgressCallback = (p: EngineProgress) => void
@@ -62,4 +72,11 @@ export interface TranscribeOptions {
   signal?: AbortSignal
   /** Language used for filler marking; defaults to the transcript language. */
   fillerLanguage?: string
+  /**
+   * Save progress after every chunk under this key and resume from it (see ./resume). The
+   * checkpoint is cleared when the transcript is complete.
+   */
+  resume?: { key: string; store: CheckpointStore }
+  /** Override the chunk plan (seconds); defaults suit Whisper's 30 s window. */
+  chunking?: ChunkPlanOptions
 }

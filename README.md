@@ -339,6 +339,14 @@ Opt-in **C2PA** signing of MP4 exports: a tamper-evident record that the video w
 
 </td>
 </tr>
+<tr>
+<td valign="top" colspan="2">
+
+### ⏱️ Hour-long videos
+Captions for **1 h+ podcasts and lectures**: Whisper runs in overlapping chunks with no doubled words at the seams, shows progress and time left, and **saves as it goes**, so a cancelled or crashed run resumes where it stopped. Face tracking runs in a worker, audio is decoded in a stream, and long exports are **written straight to disk** with a warning before heavy 4K / 60 fps jobs.
+
+</td>
+</tr>
 </table>
 
 <p align="center"><img src="docs/assets/divider.svg" width="100%" alt=""/></p>

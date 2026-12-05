@@ -228,6 +228,10 @@ export const en = {
   'transcribe.stage.ready': 'Model ready',
   'transcribe.stage.done': 'Done',
   'transcribe.noGpu': 'WebGPU is not available in this browser, so captions run on the CPU. That works, just slower: try the Tiny model for long videos.',
+  'transcribe.chunk': 'Part {done} of {total}',
+  'transcribe.eta': 'about {time} left',
+  'transcribe.resumed': 'Picked up where it stopped: {count} parts were already done.',
+  'transcribe.long': 'Long video: captions are made in about {count} parts and saved as they go, so you can cancel now and continue later.',
   'export.title': 'Export',
   'export.video': 'Video',
   'export.subtitles': 'Subtitle files',
@@ -246,6 +250,12 @@ export const en = {
   'export.phase.video': 'Rendering frames',
   'export.phase.finalize': 'Finishing',
   'export.noWatermark': 'No watermark. Ever.',
+  'export.streamed': 'Long export: the video is written to disk as it renders, so memory use stays flat.',
+  'export.warn.title': 'This export is heavy for a browser tab',
+  'export.warn.4k60': 'The source is 4K and you picked 60 fps: decoding it takes a lot of memory and time. 30 fps is much lighter and looks the same on phones.',
+  'export.warn.memory': 'It may need about {need} of memory; this device can safely give a tab about {have}. Close other tabs, or lower the frame rate or quality.',
+  'export.warn.use30': 'Use 30 fps',
+  'export.warn.anyway': 'Export anyway',
   'export.via': 'Encoded with {encoder}',
   'export.left': '~{s}s left',
   'export.preset': 'Platform preset',
@@ -1203,5 +1213,15 @@ export type PendingKey = Extract<
   | `restore.${string}`
   | `c2pa.${string}`
   | 'dash.saveFile'
+  | 'transcribe.chunk'
+  | 'transcribe.eta'
+  | 'transcribe.resumed'
+  | 'transcribe.long'
+  | 'export.streamed'
+  | 'export.warn.title'
+  | 'export.warn.4k60'
+  | 'export.warn.memory'
+  | 'export.warn.use30'
+  | 'export.warn.anyway'
 >
 export type LocaleMessages = Omit<Messages, PendingKey> & Partial<Pick<Messages, PendingKey>>
