@@ -1,4 +1,5 @@
 import { decodeToMono16k } from './audio'
+import { demoRunner, isDemoEngine } from './demo'
 import { transcribeSamples, type WhisperRunner } from './pipeline'
 import type { DetectResult, LoadResult, WorkerRequest, WorkerResponse } from './protocol'
 import type { Device, LoadEngineOptions, ModelSize, ProgressCallback, Transcript, TranscribeOptions, Word } from './types'
@@ -53,6 +54,11 @@ function call<T>(body: RequestBody, onProgress?: ProgressCallback, transfer: Tra
 export async function loadEngine(opts: LoadEngineOptions = {}): Promise<LoadResult> {
   const model: ModelSize = opts.model ?? 'base'
   const device: Device = opts.device ?? 'webgpu'
+  if (isDemoEngine()) {
+    loaded = { model, device: 'wasm' }
+    opts.onProgress?.({ stage: 'ready', progress: 1, detail: 'demo engine' })
+    return loaded
+  }
   if (loaded && loaded.model === model && (loaded.device === device || device === 'webgpu')) return loaded
   if (loadPromise) await loadPromise.catch(() => undefined)
   loadPromise = call<LoadResult>({ type: 'load', model, device }, opts.onProgress)
@@ -87,10 +93,15 @@ export function getWorkerRunner(): WhisperRunner {
   return workerRunner
 }
 
+/** The Whisper worker, or the model-free demo engine when this tab asked for it (`?engine=demo`). */
+function runner(): WhisperRunner {
+  return isDemoEngine() ? demoRunner() : workerRunner
+}
+
 /** Transcribe 16 kHz mono samples you already have (e.g. extracted with ffmpeg.wasm). */
 export async function transcribeAudio(samples: Float32Array, opts: TranscribeOptions = {}): Promise<Transcript> {
   if (!loaded) await loadEngine({ onProgress: opts.onProgress })
-  return transcribeSamples(samples, workerRunner, opts)
+  return transcribeSamples(samples, runner(), opts)
 }
 
 /**
@@ -101,7 +112,7 @@ export async function transcribe(media: File | Blob, opts: TranscribeOptions = {
   if (!loaded) await loadEngine({ onProgress: opts.onProgress })
   opts.onProgress?.({ stage: 'decode', progress: 0 })
   const samples = await decodeToMono16k(media, (p) => opts.onProgress?.({ stage: 'decode', progress: p }))
-  const t = await transcribeSamples(samples, workerRunner, opts)
+  const t = await transcribeSamples(samples, runner(), opts)
   opts.onProgress?.({ stage: 'done', progress: 1 })
   return t
 }

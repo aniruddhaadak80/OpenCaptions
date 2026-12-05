@@ -18,6 +18,8 @@ export interface ExportOptions {
    * falls back to the main thread automatically when the worker cannot be used.
    */
   worker?: boolean
+  /** Stream the encoded file to disk (OPFS). Default: automatic for long or large exports. */
+  stream?: boolean
 }
 
 export const DEFAULT_QUALITY = 0.5

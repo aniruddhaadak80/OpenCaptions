@@ -4,9 +4,17 @@ import { MODEL_SIZE_MB, supportedLanguages, type EngineProgress, type ModelSize 
 import { runTranscription } from '../app/actions'
 import { friendlyErrorKey } from '../app/errors'
 import { localizedLanguages, useT, type MessageKey } from '../i18n'
-import { setUi, useUi } from '../state/store'
+import { setUi, useProject, useUi } from '../state/store'
+import { formatClock } from '../lib/clock'
 import { Button, Dialog, SectionLabel, Segmented, Toggle } from './ui'
 import { detectWebGpu } from '../lib/webgpu'
+
+/** Above this, the dialog explains that captions are made in saved, resumable parts. */
+const LONG_MEDIA_SEC = 10 * 60
+
+function useProjectDuration(): number {
+  return useProject((p) => p?.media?.duration ?? 0)
+}
 
 export function TranscribeDialog() {
   const t = useT()
@@ -32,6 +40,7 @@ export function TranscribeDialog() {
       alive = false
     }
   }, [open])
+  const duration = useProjectDuration()
 
   const close = () => {
     abort.current?.abort()
@@ -74,6 +83,17 @@ export function TranscribeDialog() {
               style={{ width: `${Math.max(3, (progress?.progress ?? 0) * 100)}%` }}
             />
           </div>
+          {progress?.stage === 'transcribe' && progress.chunks != null && progress.chunks > 1 && (
+            <p className="mt-2 flex flex-wrap justify-between gap-x-3 text-xs text-muted" data-testid="transcribe-chunks">
+              <span>{t('transcribe.chunk', { done: progress.chunk ?? 0, total: progress.chunks })}</span>
+              {progress.etaSec != null && <span data-testid="transcribe-eta">{t('transcribe.eta', { time: formatClock(progress.etaSec) })}</span>}
+            </p>
+          )}
+          {progress?.resumed ? (
+            <p className="mt-2 rounded-xl bg-ok/10 px-3 py-2 text-xs text-fg" data-testid="transcribe-resumed">
+              {t('transcribe.resumed', { count: progress.resumed })}
+            </p>
+          ) : null}
           {progress?.detail && <p className="mt-2 truncate font-mono text-[11px] text-muted">{progress.detail}</p>}
           <div className="mt-6 flex justify-end">
             <Button variant="ghost" onClick={close}>
@@ -121,6 +141,11 @@ export function TranscribeDialog() {
             </div>
           )}
           <Toggle label={t('transcribe.autocut')} checked={autoCut} onChange={setAutoCut} />
+          {duration > LONG_MEDIA_SEC && (
+            <p className="rounded-xl bg-raised px-3 py-2 text-xs text-muted" data-testid="transcribe-long">
+              {t('transcribe.long', { count: Math.ceil(duration / 26) })}
+            </p>
+          )}
           <p className="flex items-center gap-2 text-xs text-muted">
             <Cpu className="size-3.5" aria-hidden /> {t('transcribe.device')} {hasWebGpu ? '· WebGPU ✓' : '· WASM'}
           </p>

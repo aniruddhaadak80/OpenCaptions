@@ -1,3 +1,4 @@
+import { decodeAudioStream, STREAM_DECODE_BYTES } from '../lib/audio-stream'
 import { createObjectUrl, setMediaSource } from '../lib/object-url'
 
 /** A <video> element that can be seeked frame by frame for export. */
@@ -47,7 +48,26 @@ export async function createFrameSource(blob: Blob): Promise<FrameSource> {
 }
 
 /** Decode the file's audio at `sampleRate` (null when the file has no audio track). */
-export async function decodeAudioFull(blob: Blob, sampleRate = 48000): Promise<{ channels: Float32Array[]; sampleRate: number } | null> {
+export async function decodeAudioFull(
+  blob: Blob,
+  sampleRate = 48000,
+  opts: { channels?: 1 | 2; signal?: AbortSignal } = {},
+): Promise<{ channels: Float32Array[]; sampleRate: number } | null> {
+  // Long / large sources stream their audio (see ../lib/audio-stream); the rest use Web Audio.
+  if (blob.size > STREAM_DECODE_BYTES || opts.channels === 1) {
+    const streamed = await decodeAudioStream(blob, { sampleRate, channels: opts.channels ?? 2, signal: opts.signal })
+    if (streamed) return streamed
+  }
+  const full = await decodeWithWebAudio(blob, sampleRate)
+  if (full && opts.channels === 1 && full.channels.length > 1) {
+    const [l, r] = full.channels
+    for (let i = 0; i < l.length; i++) l[i] = (l[i] + r[i]) / 2
+    return { channels: [l], sampleRate: full.sampleRate }
+  }
+  return full
+}
+
+async function decodeWithWebAudio(blob: Blob, sampleRate: number): Promise<{ channels: Float32Array[]; sampleRate: number } | null> {
   const Ctx = globalThis.AudioContext
   if (!Ctx) return null
   let ctx: AudioContext
