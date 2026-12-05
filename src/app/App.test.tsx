@@ -1,5 +1,5 @@
 import { act, render, screen } from '@testing-library/react'
-import { describe, it, expect, beforeAll } from 'vitest'
+import { describe, it, expect, beforeAll, vi } from 'vitest'
 import { App } from './App'
 
 beforeAll(() => {
@@ -33,6 +33,9 @@ describe('App', () => {
     expect(screen.getByTestId('open-sample')).toBeInTheDocument()
     // Unmount inside the test (globals are off, so there is no auto cleanup) and let React's
     // scheduler drain, so no render work runs after jsdom is torn down.
+    // The landing loads its caption fonts with import() after first paint: wait for it here so
+    // it cannot resolve after jsdom is torn down (EnvironmentTeardownError, #54).
+    await act(() => vi.dynamicImportSettled())
     unmount()
     await act(() => new Promise((r) => setTimeout(r, 0)))
   })
