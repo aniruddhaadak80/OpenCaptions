@@ -12,7 +12,7 @@ import { DEFAULT_REFRAME, outputSize, type AspectId, type Reframe } from '../../
 import { buildEditedPages } from '../../../src/textedit/pages'
 import { liveWords, planCuts, type CutOptions, type CutPlan } from './cuts'
 import { hasEmojiFont, registerFonts } from './fonts'
-import { ffmpegBin, MediaError, probe, rangesExpr } from './media'
+import { ffmpegBin, ffPath, inputArgs, MediaError, probe, rangesExpr } from './media'
 import { resolveStyle } from './styles'
 
 export const ASPECT_IDS: readonly AspectId[] = ['original', '9:16', '1:1', '4:5', '16:9']
@@ -145,17 +145,17 @@ export async function captionVideo(opts: CaptionVideoOptions): Promise<CaptionVi
   const s = Math.min(1, cover)
   const decW = even(info.width * s)
   const decH = even(info.height * s)
-  const dec = spawnFf(['-v', 'error', '-nostdin', '-i', opts.input, '-an', '-vf', `fps=${fps},scale=${decW}:${decH}:flags=bicubic`, '-f', 'rawvideo', '-pix_fmt', 'rgba', '-'])
+  const dec = spawnFf(['-v', 'error', '-nostdin', ...inputArgs(opts.input), '-an', '-vf', `fps=${fps},scale=${decW}:${decH}:flags=bicubic`, '-f', 'rawvideo', '-pix_fmt', 'rgba', '-'])
 
   const encArgs = ['-v', 'error', '-nostdin', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${width}x${height}`, '-r', String(fps), '-i', '-']
   if (info.hasAudio) {
-    encArgs.push('-i', opts.input)
+    encArgs.push(...inputArgs(opts.input))
     if (cutPlan) encArgs.push('-filter_complex', `[1:a]aselect='${rangesExpr(kept)}',asetpts=N/SR/TB[a]`, '-map', '0:v', '-map', '[a]')
     else encArgs.push('-map', '0:v', '-map', '1:a:0')
     encArgs.push('-c:a', 'aac', '-b:a', '160k')
   }
   encArgs.push('-c:v', 'libx264', '-preset', 'veryfast', '-crf', String(opts.crf ?? 20), '-pix_fmt', 'yuv420p', '-movflags', '+faststart')
-  encArgs.push('-t', (frames / fps).toFixed(3), opts.output)
+  encArgs.push('-t', (frames / fps).toFixed(3), ffPath(opts.output))
   const enc = spawnFf(encArgs)
   const encDone = exited(enc.p, enc.stderr, 'encode')
   encDone.catch(() => {})

@@ -1,9 +1,12 @@
 name: CI
 
+# Runs on every pull request (whatever its base), every merge-queue group and every push to main,
+# so each change that lands is tested (OpenSSF Scorecard CI-Tests).
 on:
   push:
     branches: [main]
   pull_request:
+  merge_group:
   workflow_dispatch:
 
 permissions:
@@ -33,6 +36,9 @@ jobs:
 
       - name: Audit dependencies (high and critical)
         run: npm audit --audit-level=high
+
+      - name: Secret scan (tracked files)
+        run: node scripts/secret-scan.mjs
 
       # Expected package.json scripts: lint, typecheck, test, build
       - name: Lint

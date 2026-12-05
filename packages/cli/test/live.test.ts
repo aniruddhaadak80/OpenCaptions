@@ -1,7 +1,7 @@
 import { connect } from 'node:net'
 import { afterEach, describe, expect, it } from 'vitest'
 import { runCli } from '../src/cli'
-import { decodeFrame, encodeFrame, originAllowed, startLiveRelay, type LiveRelay } from '../src/live'
+import { decodeFrame, encodeFrame, isLoopbackHost, liveUrls, MAX_CLIENTS, originAllowed, startLiveRelay, tokenMatches, type LiveRelay } from '../src/live'
 
 const message = (seq: number, text = 'hello') =>
   JSON.stringify({
@@ -19,9 +19,9 @@ const message = (seq: number, text = 'hello') =>
     latencyMs: 600,
   })
 
-function open(port: number): Promise<WebSocket> {
+function open(port: number, query = ''): Promise<WebSocket> {
   // Node's WebSocket client (Node 22+) sends no Origin; browsers always do (checked below with a raw socket).
-  const ws = new WebSocket(`ws://127.0.0.1:${port}/`)
+  const ws = new WebSocket(`ws://127.0.0.1:${port}/${query}`)
   return new Promise((resolve, reject) => {
     ws.onopen = () => resolve(ws)
     ws.onerror = () => reject(new Error('connect failed'))
@@ -114,5 +114,57 @@ describe('opencaptions live relay', () => {
     expect(bad).toBe(2)
     const badOrigin = await runCli(['live', '--allow-origin', 'not a url'], { stdout: () => undefined, stderr: () => undefined })
     expect(badOrigin).toBe(2)
+  })
+
+  it('requires the token when one is set, and never on loopback by default', async () => {
+    relay = await startLiveRelay({ port: 0, token: 'a'.repeat(24) })
+    expect(relay.token).toBe('a'.repeat(24))
+    await expect(open(relay.port)).rejects.toThrow()
+    await expect(open(relay.port, `?token=${'b'.repeat(24)}`)).rejects.toThrow()
+    const ok = await open(relay.port, `?token=${'a'.repeat(24)}`)
+    ok.close()
+    await relay.close()
+    relay = await startLiveRelay({ port: 0 })
+    expect(relay.token).toBeNull()
+    await expect(startLiveRelay({ port: 0, token: 'short' })).rejects.toThrow(/token/)
+  })
+
+  it('token helpers: constant-time match, loopback detection, URLs', () => {
+    expect(tokenMatches('/?token=abcdefghijklmnop', 'abcdefghijklmnop')).toBe(true)
+    expect(tokenMatches('/?token=abcdefghijklmnoq', 'abcdefghijklmnop')).toBe(false)
+    expect(tokenMatches('/', 'abcdefghijklmnop')).toBe(false)
+    expect(tokenMatches(undefined, null)).toBe(true)
+    for (const h of ['127.0.0.1', '127.1.2.3', 'localhost', '::1', '[::1]']) expect(isLoopbackHost(h)).toBe(true)
+    for (const h of ['0.0.0.0', '192.168.1.4', '::', 'example.com']) expect(isLoopbackHost(h)).toBe(false)
+    expect(liveUrls(7878, 'abcdefghijklmnop').overlay).toBe('https://aniruddhaadak80.github.io/OpenCaptions/live/overlay/?ws=7878&token=abcdefghijklmnop')
+  })
+
+  it(`caps connections at ${MAX_CLIENTS} and rejects oversized control frames`, async () => {
+    relay = await startLiveRelay({ port: 0 })
+    const socks = await Promise.all(Array.from({ length: MAX_CLIENTS }, () => open(relay!.port)))
+    await expect(open(relay.port)).rejects.toThrow()
+    socks.forEach((s) => s.close())
+    // A 200-byte ping (control frames max 125) closes the connection with 1002.
+    const port = relay.port
+    const code = await new Promise<number>((resolve) => {
+      const c = connect(port, '127.0.0.1', () => {
+        c.write('GET / HTTP/1.1\r\nHost: x\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n')
+      })
+      let buf = Buffer.alloc(0)
+      let upgraded = false
+      c.on('data', (d: Buffer) => {
+        buf = Buffer.concat([buf, d])
+        if (!upgraded) {
+          const end = buf.indexOf('\r\n\r\n')
+          if (end < 0) return
+          upgraded = true
+          buf = buf.subarray(end + 4)
+          c.write(Buffer.concat([Buffer.from([0x89, 0x80 | 126, 0, 200, 0, 0, 0, 0]), Buffer.alloc(200)]))
+        }
+        if (buf.length >= 4 && (buf[0] & 0x0f) === 0x8) resolve(buf.readUInt16BE(2))
+      })
+      c.on('close', () => resolve(-1))
+    })
+    expect(code).toBe(1002)
   })
 })

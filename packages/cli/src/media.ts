@@ -1,8 +1,26 @@
 /** ffmpeg / ffprobe helpers. Media never leaves the machine. */
 import { spawn } from 'node:child_process'
+import { resolve } from 'node:path'
 
 export const ffmpegBin = () => process.env.OPENCAPTIONS_FFMPEG || process.env.FFMPEG_PATH || 'ffmpeg'
 export const ffprobeBin = () => process.env.OPENCAPTIONS_FFPROBE || process.env.FFPROBE_PATH || 'ffprobe'
+
+/**
+ * A local path as an ffmpeg URL. The `file:` prefix stops ffmpeg from reading a path as another
+ * protocol (`http:…`, `concat:…`) or a leading `-` as an option.
+ */
+export function ffPath(file: string): string {
+  return `file:${resolve(file)}`
+}
+
+/**
+ * ffmpeg/ffprobe input options for an untrusted local file: only the `file` protocol may be
+ * opened, also by nested demuxers (HLS playlists, concat lists, …), so a crafted media file
+ * cannot make ffmpeg fetch URLs on the network.
+ */
+export function inputArgs(file: string): string[] {
+  return ['-protocol_whitelist', 'file', '-i', ffPath(file)]
+}
 
 export class MediaError extends Error {
   constructor(message: string) {
@@ -45,7 +63,7 @@ function parseRate(r: string | undefined): number {
 
 export async function probe(file: string): Promise<MediaInfo> {
   const json = JSON.parse(
-    (await run(ffprobeBin(), ['-v', 'error', '-print_format', 'json', '-show_format', '-show_streams', file])).toString(),
+    (await run(ffprobeBin(), ['-v', 'error', '-protocol_whitelist', 'file', '-print_format', 'json', '-show_format', '-show_streams', ffPath(file)])).toString(),
   ) as { format?: { duration?: string }; streams?: { codec_type: string; width?: number; height?: number; avg_frame_rate?: string; r_frame_rate?: string; duration?: string; disposition?: { attached_pic?: number } }[] }
   const streams = json.streams ?? []
   const v = streams.find((s) => s.codec_type === 'video' && !s.disposition?.attached_pic)
@@ -64,7 +82,7 @@ export async function probe(file: string): Promise<MediaInfo> {
 
 /** Decode any media file to 16 kHz mono float samples (what Whisper and the silence detector want). */
 export async function decodeAudio16k(file: string): Promise<Float32Array> {
-  const buf = await run(ffmpegBin(), ['-v', 'error', '-nostdin', '-i', file, '-vn', '-ac', '1', '-ar', '16000', '-f', 'f32le', '-'])
+  const buf = await run(ffmpegBin(), ['-v', 'error', '-nostdin', ...inputArgs(file), '-vn', '-ac', '1', '-ar', '16000', '-f', 'f32le', '-'])
   const copy = new Uint8Array(buf.byteLength)
   copy.set(buf)
   return new Float32Array(copy.buffer, 0, Math.floor(copy.byteLength / 4))

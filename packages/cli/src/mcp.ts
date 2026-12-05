@@ -3,7 +3,7 @@
  * cut and export videos fully on the local machine.
  */
 import { writeFile } from 'node:fs/promises'
-import { basename, dirname, extname, join, resolve } from 'node:path'
+import { basename, dirname, extname, join } from 'node:path'
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { z } from 'zod'
@@ -21,12 +21,15 @@ import { createNodeRunner, defaultCacheDir, loadTranscript, transcribeFile } fro
 import { applyScriptToTranscript, readScript } from './script'
 import { VERSION } from './version'
 import { romanizeTranscript } from './roman'
+import { MEDIA_OUTPUT_EXTS, pathPolicy, SCRIPT_INPUT_EXTS, SUBTITLE_OUTPUT_EXTS, TRANSCRIPT_INPUT_EXTS } from './paths'
 
 export interface ServerOptions {
   /** Whisper backend factory (tests inject a fake). Runners are cached per model for the server's life. */
   runnerFactory?: (model: ModelSize) => Promise<WhisperRunner>
   /** Base directory for relative paths (default process.cwd()). */
   cwd?: string
+  /** Confine every path to this directory (default: env OPENCAPTIONS_MCP_ROOT, else unconfined). */
+  root?: string
 }
 
 type Json = Record<string, unknown>
@@ -40,7 +43,9 @@ export function siblingPath(input: string, suffix: string): string {
 
 export function createServer(opts: ServerOptions = {}): McpServer {
   const cwd = opts.cwd ?? process.cwd()
-  const abs = (p: string) => resolve(cwd, p)
+  // Tool arguments come from an agent: every path goes through the policy in ./paths.
+  const policy = pathPolicy(cwd, opts.root ?? (process.env.OPENCAPTIONS_MCP_ROOT || undefined))
+  const media = (p: string) => policy.input(p)
   const runners = new Map<ModelSize, Promise<WhisperRunner>>()
   const factory = opts.runnerFactory ?? ((m: ModelSize) => createNodeRunner(m, defaultCacheDir()))
   const runnerFor = (m: ModelSize) => {
@@ -66,13 +71,13 @@ export function createServer(opts: ServerOptions = {}): McpServer {
 
   async function transcriptFor(input: string | undefined, transcript: string | undefined, m?: ModelSize, lang?: string, toRoman?: boolean, script?: string): Promise<Transcript> {
     const t0 = await rawTranscript(input, transcript, m, lang)
-    const t = script ? applyScriptToTranscript(t0, await readScript(abs(script))).transcript : t0
+    const t = script ? applyScriptToTranscript(t0, await readScript(policy.input(script, SCRIPT_INPUT_EXTS))).transcript : t0
     return toRoman ? romanizeTranscript(t) : t
   }
   async function rawTranscript(input: string | undefined, transcript: string | undefined, m?: ModelSize, lang?: string): Promise<Transcript> {
-    if (transcript) return loadTranscript(abs(transcript), input ? (await probe(abs(input))).duration : 0)
+    if (transcript) return loadTranscript(policy.input(transcript, TRANSCRIPT_INPUT_EXTS), input ? (await probe(media(input))).duration : 0)
     if (!input) throw new Error('Give `input` (a media file) or `transcript` (a transcript file)')
-    return transcribeFile(abs(input), { runner: await runnerFor(m ?? 'base'), language: m === 'hinglish' ? 'hi' : lang })
+    return transcribeFile(media(input), { runner: await runnerFor(m ?? 'base'), language: m === 'hinglish' ? 'hi' : lang })
   }
 
   const server = new McpServer({ name: 'opencaptions', version: VERSION })
@@ -95,7 +100,7 @@ export function createServer(opts: ServerOptions = {}): McpServer {
     async ({ input, model: m, language: lang, roman: toRoman, output, script }) => {
       try {
         const t = await transcriptFor(input, undefined, m, lang, toRoman, script)
-        const out = abs(output ?? siblingPath(input, '.transcript.json'))
+        const out = policy.output(output ?? siblingPath(input, '.transcript.json'), ['.json'], [input, script])
         await writeFile(out, toJSON(t))
         const text = t.words.map((w) => w.text.trim()).join(' ')
         return ok({ transcript: out, language: t.language, durationSec: t.durationSec, words: t.words.length, fillers: t.words.filter((w) => w.isFiller).length, text })
@@ -155,8 +160,8 @@ export function createServer(opts: ServerOptions = {}): McpServer {
         const t = await transcriptFor(a.input, a.transcript, a.model, a.language, a.roman, a.script)
         const anyCut = a.cut_silences || a.cut_fillers || a.cut_bad_takes
         const res = await captionVideo({
-          input: abs(a.input),
-          output: abs(a.output ?? siblingPath(a.input, '.captioned.mp4')),
+          input: media(a.input),
+          output: policy.output(a.output ?? siblingPath(a.input, '.captioned.mp4'), MEDIA_OUTPUT_EXTS, [a.input, a.transcript, a.script]),
           transcript: t,
           style: a.style,
           aspect: a.aspect as never,
@@ -198,9 +203,9 @@ export function createServer(opts: ServerOptions = {}): McpServer {
         const plan = planCuts(t, { silences: a.silences, fillers: a.fillers, badTakes: a.bad_takes, minGapSec: a.min_gap_sec, padSec: a.pad_sec })
         const result: Json = { stats: plan.stats, kept: plan.kept, badTakes: plan.badTakes.map(({ start, end, text }) => ({ start, end, text })) }
         if (!a.dry_run) {
-          const out = abs(a.output ?? siblingPath(a.input, `.cut${extname(a.input) || '.mp4'}`))
-          await cutMedia(abs(a.input), out, plan.kept)
-          const tOut = siblingPath(out, '.transcript.json')
+          const out = policy.output(a.output ?? siblingPath(a.input, `.cut${extname(a.input) || '.mp4'}`), MEDIA_OUTPUT_EXTS, [a.input, a.transcript])
+          const tOut = policy.output(siblingPath(out, '.transcript.json'), ['.json'], [a.input, a.transcript])
+          await cutMedia(media(a.input), out, plan.kept)
           await writeFile(tOut, toJSON(editedTranscript(t, plan)))
           Object.assign(result, { output: out, transcript: tOut })
         }
@@ -239,8 +244,9 @@ export function createServer(opts: ServerOptions = {}): McpServer {
           t = editedTranscript(t, plan)
         }
         const content = exportSubtitles(t, a.format as never, { style: a.style, wordTimestamps: a.word_timestamps })
-        if (a.output) await writeFile(abs(a.output), content)
-        return ok({ format: a.format, output: a.output ? abs(a.output) : null, content })
+        const out = a.output ? policy.output(a.output, SUBTITLE_OUTPUT_EXTS, [a.input, a.transcript, a.script]) : null
+        if (out) await writeFile(out, content)
+        return ok({ format: a.format, output: out, content })
       } catch (e) {
         return fail(e)
       }
@@ -266,7 +272,7 @@ export function createServer(opts: ServerOptions = {}): McpServer {
     async (a) => {
       try {
         const t = await transcriptFor(a.input, a.transcript, a.model, a.language)
-        const clips = await findClips(t, { minSec: a.min_sec, maxSec: a.max_sec, maxClips: a.max_clips, media: a.input ? abs(a.input) : undefined })
+        const clips = await findClips(t, { minSec: a.min_sec, maxSec: a.max_sec, maxClips: a.max_clips, media: a.input ? media(a.input) : undefined })
         return ok({ count: clips.length, clips })
       } catch (e) {
         return fail(e)

@@ -1,6 +1,7 @@
 import { createStore as createIdb, del, get, keys, set } from 'idb-keyval'
 import type { Project } from './project'
 import { projectStore } from './store'
+import { restoreStoredProject, sanitizeSummaries } from './restore'
 
 const db = typeof indexedDB !== 'undefined' ? createIdb('opencaptions', 'kv') : undefined
 
@@ -15,15 +16,18 @@ export interface ProjectSummary {
 
 const INDEX_KEY = 'projects'
 
+/** Stored values are checked before use: only real Blobs are treated as media. */
+const asBlob = (v: unknown): Blob | null => (v instanceof Blob ? v : null)
+
 export async function listProjects(): Promise<ProjectSummary[]> {
   if (!db) return []
-  return ((await get<ProjectSummary[]>(INDEX_KEY, db)) ?? []).sort((a, b) => b.updatedAt - a.updatedAt)
+  return sanitizeSummaries(await get<unknown>(INDEX_KEY, db)).sort((a, b) => b.updatedAt - a.updatedAt)
 }
 
 export async function saveProject(p: Project): Promise<void> {
   if (!db) return
   await set(`project:${p.id}`, p, db)
-  const index = (await get<ProjectSummary[]>(INDEX_KEY, db)) ?? []
+  const index = sanitizeSummaries(await get<unknown>(INDEX_KEY, db))
   const summary: ProjectSummary = {
     id: p.id,
     name: p.name,
@@ -37,10 +41,10 @@ export async function saveProject(p: Project): Promise<void> {
 
 export async function loadStoredProject(id: string): Promise<{ project: Project; media: Blob | null } | null> {
   if (!db) return null
-  const project = await get<Project>(`project:${id}`, db)
-  if (!project) return null
-  const media = (await get<Blob>(`media:${id}`, db)) ?? null
-  return { project, media }
+  const project = await restoreStoredProject(await get<unknown>(`project:${id}`, db))
+  if (!project || project.id !== id) return null
+  const media = await get<unknown>(`media:${id}`, db)
+  return { project, media: media instanceof Blob ? media : null }
 }
 
 export async function saveMedia(id: string, blob: Blob): Promise<void> {
@@ -69,7 +73,7 @@ export async function loadMusic(id: string): Promise<Blob | null> {
   const m = musicMem.get(id)
   if (m) return m
   if (!db) return null
-  const b = (await get<Blob>(`music:${id}`, db)) ?? null
+  const b = asBlob(await get<unknown>(`music:${id}`, db))
   if (b) musicMem.set(id, b)
   return b
 }
@@ -110,7 +114,7 @@ export async function deleteProject(id: string): Promise<void> {
   await del(`dub:${id}`, db)
   dubMem.delete(id)
   await deleteAssets(id)
-  const index = (await get<ProjectSummary[]>(INDEX_KEY, db)) ?? []
+  const index = sanitizeSummaries(await get<unknown>(INDEX_KEY, db))
   await set(INDEX_KEY, index.filter((s) => s.id !== id), db)
 }
 
@@ -172,7 +176,7 @@ export function startAutosave(delay = 700): () => void {
 /** Rename a stored project without opening it. */
 export async function renameStoredProject(id: string, name: string): Promise<void> {
   if (!db) return
-  const p = await get<Project>(`project:${id}`, db)
+  const p = await restoreStoredProject(await get<unknown>(`project:${id}`, db))
   if (!p) return
   await saveProject({ ...p, name, updatedAt: Date.now() })
 }
@@ -180,7 +184,7 @@ export async function renameStoredProject(id: string, name: string): Promise<voi
 /** Copy a stored project (and its video and thumbnail) under a new id. Returns the new summary id. */
 export async function duplicateStoredProject(id: string, newId: string, name: string): Promise<string | null> {
   if (!db) return null
-  const p = await get<Project>(`project:${id}`, db)
+  const p = await restoreStoredProject(await get<unknown>(`project:${id}`, db))
   if (!p) return null
   const now = Date.now()
   const [media, thumb] = await Promise.all([get<Blob>(`media:${id}`, db), get<Blob>(`thumb:${id}`, db)])
@@ -200,12 +204,12 @@ export async function duplicateStoredProject(id: string, newId: string, name: st
 
 export async function loadStoredMedia(id: string): Promise<Blob | null> {
   if (!db) return null
-  return (await get<Blob>(`media:${id}`, db)) ?? null
+  return asBlob(await get<unknown>(`media:${id}`, db))
 }
 
 export async function getThumb(id: string): Promise<Blob | null> {
   if (!db) return null
-  return (await get<Blob>(`thumb:${id}`, db)) ?? null
+  return asBlob(await get<unknown>(`thumb:${id}`, db))
 }
 
 export async function saveThumb(id: string, blob: Blob): Promise<void> {
@@ -232,8 +236,9 @@ export async function loadAssets(projectId: string, ids: readonly string[]): Pro
   const out: Record<string, Blob> = {}
   if (!db) return out
   for (const id of ids) {
-    const b = await get<Blob>(`asset:${projectId}:${id}`, db)
-    if (b) out[id] = b
+    const b = await get<unknown>(`asset:${projectId}:${id}`, db)
+    // defineProperty: an asset id of "__proto__" from a stored project stays an own key.
+    if (b instanceof Blob) Object.defineProperty(out, id, { value: b, enumerable: true, writable: true, configurable: true })
   }
   return out
 }

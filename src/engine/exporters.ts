@@ -1,4 +1,5 @@
 import { regroupWords, type RegroupOptions } from './regroup'
+import { MAX_MEDIA_SEC, MAX_PAGES, MAX_TEXT_FILE_BYTES, MAX_WORDS } from '../lib/limits'
 import type { CaptionPage, Transcript, Word } from './types'
 
 type CaptionSource = Transcript | readonly CaptionPage[]
@@ -225,7 +226,8 @@ export function toASS(src: CaptionSource, opts: AssOptions = {}): string {
 
   return [
     '[Script Info]',
-    `Title: ${opts.title ?? 'OpenCaptions'}`,
+    // One line only: a newline in a project name must not start a new [Section] or Style.
+    `Title: ${(opts.title ?? 'OpenCaptions').replace(/[\r\n]+/g, ' ')}`,
     'ScriptType: v4.00+',
     'WrapStyle: 2',
     'ScaledBorderAndShadow: yes',
@@ -260,16 +262,18 @@ export function toJSON(transcript: Transcript, pages?: readonly CaptionPage[], s
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
+/** Imported times are clamped to MAX_MEDIA_SEC (see src/lib/limits). */
+const time = (v: number): number => (v > 0 ? Math.min(v, MAX_MEDIA_SEC) : 0)
 
 /** One word from an untrusted file, or null when it is not usable. Unknown keys are dropped. */
 function readWord(v: unknown, i: number): Word | null {
   if (!isObj(v) || typeof v.text !== 'string' || !finite(v.start) || !finite(v.end)) return null
-  const start = Math.max(0, v.start)
+  const start = time(v.start)
   const w: Word = {
     id: typeof v.id === 'string' && v.id ? v.id.slice(0, 64) : `w${i}`,
     text: v.text.slice(0, 500),
     start,
-    end: Math.max(start, v.end),
+    end: Math.max(start, time(v.end)),
   }
   if (finite(v.confidence)) w.confidence = v.confidence
   if (typeof v.isFiller === 'boolean') w.isFiller = v.isFiller
@@ -278,7 +282,7 @@ function readWord(v: unknown, i: number): Word | null {
 }
 
 const readWords = (v: unknown): Word[] | null =>
-  Array.isArray(v) ? v.flatMap((x, i) => readWord(x, i) ?? []) : null
+  Array.isArray(v) ? v.slice(0, MAX_WORDS).flatMap((x, i) => readWord(x, i) ?? []) : null
 
 function readPage(v: unknown, i: number): CaptionPage | null {
   if (!isObj(v) || !Array.isArray(v.lines)) return null
@@ -302,16 +306,23 @@ function readPage(v: unknown, i: number): CaptionPage | null {
  * word and page is validated and rebuilt: anything malformed is dropped, never passed on.
  */
 export function fromJSON(json: string): JsonExport {
-  const doc: unknown = JSON.parse(json)
+  if (json.length > MAX_TEXT_FILE_BYTES) throw new Error('Not an OpenCaptions JSON file (too large)')
+  let doc: unknown
+  try {
+    doc = JSON.parse(json)
+  } catch {
+    // Never echo the file: JSON.parse messages quote its content.
+    throw new Error('Not an OpenCaptions JSON file')
+  }
   const t = isObj(doc) ? doc.transcript : undefined
   const words = isObj(t) ? readWords(t.words) : null
   if (!isObj(t) || !words) throw new Error('Not an OpenCaptions JSON file')
   const transcript: Transcript = {
     language: typeof t.language === 'string' && /^[A-Za-z-]{1,16}$/.test(t.language) ? t.language : 'en',
     words,
-    durationSec: finite(t.durationSec) && t.durationSec >= 0 ? t.durationSec : 0,
+    durationSec: finite(t.durationSec) ? time(t.durationSec) : 0,
   }
-  const pages = isObj(doc) && Array.isArray(doc.pages) ? doc.pages.flatMap((p, i) => readPage(p, i) ?? []) : undefined
+  const pages = isObj(doc) && Array.isArray(doc.pages) ? doc.pages.slice(0, MAX_PAGES).flatMap((p, i) => readPage(p, i) ?? []) : undefined
   const speakers =
     isObj(doc) && Array.isArray(doc.speakers)
       ? doc.speakers.flatMap((s) =>

@@ -1,0 +1,15 @@
+1
+00:00:00,000 --> 00:00:01,000
+<script>window.__pwned = 'srt-script'</script>Hello
+
+2
+00:00:01,000 --> 00:00:02,000
+<img src=x onerror="window.__pwned='srt-img'">world &lt;script&gt;alert(1)&lt;/script&gt;
+
+3
+00:00:02,000 --> 00:00:03,000
+{\an8}<b onmouseover="window.__pwned='srt-b'">bold</b> javascript:alert(1) --> safe
+
+4
+999999:00:00,000 --> 999999:00:01,000
+far <svg/onload=window.__pwned='srt-svg'> future

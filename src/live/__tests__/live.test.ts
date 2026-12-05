@@ -215,9 +215,9 @@ describe('protocol', () => {
 describe('overlay params', () => {
   it('parses and validates every parameter', () => {
     const p = parseOverlayParams('?style=beast&lang=EN&room=studio-2&ws=7878&show=translation&bg=green&pos=0.4&scale=1.5')
-    expect(p).toEqual({ style: 'beast', lang: 'en', room: 'studio-2', ws: 7878, show: 'translation', bg: 'green', pos: 0.4, scale: 1.5 })
+    expect(p).toEqual({ style: 'beast', lang: 'en', room: 'studio-2', ws: 7878, show: 'translation', bg: 'green', pos: 0.4, scale: 1.5, token: null })
     const d = parseOverlayParams('?style=nope&lang=english&room=Bad Room&ws=80&show=x&bg=red&pos=7&scale=0')
-    expect(d).toEqual({ style: null, lang: null, room: 'main', ws: null, show: 'both', bg: 'transparent', pos: null, scale: null })
+    expect(d).toEqual({ style: null, lang: null, room: 'main', ws: null, show: 'both', bg: 'transparent', pos: null, scale: null, token: null })
   })
 
   it('builds overlay URLs and recognises the overlay path', () => {

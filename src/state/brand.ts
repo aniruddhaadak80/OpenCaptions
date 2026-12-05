@@ -1,4 +1,5 @@
-import { DEFAULT_BRAND, type BrandKit } from '../captions/types'
+import { sanitizeBrand } from '../captions/brand-kits'
+import type { BrandKit } from '../captions/types'
 
 const KIT_KEY = 'oc:brand-kit'
 
@@ -6,7 +7,8 @@ const KIT_KEY = 'oc:brand-kit'
 export function loadSavedBrand(): BrandKit | null {
   try {
     const raw = localStorage.getItem(KIT_KEY)
-    return raw ? { ...DEFAULT_BRAND, ...(JSON.parse(raw) as Partial<BrandKit>) } : null
+    // localStorage is shared with every page on this origin: validate it like an imported file.
+    return raw ? sanitizeBrand(JSON.parse(raw)) : null
   } catch {
     return null
   }

@@ -66,6 +66,16 @@ claude mcp add opencaptions -- node /absolute/path/to/OpenCaptions/packages/cli/
 Launch `node packages/cli/dist/mcp.mjs` (or `opencaptions mcp`) as a stdio server. Relative paths in
 tool arguments resolve against the server's working directory, so absolute paths are safest.
 
+### File access
+
+Tool arguments come from the agent, so the server limits what they can touch:
+
+- outputs must have the file type the tool writes (`.mp4`/`.mov`/`.webm`/… for video and audio,
+  `.srt`/`.vtt`/`.ass`/`.json` for subtitles, `.json` for transcripts) and can never overwrite an input;
+- `transcript` must be a `.json`, `.srt` or `.vtt` file and `script` a `.txt` or `.md` file;
+- set `OPENCAPTIONS_MCP_ROOT=/path/to/videos` in the server's environment to keep every path inside
+  that folder (recommended when the agent also reads web pages or other untrusted text).
+
 ## Tools
 
 All tools return JSON text (and `structuredContent`). Failures come back as tool errors

@@ -1,4 +1,5 @@
 import { fromJSON, type Transcript, type Word } from '../engine'
+import { clampTime, MAX_TEXT_FILE_BYTES, MAX_WORDS } from '../lib/limits'
 
 interface Cue {
   start: number
@@ -18,8 +19,10 @@ export function voiceOf(raw: string): string | undefined {
 
 /** "00:01:02,345" | "01:02.345" | "1:02:03.4" → seconds */
 export function parseTimestamp(ts: string): number {
-  const m = ts.trim().match(/^(?:(\d+):)?(\d{1,2}):(\d{1,2})(?:[.,](\d{1,3}))?$/)
-  if (!m) throw new Error(`Bad timestamp: ${ts}`)
+  // Hours are bounded so a crafted file cannot produce Infinity; the value is clamped by callers.
+  const m = ts.trim().match(/^(?:(\d{1,6}):)?(\d{1,2}):(\d{1,2})(?:[.,](\d{1,3}))?$/)
+  // The message never echoes file content (the CLI / MCP server may read files it was pointed at).
+  if (!m) throw new Error('Bad timestamp in subtitle file')
   const [, h = '0', mi, s, frac = '0'] = m
   return Number(h) * 3600 + Number(mi) * 60 + Number(s) + Number(frac.padEnd(3, '0')) / 1000
 }
@@ -98,12 +101,13 @@ export function parseCues(input: string): Cue[] {
   const blocks = text.split(/\n{2,}/)
   const cues: Cue[] = []
   for (const block of blocks) {
+    if (cues.length >= MAX_WORDS) break
     const lines = block.split('\n').filter((l) => l.trim() !== '')
     const idx = lines.findIndex((l) => l.includes('-->'))
     if (idx < 0) continue
     const [a, b] = lines[idx].split('-->')
-    const start = parseTimestamp(a)
-    const end = parseTimestamp(b.trim().split(/\s+/)[0])
+    const start = clampTime(parseTimestamp(a))
+    const end = clampTime(parseTimestamp(b.trim().split(/\s+/)[0]))
     const raw = lines.slice(idx + 1).join(' ')
     const body = stripTags(raw).replace(/\s+/g, ' ').trim()
     const speaker = voiceOf(raw)
@@ -153,7 +157,8 @@ export function estimateWordTimes(cue: Cue): { text: string; start: number; end:
 export function cuesToWords(cues: (Cue & { words?: { text: string; start: number; end: number }[] })[], idPrefix = 'w'): Word[] {
   const words: Word[] = []
   for (const cue of cues) {
-    for (const w of cue.words?.length ? cue.words : estimateWordTimes(cue)) {
+    if (words.length >= MAX_WORDS) break
+    for (const w of (cue.words?.length ? cue.words : estimateWordTimes(cue)).slice(0, MAX_WORDS - words.length)) {
       words.push({ id: `${idPrefix}${words.length}`, text: w.text, start: round3(w.start), end: round3(Math.max(w.start, w.end)), ...(cue.speaker ? { speaker: cue.speaker } : {}) })
     }
   }
@@ -179,6 +184,7 @@ export function parseAss(input: string): TimedCue[] {
   const cues: TimedCue[] = []
   const seen = new Set<string>()
   for (const raw of lines) {
+    if (cues.length >= MAX_WORDS) break
     const line = raw.trim()
     if (/^\[.*\]$/.test(line)) {
       inEvents = line.toLowerCase() === '[events]'
@@ -206,8 +212,8 @@ export function parseAss(input: string): TimedCue[] {
     let start: number
     let end: number
     try {
-      start = parseTimestamp(get('start') ?? '')
-      end = parseTimestamp(get('end') ?? '')
+      start = clampTime(parseTimestamp(get('start') ?? ''))
+      end = clampTime(parseTimestamp(get('end') ?? ''))
     } catch {
       continue
     }
@@ -324,10 +330,11 @@ export function parseCapCut(doc: unknown): TimedCue[] {
       const mat = texts.get(seg.material_id)
       const tr = seg.target_timerange
       if (!mat || typeof tr.start !== 'number' || typeof tr.duration !== 'number' || !(tr.duration > 0) || tr.start < 0) continue
-      const start = round3(tr.start / 1e6)
-      const end = round3((tr.start + tr.duration) / 1e6)
+      // Microseconds from an untrusted file: clamp so 1e308 cannot become Infinity downstream.
+      const start = round3(clampTime(tr.start / 1e6))
+      const end = round3(clampTime((tr.start + tr.duration) / 1e6))
       const text = capcutText(mat.content).replace(/\s+/g, ' ').trim()
-      if (!text) continue
+      if (!text || !(end > start) || cues.length >= MAX_WORDS) continue
       cues.push({ start, end, text, words: capcutWords(mat.words, start, end) })
     }
   }
@@ -372,6 +379,7 @@ export const CAPTION_EXTENSIONS = ['.srt', '.vtt', '.ass', '.ssa', '.json'] as c
 
 /** Import an .srt / .vtt / .ass / .ssa / OpenCaptions .json / CapCut draft .json file into a transcript. */
 export function importTranscript(fileName: string, content: string, durationSec: number): Transcript {
+  if (content.length > MAX_TEXT_FILE_BYTES) throw new Error('Caption file is too large')
   const lower = fileName.toLowerCase()
   let cues: TimedCue[]
   if (lower.endsWith('.json')) {
@@ -384,7 +392,7 @@ export function importTranscript(fileName: string, content: string, durationSec:
     if (isCapCutDraft(doc)) cues = parseCapCut(doc)
     else {
       const parsed = fromJSON(content)
-      return { ...parsed.transcript, durationSec: parsed.transcript.durationSec || durationSec }
+      return { ...parsed.transcript, durationSec: clampTime(parsed.transcript.durationSec || durationSec) }
     }
   } else if (lower.endsWith('.ass') || lower.endsWith('.ssa') || /^\s*\[script info\]/i.test(content.replace(/^\uFEFF/, ''))) {
     cues = parseAss(content)
@@ -396,6 +404,6 @@ export function importTranscript(fileName: string, content: string, durationSec:
   return {
     language: guessLanguage(cues.map((c) => c.text).join(' ')),
     words,
-    durationSec: Math.max(durationSec, cues[cues.length - 1].end),
+    durationSec: clampTime(Math.max(durationSec, cues[cues.length - 1].end)),
   }
 }

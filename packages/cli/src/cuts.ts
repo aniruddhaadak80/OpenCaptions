@@ -7,7 +7,7 @@ import { detectSilences } from '../../../src/engine/silence'
 import type { TimeRange, Transcript } from '../../../src/engine/types'
 import { findBadTakes, type BadTake } from '../../../src/textedit/badtakes'
 import { captionWords, keptRanges, removedRanges, type EditorWord } from '../../../src/timeline/edit'
-import { ffmpegBin, probe, run } from './media'
+import { ffmpegBin, ffPath, inputArgs, probe, run } from './media'
 
 export interface CutOptions {
   /** Remove pauses between words (default true). */
@@ -83,7 +83,7 @@ export function liveWords(plan: Pick<CutPlan, 'removed' | 'words'>): EditorWord[
 export async function cutMedia(input: string, output: string, kept: readonly TimeRange[], opts: { crf?: number } = {}): Promise<void> {
   if (!kept.length) throw new Error('Nothing left to keep after cutting')
   const info = await probe(input)
-  const args = ['-v', 'error', '-nostdin', '-y', '-i', input]
+  const args = ['-v', 'error', '-nostdin', '-y', ...inputArgs(input)]
   // trim/atrim per kept range + concat: timestamps are rebuilt explicitly, which behaves the same
   // on every ffmpeg (select/aselect + setpts=N/FRAME_RATE/TB kept the full length on ffmpeg 8.0).
   const n = kept.length
@@ -103,6 +103,6 @@ export async function cutMedia(input: string, output: string, kept: readonly Tim
   if (info.hasVideo) args.push('-map', '[v]', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', String(opts.crf ?? 20), '-pix_fmt', 'yuv420p')
   if (info.hasAudio) args.push('-map', '[a]', ...(info.hasVideo || /\.(m4a|mp4|aac)$/i.test(output) ? ['-c:a', 'aac', '-b:a', '160k'] : []))
   if (info.hasVideo) args.push('-movflags', '+faststart')
-  args.push(output)
+  args.push(ffPath(output))
   await run(ffmpegBin(), args)
 }
