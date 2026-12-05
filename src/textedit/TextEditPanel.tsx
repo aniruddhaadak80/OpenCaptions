@@ -15,6 +15,7 @@ import {
   Sparkles,
   Undo2,
   UserRound,
+  Wand2,
 } from 'lucide-react'
 import { getVideo, pause, play, seek, seekBy, togglePlay } from '../app/player'
 import { useEdit } from '../app/useEdit'
@@ -45,6 +46,9 @@ import {
   toggleGapCut,
   toggleSpan,
 } from './actions'
+import { WordFixDialog } from '../wordfix/ui/WordFixDialog'
+import { fixable, wordsInFix } from '../wordfix/timing'
+import type { WordFixKind } from '../wordfix/types'
 import { coverage, isGone, orderSpan, searchWords, spanDuration, spanIsGone, toParagraphs, type Paragraph, type Span } from './model'
 
 const NUDGE = 0.01
@@ -69,6 +73,8 @@ export function TextEditPanel() {
   const [anchorId, setAnchorId] = useState<string | null>(null)
   const [focusId, setFocusId] = useState<string | null>(null)
   const [editing, setEditing] = useState(false)
+  const [fixSpan, setFixSpan] = useState<Span | null>(null)
+  const wordFixes = useProject((p) => p.wordFixes)
   const [showCuts, setShowCuts] = useState(true)
   const [query, setQuery] = useState('')
   const [replacement, setReplacement] = useState('')
@@ -84,6 +90,12 @@ export function TextEditPanel() {
   const indexOf = useMemo(() => new Map(words.map((w, i) => [w.id, i])), [words])
   const gone = useMemo(() => words.map((w) => isGone(w, removed)), [words, removed])
   const paragraphs = useMemo(() => toParagraphs(words), [words])
+  // Words covered by an AI word fix (re-voiced or bleeped), marked in the transcript.
+  const fixedKinds = useMemo(() => {
+    const m = new Map<string, WordFixKind>()
+    for (const f of wordFixes ?? []) for (const i of wordsInFix(words, f)) m.set(words[i].id, f.kind)
+    return m
+  }, [words, wordFixes])
   const pageStarts = useMemo(() => new Set(edit.pages.map((p) => p.words[0]?.id)), [edit.pages])
   const pageOf = useMemo(() => {
     const m = new Map<string, string>()
@@ -445,6 +457,14 @@ export function TextEditPanel() {
           <SmallBtn label={t('textedit.edit')} onClick={() => setEditing(true)}>
             <Pencil className="size-3.5" />
           </SmallBtn>
+          <SmallBtn
+            label={t('wordfix.open')}
+            onClick={() => setFixSpan(span)}
+            disabled={fixable(words, span.from, span.to, (i) => gone[i]) !== 'ok'}
+            testId="te-wordfix"
+          >
+            <Wand2 className="size-3.5" />
+          </SmallBtn>
           <SmallBtn label={t('textedit.split')} active={words[span.from]?.brk === 'split'} onClick={() => splitAt(span.from)} testId="te-split">
             <CornerDownLeft className="size-3.5" />
           </SmallBtn>
@@ -496,6 +516,7 @@ export function TextEditPanel() {
             pageStarts={pageStarts}
             minGap={minGap}
             editing={editing}
+            fixedKinds={fixedKinds}
             onCommit={commitEdit}
             onCancel={() => {
               setEditing(false)
@@ -507,6 +528,17 @@ export function TextEditPanel() {
       <div id="te-hint" className="border-t border-line px-4 py-2 text-[11px] text-muted">
         {t('textedit.hint')}
       </div>
+      {fixSpan && (
+        <WordFixDialog
+          key={`${fixSpan.from}:${fixSpan.to}:${words[fixSpan.from]?.id}`}
+          span={fixSpan}
+          open
+          onClose={() => {
+            setFixSpan(null)
+            focusBody()
+          }}
+        />
+      )}
     </div>
   )
 }
@@ -544,6 +576,7 @@ const ParagraphView = memo(function ParagraphView({
   pageStarts,
   minGap,
   editing,
+  fixedKinds,
   onCommit,
   onCancel,
 }: {
@@ -560,6 +593,7 @@ const ParagraphView = memo(function ParagraphView({
   pageStarts: Set<string | undefined>
   minGap: number
   editing: boolean
+  fixedKinds: Map<string, WordFixKind>
   onCommit: (text: string) => void
   onCancel: () => void
 }) {
@@ -622,6 +656,7 @@ const ParagraphView = memo(function ParagraphView({
         currentMatch={!!current && i >= current.from && i <= current.to}
         pageStart={pageStarts.has(w.id)}
         brk={w.brk}
+        fixed={fixedKinds.get(w.id)}
       />,
     )
   }
@@ -658,8 +693,10 @@ const WordSpan = memo(function WordSpan(props: {
   currentMatch: boolean
   pageStart: boolean
   brk?: 'split' | 'join'
+  fixed?: WordFixKind
 }) {
-  const { i, text, start, end, cut, autoGone, filler, selected, active, match, currentMatch, pageStart, brk } = props
+  const { i, text, start, end, cut, autoGone, filler, selected, active, match, currentMatch, pageStart, brk, fixed } = props
+  const t = useT()
   return (
     <>
       {brk === 'split' && <span aria-hidden className="mx-0.5 font-mono text-[10px] text-sun">↵</span>}
@@ -668,8 +705,9 @@ const WordSpan = memo(function WordSpan(props: {
         data-i={i}
         data-te-word={text}
         data-state={cut ? 'cut' : autoGone ? 'removed' : 'kept'}
-        title={`${formatTime(start, true)} – ${formatTime(end, true)}`}
+        title={`${formatTime(start, true)} – ${formatTime(end, true)}${fixed ? ` · ${t(fixed === 'voice' ? 'wordfix.badge.voice' : 'wordfix.badge.beep')}` : ''}`}
         data-selected={selected || undefined}
+        data-fixed={fixed}
         className={cx(
           'cursor-text rounded-[4px] px-[2px] py-[1px] [box-decoration-break:clone]',
           pageStart && 'border-s-2 border-sun/40 ps-1',
@@ -681,10 +719,16 @@ const WordSpan = memo(function WordSpan(props: {
           autoGone && 'line-through decoration-cut/60',
           (cut || autoGone) && !selected && !active && 'text-muted',
           filler && !cut && !autoGone && 'underline decoration-dotted decoration-ember underline-offset-4',
+          fixed && !cut && !autoGone && 'underline decoration-wavy decoration-sky-500 underline-offset-4',
         )}
       >
         {text}
-      </span>{' '}
+      </span>
+      {fixed === 'voice' && (
+        <span aria-hidden className="ms-0.5 align-super font-mono text-[9px] font-semibold text-muted">
+          AI
+        </span>
+      )}{' '}
     </>
   )
 })

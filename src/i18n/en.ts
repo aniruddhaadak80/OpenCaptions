@@ -1,5 +1,6 @@
 import { templatesEn } from './templates'
 import { llmEn } from './llm'
+import { wordfixEn } from './wordfix'
 
 /** English UI strings. Add a locale by copying this file and registering it in ./index.ts. */
 export const en = {
@@ -1258,6 +1259,7 @@ export const en = {
   'sticker.import.error.not-json': 'That file is not JSON. Export your animation as Lottie JSON.',
   'sticker.import.error.not-lottie': 'That JSON is not a Lottie animation.',
   'sticker.import.error.external-assets': 'That Lottie file links to outside images. Re-export it with images embedded.',
+  ...wordfixEn,
 } as const
 
 export type MessageKey = keyof typeof en

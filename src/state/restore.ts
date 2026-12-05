@@ -14,6 +14,7 @@ import type { EditorWord } from '../timeline/edit'
 import type { TimeRange } from '../engine'
 import { DEFAULT_CUTS, type CutSettings, type MediaInfo, type Project } from './project'
 import type { ProjectSummary } from './persist'
+import { sanitizeWordFixes } from '../wordfix/types'
 
 const ID_RE = /^[A-Za-z0-9_-]{1,64}$/
 const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
@@ -77,7 +78,7 @@ function reframe(v: unknown): Project['reframe'] {
   return { ...v, ...r } as Project['reframe']
 }
 
-const CORE_KEYS = new Set(['id', 'name', 'createdAt', 'updatedAt', 'media', 'language', 'words', 'meta', 'autoCuts', 'cutSettings', 'styleId', 'brand', 'reframe', 'subtitles'])
+const CORE_KEYS = new Set(['id', 'name', 'createdAt', 'updatedAt', 'media', 'language', 'words', 'meta', 'autoCuts', 'cutSettings', 'styleId', 'brand', 'reframe', 'subtitles', 'wordFixes'])
 const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
 
 /** A stored project, validated and clamped, or null when the record is not a project. */
@@ -107,6 +108,11 @@ export function sanitizeStoredProject(raw: unknown): Project | null {
     reframe: reframe(raw.reframe),
   }
   if (Array.isArray(raw.subtitles)) p.subtitles = raw.subtitles.filter(isRecord) as unknown as Project['subtitles']
+  // Word fixes reach the audio mix: every field and the patch audio are validated.
+  if (raw.wordFixes !== undefined) {
+    const fixes = sanitizeWordFixes(raw.wordFixes)
+    if (fixes.length) p.wordFixes = fixes
+  }
   // Feature blocks (overlays, audio, B-roll, speakers, …) keep their own defaults; carry over
   // only plain values under safe keys.
   for (const [key, v] of Object.entries(raw)) {

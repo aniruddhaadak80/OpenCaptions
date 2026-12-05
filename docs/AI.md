@@ -86,3 +86,88 @@ Small models drift, so nothing the model writes is trusted as-is (`src/ai/llm/ta
 
 Tests: `src/ai/__tests__/llm.test.ts` (unit, with a scripted fake model) and `e2e/llm.spec.ts`
 (the fallback path in a real browser, with model downloads blocked).
+
+# AI word fix
+
+Misspoke a word? In **Text edit**, select 1–8 words (at most 8 seconds), press the wand button
+(**Fix word with AI voice**), retype them, and OpenCaptions regenerates just that segment in the
+speaker's own voice, on the device. Descript's Overdub does this for English on a paid plan; here it
+is free and nothing is uploaded.
+
+## Model
+
+| Model | Runs on | Licence | One-time download | Languages |
+| --- | --- | --- | --- | --- |
+| [Chatterbox](https://huggingface.co/ResembleAI/chatterbox) (Resemble AI), ONNX export [onnx-community/chatterbox-ONNX](https://huggingface.co/onnx-community/chatterbox-ONNX) | WebGPU when available, otherwise CPU/WASM (transformers.js v4, `ChatterboxModel`) | MIT | ~1.5 GB: speech encoder 591 MB (fp32), conditional decoder 534 MB (fp32), 0.5B language model 354 MB (q4), token embeddings 62 MB | English |
+
+Chatterbox is a zero-shot voice-cloning TTS: it copies a voice from a few seconds of reference
+audio. It was picked because it is MIT-licensed, runs in the browser through the transformers.js
+version the app already ships (no new dependency), and clones a voice rather than using a stock
+one. Kokoro-82M (used by dubbing) is lighter but has fixed voices, so a fixed word would sound like
+someone else. The multilingual Chatterbox checkpoint (MIT too) needs classifier-free guidance that
+transformers.js does not support yet, so other languages fall back to Cut / Beep for now.
+
+- **Opt-in:** nothing downloads until **Download voice model** is pressed in the dialog; the size
+  and licence are shown first. **Delete voice model** removes it from every browser cache.
+- **Allow-listed hosts:** weights only come from `huggingface.co` (and its `*.huggingface.co` /
+  `*.hf.co` CDNs). The worker refuses any other hub host (`src/wordfix/model.ts`,
+  `isAllowedModelUrl`) on top of the page's CSP `connect-src`, and `env.allowLocalModels = false`.
+- **Worker only:** the model runs in `src/wordfix/wordfix.worker.ts`. The model id is a constant
+  in the worker, never part of a message; requests are shape-checked (`src/wordfix/protocol.ts`:
+  ≤ 120 characters of text, ≤ 12 s of reference audio, exaggeration 0–1) and only accepted from the
+  page's own origin; replies are checked before use.
+
+## Consent and labelling
+
+- **Own voice only.** The reference audio is cut only from this video, only from words by the same
+  speaker as the selection (when the transcript has speakers), never from the words being replaced
+  or from removed words; at least 2 s is required, up to 12 s is used.
+- **Consent.** Generate stays disabled until the user ticks "This is my own voice, and I agree to an
+  AI copy of it being used for this fix" (asked again every time the dialog opens).
+- **Always labelled.** AI-voiced words carry an **AI** mark (and an "AI voice fix" tooltip) in the
+  transcript, the project records `provenance.aiVoice`, and the exported MP4's Content Credentials
+  get the `trainedAlgorithmicMedia` "AI-generated voice" action plus an `aiAssisted` entry naming
+  the word fix. The C2PA checkbox in the export dialog is ticked automatically.
+
+## How a fix is spliced (`src/wordfix/splice.ts`)
+
+1. **Measure the original** words (24 kHz mono): voiced-frame RMS and median pitch (normalised
+   autocorrelation, 70–400 Hz).
+2. **Generate** the new words, trim the model's leading/trailing silence.
+3. **Match pitch** (resample + WSOLA back to length, at most ±4 semitones) and **loudness** (gain to
+   the original voiced RMS, at most ±12 dB).
+4. **Fit** into the slot: the original words' span, extended into the following pause when the new
+   words need more time (never into the next word, at most 8 s), speeding up to 1.6× and trimming
+   with a fade only if that is not enough (the dubbing `fitClip`).
+5. **Room tone:** the quietest pauses between words (shrunk by 40 ms, skipping anything louder than
+   2× the quietest, e.g. breaths) are joined with 10 ms crossfades and looped under the new speech,
+   so the fix never sounds like a hole.
+6. **Crossfade** into the source audio with equal-power fades of 30 ms (clamped 20–40 ms) at both
+   edges (`applyWordFixes`). The export does this on the source timeline after noise removal and
+   before the censor bleep; the preview (`src/wordfix/preview.ts`) fades the video's sound with the
+   same curve and plays the same stored patch.
+
+The retyped words replace the selection and are timed across where the new speech actually is
+(`src/wordfix/timing.ts`, proportional to word length); captions, subtitles and exports follow.
+
+## In the project
+
+Each fix is stored on the project (`Project.wordFixes`): span, speech span, new and original text,
+kind (`voice` or `beep`), engine, and the patch audio as base64 PCM16 at 24 kHz (≤ 8 s per fix, ≤ 64
+fixes). The `.ocproj` schema and the IndexedDB restore path validate every field and decode the
+audio before accepting a fix (length must match the span, overlapping fixes keep the newest), and
+the fuzz suite feeds them hostile input. Applying a fix is one undo step.
+
+## Fallback
+
+When the model is not downloaded, fails to download (blocked, offline, out of memory), errors, or
+the transcript is not English, the dialog says so and offers **Cut the words** (the normal Text edit
+cut) or **Bleep them** (the censor tone over the span, with the retyped text in the captions; not an
+AI voice, so not labelled as one).
+
+## Tests
+
+`src/wordfix/wordfix.test.ts` (PCM codec, crossfade, splice, room tone, pitch/loudness, slot and
+timing maths, own-speaker reference, schema / restore validation, protocol and host allow-list),
+`src/fuzz/security.fuzz.test.ts` (hostile fixes) and `e2e/wordfix.spec.ts` (the fallback path with
+model downloads blocked, and the full flow with the synthetic test voice `__OC_FAKE_TTS__`).

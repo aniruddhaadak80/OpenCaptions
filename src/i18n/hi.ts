@@ -1,6 +1,7 @@
 import type { Messages } from './en'
 import { templatesHi } from './templates'
 import { llmHi } from './llm'
+import { wordfixHi } from './wordfix'
 
 /** हिन्दी (Hindi). Missing keys fall back to English at runtime; src/i18n/i18n.test.ts fails until every key is translated. */
 export const hi: Partial<Messages> = {
@@ -1259,4 +1260,5 @@ export const hi: Partial<Messages> = {
   'sticker.import.error.not-json': 'यह फ़ाइल JSON नहीं है। एनिमेशन को Lottie JSON के रूप में एक्सपोर्ट करें।',
   'sticker.import.error.not-lottie': 'यह JSON कोई Lottie एनिमेशन नहीं है।',
   'sticker.import.error.external-assets': 'यह Lottie फ़ाइल बाहरी इमेज से जुड़ी है। इमेज अंदर रखकर फिर से एक्सपोर्ट करें।',
+  ...wordfixHi,
 }

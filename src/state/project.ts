@@ -13,6 +13,7 @@ import type { ScriptSettings } from '../translit'
 import type { SpeakerSettings } from '../speakers/types'
 import { DEFAULT_REFRAME, type Reframe } from '../render/frame'
 import type { EditorWord } from '../timeline/edit'
+import type { WordFix } from '../wordfix/types'
 
 export interface MediaInfo {
   name: string
@@ -69,6 +70,8 @@ export interface Project {
   speakers?: SpeakerSettings
   /** Template last applied from the Style panel's Templates gallery (highlights its card). */
   templateId?: string
+  /** AI word fixes: retyped words re-voiced on-device (or bleeped), with their patch audio. */
+  wordFixes?: WordFix[]
   /** What went into this edit, for Content Credentials on export (e.g. an AI voice or dub). */
   provenance?: { aiVoice?: boolean }
 }
