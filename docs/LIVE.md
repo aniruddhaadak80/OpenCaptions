@@ -62,4 +62,7 @@ The control page also takes `?engine=demo` (no-download demo recogniser) and `?w
   patterns. Overlays draw text on a canvas, never as HTML.
 - The relay binds to 127.0.0.1, accepts browser connections only from the public site, localhost and origins you pass
   with `--allow-origin`, relays only valid live messages up to 64 KiB, and keeps nothing.
+- `opencaptions live --token` requires a random access token; the printed control and OBS URLs carry it as `&token=…`,
+  so paste those URLs as they are. A token is always required when `--host` is not a loopback address. The relay
+  accepts at most 32 connections.
 - The page's CSP allows `ws://127.0.0.1:*` and `ws://localhost:*` in `connect-src` for the relay, nothing else new.
