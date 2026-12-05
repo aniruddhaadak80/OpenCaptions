@@ -49,6 +49,9 @@ export async function renderRoute(id: string): Promise<string> {
 }
 
 async function toHtml(node: ReactNode): Promise<string> {
-  const { prelude } = await prerender(node)
+  // React outlines a finished boundary bigger than progressiveChunkSize (about 12 kB) into a hidden
+  // segment that an inline script moves into place; a static, CSP-locked page needs every section
+  // written in place instead.
+  const { prelude } = await prerender(node, { progressiveChunkSize: Number.POSITIVE_INFINITY })
   return await new Response(prelude).text()
 }
