@@ -11,7 +11,7 @@ const STEPS = [
 
 /**
  * Product walkthrough clip: nothing is fetched until it scrolls near the viewport
- * (preload="none", no src until then), it only plays while visible, and it never
+ * (preload="none", no src or poster until then; a poster is fetched even off screen), it only plays while visible, and it never
  * autoplays for reduced motion. Fixed aspect ratio, so it never shifts layout.
  */
 function DemoVideo({ label }: { label: string }) {
@@ -26,7 +26,10 @@ function DemoVideo({ label }: { label: string }) {
       ([e]) => {
         if (e.isIntersecting) {
           // Not a React prop: the URL is assigned once, the first time the clip comes near.
-          if (!v.getAttribute('src')) v.src = `${base}media/demo.mp4`
+          if (!v.getAttribute('src')) {
+            v.poster = `${base}media/demo-poster.webp`
+            v.src = `${base}media/demo.mp4`
+          }
           if (!reduce) void v.play().catch(() => undefined)
         } else v.pause()
       },
@@ -39,7 +42,6 @@ function DemoVideo({ label }: { label: string }) {
   return (
     <video
       ref={ref}
-      poster={`${base}media/demo-poster.webp`}
       width={800}
       height={500}
       muted
