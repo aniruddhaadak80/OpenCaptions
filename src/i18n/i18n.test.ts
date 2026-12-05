@@ -130,8 +130,21 @@ const DESIGN_V5_PENDING = new Set([
   'export.warn.memory',
   'export.warn.use30',
   'export.warn.anyway',
+  'pwa.badge',
+  'pwa.badgeReady',
+  'pwa.badgeInstall',
+  'pwa.install',
+  'footer.compareTools',
+  'footer.about',
+  'footer.roadmap',
+  'faq.8.q',
+  'faq.8.a',
+  'faq.9.q',
+  'faq.9.a',
+  'tour.back',
+  'tour.replay',
 ])
-const PENDING = (key: string) => key.startsWith('safe.') || key.startsWith('script.') || key.startsWith('roman.') || key.startsWith('transcribe.hinglish') || key === 'transcribe.model.hinglish' || key === 'palette.script' || key === 'palette.safeZones' || key === 'palette.autoPlace' || key === 'palette.roman' || DESIGN_V5_PENDING.has(key) || /^(langs|privacy|agents|dub|beat|live|speakers|templates|publish|tpl|projfile|restore|c2pa|llm)\./.test(key)
+const PENDING = (key: string) => key.startsWith('safe.') || key.startsWith('script.') || key.startsWith('roman.') || key.startsWith('transcribe.hinglish') || key === 'transcribe.model.hinglish' || key === 'palette.script' || key === 'palette.safeZones' || key === 'palette.autoPlace' || key === 'palette.roman' || DESIGN_V5_PENDING.has(key) || /^(langs|privacy|agents|dub|beat|live|speakers|templates|publish|tpl|projfile|restore|c2pa|llm|site|demo|usecases|star)\./.test(key)
 
 describe('dictionaries', () => {
   it('every locale has every key, non-empty, with the same variables and complete plural rules', async () => {

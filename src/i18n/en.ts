@@ -1292,5 +1292,22 @@ export type PendingKey = Extract<
   | 'export.warn.memory'
   | 'export.warn.use30'
   | 'export.warn.anyway'
+  | `site.${string}`
+  | `demo.${string}`
+  | `usecases.${string}`
+  | `star.${string}`
+  | 'pwa.badge'
+  | 'pwa.badgeReady'
+  | 'pwa.badgeInstall'
+  | 'pwa.install'
+  | 'footer.compareTools'
+  | 'footer.about'
+  | 'footer.roadmap'
+  | 'faq.8.q'
+  | 'faq.8.a'
+  | 'faq.9.q'
+  | 'faq.9.a'
+  | 'tour.back'
+  | 'tour.replay'
 >
 export type LocaleMessages = Omit<Messages, PendingKey> & Partial<Pick<Messages, PendingKey>>
