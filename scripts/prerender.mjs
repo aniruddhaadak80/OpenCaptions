@@ -3,7 +3,7 @@
 // For every route in src/seo/routes.ts this writes dist/<path>/index.html: the built index.html
 // with the page's own <html lang>, title, description, canonical, hreflang, Open Graph / Twitter
 // tags, JSON-LD and the page body rendered by React on the server, so crawlers and link previews
-// read real text. The app then renders the same page in the browser (src/main.tsx).
+// read real text. The app then renders the same page in the browser (src/main.tsx -> src/boot.tsx).
 // It also writes dist/404.html (GitHub Pages fallback, noindex), the live-captions overlay page
 // (dist/live/overlay/, noindex) and dist/sitemap.xml.
 import react from '@vitejs/plugin-react'
@@ -54,12 +54,17 @@ function page({ lang, head, routeId, body, robots }) {
 
 // Bengali / Devanagari faces: render-blocking only on pages written in those scripts (elsewhere
 // src/lib/indic-css.ts adds the stylesheet once the page is idle). The client bundle imports the
-// file with ?url, so the right asset is the indic-fonts stylesheet the entry script names.
+// file with ?url, so the right asset is the indic-fonts stylesheet whose full URL the app names.
 const INDIC_LOCALES = new Set(['bn', 'hi', 'mr'])
-const entry = template.match(/<script type="module"[^>]*src="([^"]+)"/)?.[1] ?? ''
-const entryJs = entry ? readFileSync(join(dist, entry.slice(base.length)), 'utf8') : ''
-const indicCss = readdirSync(join(dist, 'assets')).filter((f) => /^indic-fonts-[\w-]+\.css$/.test(f) && entryJs.includes(f))
-if (indicCss.length !== 1) throw new Error(`prerender: expected one indic-fonts stylesheet named by the entry script, found ${indicCss.length}`)
+// The ?url import compiles to the stylesheet's full URL (base included) inside the app chunk.
+const jsText = readdirSync(join(dist, 'assets'))
+  .filter((f) => f.endsWith('.js'))
+  .map((f) => readFileSync(join(dist, 'assets', f), 'utf8'))
+  .join('\n')
+const indicFiles = readdirSync(join(dist, 'assets')).filter((f) => /^indic-fonts-[\w-]+\.css$/.test(f))
+let indicCss = indicFiles.filter((f) => jsText.includes(`${base}assets/${f}`))
+if (!indicCss.length) indicCss = indicFiles.filter((f) => jsText.includes(f))
+if (indicCss.length !== 1) throw new Error(`prerender: expected one indic-fonts stylesheet named by the app bundle, found ${indicCss.length}`)
 if (!/@font-face/.test(readFileSync(join(dist, 'assets', indicCss[0]), 'utf8')) || /@fontsource\//.test(readFileSync(join(dist, 'assets', indicCss[0]), 'utf8')))
   throw new Error(`prerender: ${indicCss[0]} is not a built stylesheet (font URLs unresolved)`)
 const INDIC_LINK = `<link rel="stylesheet" crossorigin href="${base}assets/${indicCss[0]}">`
@@ -97,7 +102,7 @@ writeFileSync(
 )
 
 // 5. Live-captions overlay for OBS: an empty, see-through page (no static text to flash in the
-// Browser Source), never indexed and not in the sitemap. src/main.tsx renders it by path.
+// Browser Source), never indexed and not in the sitemap. src/boot.tsx renders it by path.
 {
   const file = join(dist, OVERLAY_PATH, 'index.html')
   mkdirSync(dirname(file), { recursive: true })
