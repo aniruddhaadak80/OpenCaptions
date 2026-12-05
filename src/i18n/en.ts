@@ -1231,91 +1231,9 @@ export const en = {
 export type MessageKey = keyof typeof en
 export type Messages = Record<MessageKey, string>
 
-/** Strings still awaiting translation in some locales; `t` falls back to English until they land. */
-export type PendingKey = Extract<
-  MessageKey,
-  | `safe.${string}`
-  | `script.${string}`
-  | `roman.${string}`
-  | `transcribe.${'hinglish' | 'hinglish.hint' | 'model.hinglish'}`
-  | 'palette.script'
-  | 'palette.safeZones'
-  | 'palette.autoPlace'
-  | 'palette.roman'
-  // Newer feature strings (design v5, dubbing, ...): translated in en / bn / hi, English elsewhere for now.
-  | `langs.${string}`
-  | `privacy.${string}`
-  | `agents.${string}`
-  | `templates.${string}`
-  | `publish.${string}`
-  | `tpl.${string}`
-  | 'styles.tab.templates'
-  | 'palette.templates'
-  | 'palette.chapters'
-  | 'palette.thumbnail'
-  | `speakers.${string}`
-  | 'palette.speakers'
-  | 'ai.stage.speakers'
-  | 'ai.stage.sync'
-  | `live.${string}`
-  | `llm.${string}`
-  | 'footer.live'
-  | `beat.${string}`
-  | `dub.${string}`
-  | 'editor.panel.dub'
-  | 'palette.dub'
-  | 'style.tagline.beat-sync'
-  | 'nav.themeMenu'
-  | 'theme.midnight'
-  | 'theme.sunset'
-  | 'theme.ocean'
-  | 'theme.contrast'
-  | 'theme.system.d'
-  | 'theme.dark.d'
-  | 'theme.light.d'
-  | 'theme.midnight.d'
-  | 'theme.sunset.d'
-  | 'theme.ocean.d'
-  | 'theme.contrast.d'
-  | 'styles.filter'
-  | 'how.lede'
-  | 'how.videoLabel'
-  | 'cta.caption'
-  | 'footer.languages'
-  | 'footer.agents'
-  | 'footer.cli'
-  | 'footer.mcp'
-  | 'compare.freeTier.proLocked'
-  | `projfile.${string}`
-  | `restore.${string}`
-  | `c2pa.${string}`
-  | 'dash.saveFile'
-  | 'transcribe.chunk'
-  | 'transcribe.eta'
-  | 'transcribe.resumed'
-  | 'transcribe.long'
-  | 'export.streamed'
-  | 'export.warn.title'
-  | 'export.warn.4k60'
-  | 'export.warn.memory'
-  | 'export.warn.use30'
-  | 'export.warn.anyway'
-  | `site.${string}`
-  | `demo.${string}`
-  | `usecases.${string}`
-  | `star.${string}`
-  | 'pwa.badge'
-  | 'pwa.badgeReady'
-  | 'pwa.badgeInstall'
-  | 'pwa.install'
-  | 'footer.compareTools'
-  | 'footer.about'
-  | 'footer.roadmap'
-  | 'faq.8.q'
-  | 'faq.8.a'
-  | 'faq.9.q'
-  | 'faq.9.a'
-  | 'tour.back'
-  | 'tour.replay'
->
+/**
+ * Keys that may still fall back to English outside en / bn / hi (`t` uses English until they land).
+ * Empty: every locale has every key, enforced by src/i18n/i18n.test.ts.
+ */
+export type PendingKey = never
 export type LocaleMessages = Omit<Messages, PendingKey> & Partial<Pick<Messages, PendingKey>>
