@@ -10,7 +10,7 @@
  * Matches print as `path: rule <first 8 chars>…` so the log never repeats a secret.
  */
 import { execFileSync } from 'node:child_process'
-import { readFileSync, statSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 
 export const RULES = [
@@ -48,8 +48,10 @@ function* trackedFiles() {
   for (const path of git(['ls-files', '-z']).toString().split('\0')) {
     if (!path || BINARY.test(path)) continue
     try {
-      if (statSync(path).size > MAX_BYTES) continue
-      yield [path, readFileSync(path, 'utf8')]
+      // One read, then the size check (no stat-then-read race).
+      const buf = readFileSync(path)
+      if (buf.length > MAX_BYTES) continue
+      yield [path, buf.toString('utf8')]
     } catch {
       // deleted in the working tree
     }
