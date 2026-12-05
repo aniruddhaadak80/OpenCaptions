@@ -4,7 +4,8 @@
 // with the page's own <html lang>, title, description, canonical, hreflang, Open Graph / Twitter
 // tags, JSON-LD and the page body rendered by React on the server, so crawlers and link previews
 // read real text. The app then renders the same page in the browser (src/main.tsx).
-// It also writes dist/404.html (GitHub Pages fallback, noindex) and dist/sitemap.xml.
+// It also writes dist/404.html (GitHub Pages fallback, noindex), the live-captions overlay page
+// (dist/live/overlay/, noindex) and dist/sitemap.xml.
 import react from '@vitejs/plugin-react'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -26,7 +27,7 @@ await build({
   build: { ssr: 'src/seo/entry-server.tsx', outDir: ssrOut, emptyOutDir: true, minify: false, target: 'node20' },
 })
 const ssr = await import(`${pathToFileURL(join(ssrOut, 'entry-server.js')).href}?t=${Date.now()}`)
-const { ROUTES, headTags, renderRoute, sitemapXml } = ssr
+const { ROUTES, OVERLAY_PATH, headTags, renderRoute, sitemapXml } = ssr
 
 // 2. Template: the built index.html minus everything that is per page.
 const template = readFileSync(join(dist, 'index.html'), 'utf8')
@@ -73,7 +74,16 @@ writeFileSync(
   page({ lang: 'en', head: '<title>Page not found · OpenCaptions</title>', body: renderRoute('home'), robots: 'noindex' }),
 )
 
-// 5. Sitemap with lastmod and hreflang alternates for every page.
+// 5. Live-captions overlay for OBS: an empty, see-through page (no static text to flash in the
+// Browser Source), never indexed and not in the sitemap. src/main.tsx renders it by path.
+{
+  const file = join(dist, OVERLAY_PATH, 'index.html')
+  mkdirSync(dirname(file), { recursive: true })
+  const html = page({ lang: 'en', head: '<title>OpenCaptions live overlay</title>', body: '', robots: 'noindex, nofollow' })
+  writeFileSync(file, html.replace(/<html lang="en"/, '<html lang="en" data-overlay="transparent"'))
+}
+
+// 6. Sitemap with lastmod and hreflang alternates for every page.
 writeFileSync(join(dist, 'sitemap.xml'), sitemapXml())
 
-console.log(`prerendered ${ROUTES.length} pages + 404.html + sitemap.xml (base ${base})`)
+console.log(`prerendered ${ROUTES.length} pages + 404.html + live overlay + sitemap.xml (base ${base})`)

@@ -290,7 +290,12 @@ Toggle **TikTok, Reels, Shorts** or an all-platforms box over the preview (never
 **Free, on-device voice dubbing**: your transcript is translated (Chrome's built-in translator or an on-device model), spoken by an AI voice (Kokoro, Apache-2.0, English and Hindi; opt-in MMS-TTS for Bengali and more), fitted to where each line was said, with your original voice ducked underneath and the captions following the dub. Always labelled **"AI dubbed"**.
 
 </td>
-<td></td>
+<td valign="top">
+
+### 🔴 Live captions
+[**/live/**](https://aniruddhaadak80.github.io/OpenCaptions/live/): your **microphone or a browser tab** → rolling-window Whisper on your device → the same **word-by-word animated styles** while you talk, with a **latency meter** and an optional on-device **translation line**. Put them on stream with a **transparent OBS overlay** (`npx opencaptions live` relays captions to OBS's browser source) or a pop-out window.
+
+</td>
 <td></td>
 </tr>
 </table>
@@ -375,6 +380,7 @@ Short, honest guides on the website, each with step-by-step instructions, an FAQ
 - [Auto captions in Hindi and Hinglish](https://aniruddhaadak80.github.io/OpenCaptions/auto-captions-hindi-hinglish/) ([हिंदी में](https://aniruddhaadak80.github.io/OpenCaptions/hi/auto-captions-hindi-hinglish/))
 - [Free SRT / VTT subtitle generator](https://aniruddhaadak80.github.io/OpenCaptions/srt-vtt-subtitle-generator/): video to SRT, VTT, ASS or JSON
 - [Add captions to a video online, free, no watermark](https://aniruddhaadak80.github.io/OpenCaptions/add-captions-to-video-free-no-watermark/)
+- [Live captions for OBS, streams and calls](https://aniruddhaadak80.github.io/OpenCaptions/live/): real-time captions from your mic or a tab, with an OBS overlay
 
 The site is also available [in Bengali](https://aniruddhaadak80.github.io/OpenCaptions/bn/) and [in Hindi](https://aniruddhaadak80.github.io/OpenCaptions/hi/). The pages are prerendered at build time from `src/seo/` (see `scripts/prerender.mjs`); Open Graph cards are rendered with `npm run og`.
 
@@ -458,6 +464,8 @@ The same captions work without a browser. The **`opencaptions` CLI** transcribes
 npm run build:cli
 node packages/cli/dist/cli.mjs caption talk.mp4 -s beast --aspect 9:16 --cut-all
 ```
+
+For live streams, `opencaptions live` starts a small local relay so OBS's Browser Source can show the captions from the [live page](https://aniruddhaadak80.github.io/OpenCaptions/live/).
 
 Guides: [docs/CLI.md](docs/CLI.md) and [docs/MCP.md](docs/MCP.md) (with Claude Desktop and Cursor config).
 

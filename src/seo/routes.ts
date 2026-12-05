@@ -1,5 +1,6 @@
 /**
- * Public pages of the site: the landing (in English, Bengali and Hindi) and the guide pages.
+ * Public pages of the site: the landing (in English, Bengali and Hindi), the guide pages and the
+ * live-captions page.
  * Small on purpose: the app bundle uses it to pick what to render for a URL, while the guide text
  * itself lives in ./guides and loads only on a guide page. The build (scripts/prerender.mjs) turns
  * every route into a static HTML file with its own title, description, canonical, hreflang, Open
@@ -14,7 +15,8 @@ export interface SeoRoute {
   locale: SeoLocale
   /** Routes with the same group are translations of each other (hreflang alternates). */
   group: string
-  kind: 'home' | 'guide'
+  /** 'live' is the live-captions studio (src/live/LivePage). */
+  kind: 'home' | 'guide' | 'live'
   /** <title>: unique per page. */
   title: string
   /** <meta name="description">: unique per page, under ~160 characters. */
@@ -214,7 +216,25 @@ export const ROUTES: SeoRoute[] = [
     ogAlt: 'Add captions to video online free: MP4 export with no watermark',
     updated: '2026-12-04',
   },
+  {
+    id: 'live',
+    path: 'live/',
+    locale: 'en',
+    group: 'live',
+    kind: 'live',
+    title: 'Free Live Captions for OBS, Streams & Calls (On-Device) | OpenCaptions',
+    description:
+      'Real-time animated captions from your mic or a browser tab, made on your device with Whisper. 37 styles, translation line and a transparent OBS overlay. Free.',
+    name: 'Live captions',
+    ogTitle: 'Live animated captions for OBS, free and on-device',
+    ogImage: 'live.png',
+    ogAlt: 'Live captions: word-by-word animated captions over a stream, made in the browser',
+    updated: '2026-12-04',
+  },
 ]
+
+/** The caption overlay for OBS / pop-out windows (prerendered, not indexed, not in the sitemap). */
+export const OVERLAY_PATH = 'live/overlay/'
 
 export const GUIDE_IDS = ROUTES.filter((r) => r.kind === 'guide' && r.locale === 'en').map((r) => r.id)
 

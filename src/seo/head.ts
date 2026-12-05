@@ -26,14 +26,14 @@ function homeOf(locale: SeoLocale): SeoRoute {
   return ROUTES.find((r) => r.kind === 'home' && r.locale === locale) ?? ROUTES[0]
 }
 
-/** The landing FAQ in the page's language, straight from the interface dictionaries. */
-function landingFaq(locale: SeoLocale): { q: string; a: string }[] {
+/** A FAQ in the page's language (the landing's or the live page's), straight from the interface dictionaries. */
+function dictionaryFaq(locale: SeoLocale, prefix: 'faq' | 'live.faq'): { q: string; a: string }[] {
   const dict: Partial<Record<MessageKey, string>> = dictionaries[locale] ?? {}
   const en: Partial<Record<MessageKey, string>> = dictionaries.en ?? {}
   const out: { q: string; a: string }[] = []
   for (let n = 1; ; n++) {
-    const q = `faq.${n}.q` as MessageKey
-    const a = `faq.${n}.a` as MessageKey
+    const q = `${prefix}.${n}.q` as MessageKey
+    const a = `${prefix}.${n}.a` as MessageKey
     if (!en[q]) break
     out.push({ q: dict[q] ?? en[q] ?? '', a: dict[a] ?? en[a] ?? '' })
   }
@@ -41,7 +41,9 @@ function landingFaq(locale: SeoLocale): { q: string; a: string }[] {
 }
 
 export function faqOf(route: SeoRoute): { q: string; a: string }[] {
-  return route.kind === 'home' ? landingFaq(route.locale) : (GUIDES[route.id]?.faq ?? [])
+  if (route.kind === 'home') return dictionaryFaq(route.locale, 'faq')
+  if (route.kind === 'live') return dictionaryFaq(route.locale, 'live.faq')
+  return GUIDES[route.id]?.faq ?? []
 }
 
 const APP_NODE = {
@@ -71,6 +73,7 @@ const APP_NODE = {
     'Face-tracking reframe to 9:16, 1:1 and 16:9 with auto-zoom',
     'On-device AI clip finder with virality scores, hook titles and hashtags',
     'On-device caption translation (dual-line subtitles)',
+    'Live captions from a microphone or browser tab, with a transparent OBS overlay',
     'MP4, GIF and transparent WebM overlay export with no watermark',
     'SRT, VTT, ASS and JSON subtitle export',
     'English, Bengali and Hindi interface',
@@ -104,7 +107,7 @@ export function jsonLdOf(route: SeoRoute): Record<string, unknown> {
     page['@type'] = ['WebPage', 'FAQPage']
     page.mainEntity = faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } }))
   }
-  if (route.kind === 'guide') {
+  if (route.kind !== 'home') {
     // Mirrors the visible breadcrumb: the home page in the guide's language, then the guide.
     const items = [
       { name: 'OpenCaptions', item: canonicalOf(homeOf(route.locale)) },

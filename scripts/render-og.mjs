@@ -62,7 +62,10 @@ try {
 
 const browser = await chromium.launch()
 const page = await browser.newPage({ viewport: { width: 1200, height: 630 } })
+// OG_ONLY=live,home renders just those route ids (leaves the other cards untouched).
+const only = process.env.OG_ONLY ? new Set(process.env.OG_ONLY.split(',')) : null
 for (const route of ROUTES) {
+  if (only && !only.has(route.id)) continue
   await page.setContent(card(route), { waitUntil: 'load' })
   await page.evaluate(() => document.fonts.ready)
   const path = new URL(route.ogImage, outDir).pathname

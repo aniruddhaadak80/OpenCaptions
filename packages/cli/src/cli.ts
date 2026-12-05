@@ -8,6 +8,7 @@ import { toJSON } from '../../../src/engine/exporters'
 import type { EngineProgress, ModelSize, Transcript } from '../../../src/engine/types'
 import type { AspectId } from '../../../src/render/frame'
 import { findClips } from './clips'
+import { DEFAULT_RELAY_PORT, liveUrls, startLiveRelay, type LiveRelay } from './live'
 import { cutMedia, editedTranscript, planCuts, type CutOptions } from './cuts'
 import { siblingPath, startStdioServer } from './mcp'
 import { ASPECT_IDS, captionVideo } from './render'
@@ -22,6 +23,8 @@ import type { WhisperRunner } from '../../../src/engine/pipeline'
 export interface CliIO {
   stdout: (s: string) => void
   stderr: (s: string) => void
+  /** Receives the running relay of `opencaptions live` (tests close it). */
+  onRelay?: (relay: LiveRelay) => void
   /** Whisper backend override (tests). */
   runner?: WhisperRunner
 }
@@ -40,6 +43,7 @@ Commands
   styles [query]              List caption styles
   clips <transcript|media>    Find the best short-form clips
   mcp                         Start the MCP server on stdio (for Claude Desktop, Cursor, …)
+  live                        Local relay for live captions in OBS (ws://127.0.0.1:7878)
 
 Common options
   -o, --output <path>         Output file (defaults next to the input)
@@ -67,6 +71,9 @@ export options
 clips options
   --min <sec> (15)  --max <sec> (60)  --count <n> (5)
 
+live options
+  --port <n> (7878)  --host <addr> (127.0.0.1)  --allow-origin <url>  (extra site allowed to connect)
+
 Examples
   opencaptions transcribe talk.mp4 -m tiny
   opencaptions caption talk.mp4 -t talk.transcript.json -s beast --aspect 9:16 --cut-all
@@ -75,6 +82,7 @@ Examples
   opencaptions transcribe reel.mp4 -m hinglish       # Hinglish transcript
   opencaptions export talk.mp4 --script talk-script.txt -f srt
   opencaptions cut talk.mp4 --dry-run --json
+  opencaptions live --port 7878
 `
 
 const OPTIONS = {
@@ -109,6 +117,9 @@ const OPTIONS = {
   min: { type: 'string' },
   max: { type: 'string' },
   count: { type: 'string' },
+  port: { type: 'string' },
+  host: { type: 'string' },
+  'allow-origin': { type: 'string', multiple: true },
 } as const
 
 export class UsageError extends Error {
@@ -300,6 +311,37 @@ export async function runCli(argv: readonly string[], io: CliIO = defaultIO): Pr
       case 'mcp':
         await startStdioServer()
         return -1 // keep running
+      case 'live': {
+        const port = num(o.port, 'port', 0, 65535) ?? DEFAULT_RELAY_PORT
+        if (!Number.isInteger(port)) throw new UsageError('--port must be a whole number')
+        const host = o.host ?? '127.0.0.1'
+        const allowOrigins = (o['allow-origin'] ?? []).map((x) => {
+          try {
+            return new URL(x).origin
+          } catch {
+            throw new UsageError(`--allow-origin must be a URL like https://example.com (got ${x})`)
+          }
+        })
+        const relay = await startLiveRelay({ port, host, allowOrigins, log: (l) => log(`${l}\n`) })
+        const urls = liveUrls(relay.port)
+        print(
+          { relay: `ws://${host}:${relay.port}`, ...urls },
+          [
+            `OpenCaptions live relay on ws://${host}:${relay.port}`,
+            `  1. Control page (start captions here):  ${urls.control}`,
+            `  2. OBS Browser Source URL:              ${urls.overlay}`,
+            'Press Ctrl+C to stop.',
+          ].join('\n'),
+        )
+        if (host !== '127.0.0.1' && host !== 'localhost' && host !== '::1') log('warning: the relay is reachable from other machines on this network\n')
+        io.onRelay?.(relay)
+        const stop = () => void relay.close().then(() => process.exit(0))
+        if (!io.onRelay) {
+          process.once('SIGINT', stop)
+          process.once('SIGTERM', stop)
+        }
+        return -1 // keep running
+      }
       default:
         throw new UsageError(`Unknown command "${cmd}"`)
     }

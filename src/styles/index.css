@@ -246,6 +246,12 @@
     font-feature-settings: 'ss01', 'cv11';
     -webkit-tap-highlight-color: transparent;
   }
+  /* Live-captions overlay (live/overlay/): nothing but the canvas, see-through for OBS. */
+  html[data-overlay],
+  html[data-overlay] body {
+    background: transparent !important;
+    overflow: hidden;
+  }
   ::selection {
     background: #facc15;
     color: #0b0b12;

@@ -79,6 +79,14 @@ const workerRunner: WhisperRunner = {
     call<Word[]>({ type: 'transcribe', audio, language, offsetSec }, undefined, [audio.buffer]),
 }
 
+/**
+ * The worker as a WhisperRunner: one window at a time, no splitting. Used by live captions,
+ * which cut their own rolling windows. Call `loadEngine` first.
+ */
+export function getWorkerRunner(): WhisperRunner {
+  return workerRunner
+}
+
 /** Transcribe 16 kHz mono samples you already have (e.g. extracted with ffmpeg.wasm). */
 export async function transcribeAudio(samples: Float32Array, opts: TranscribeOptions = {}): Promise<Transcript> {
   if (!loaded) await loadEngine({ onProgress: opts.onProgress })
