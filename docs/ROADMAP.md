@@ -13,7 +13,7 @@ Nothing claimed right now: pick anything from **Next up**.
 | # | Item | Issue | Labels |
 |---|---|---|---|
 | 5 | On-device **speaker diarization** with a caption colour per speaker | [#3](https://github.com/aniruddhaadak80/OpenCaptions/issues/3) | `ai` |
-| 6 | Better on-device **LLM (~1.5B, WebGPU)** for clip scoring and hook titles, with fallback | [#4](https://github.com/aniruddhaadak80/OpenCaptions/issues/4) | `ai` |
+| 6 | ✅ Better on-device **LLM (~1.5B, WebGPU)** for clip scoring and hook titles, with fallback (see [AI.md](AI.md)) | [#4](https://github.com/aniruddhaadak80/OpenCaptions/issues/4) | `ai` |
 | 7 | **Templates gallery:** one-click looks (style + overlays + zoom + SFX) per niche | [#5](https://github.com/aniruddhaadak80/OpenCaptions/issues/5) | `style` |
 | 8 | **Long-video performance:** chunked Whisper worker pool, face analysis in a worker, OOM-safe 60 fps export | [#6](https://github.com/aniruddhaadak80/OpenCaptions/issues/6) | `performance` `export` |
 | 9 | 🟢 **More UI languages** (es, pt, id, ar RTL, ta, te, mr) + Bengali Whisper accuracy benchmark | [#7](https://github.com/aniruddhaadak80/OpenCaptions/issues/7) | `i18n` |

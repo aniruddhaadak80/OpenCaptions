@@ -189,6 +189,8 @@ No account, no credits, no watermark, no length cap besides your device's memory
 ### 🎯 AI Clips
 Finds the strongest **15–60 s moments** in a long video by hook, complete thought, keywords, vocal energy and pace, with a virality score for each. Trim to a clip or open it as a new project. All on-device.
 
+**Optional on-device LLM.** Turn it on in the AI panel and press Download once (Qwen2.5 0.5B, or 1.5B on WebGPU; Apache-2.0): it re-ranks clips with a short reason, writes hook titles and hashtags in your video's language, names **chapters** for your YouTube description and suggests a **Fix this caption** clean-up. Off by default, nothing downloads until you ask, transcripts never leave the device, and every tool falls back to built-in rules (each result is badged **AI** or **Rules**). Details in [docs/AI.md](docs/AI.md).
+
 </td>
 <td valign="top">
 
@@ -630,6 +632,7 @@ Found a vulnerability? Please report it **privately** through [GitHub's private 
 - [x] Beat sync: BPM detection, beat markers, caption pops / zoom punches / B-roll cuts on the beat, Beat Sync caption style
 - [x] Batch export of the top AI clips
 - [x] `.ocproj` project files, crash restore, caption import from Submagic / CapCut (SRT, VTT, ASS, CapCut drafts) and C2PA Content Credentials
+- [x] Opt-in on-device LLM (Qwen2.5 0.5B / 1.5B on WebGPU, CPU fallback): sharper clip picks, hook titles, hashtags, chapters and "Fix this caption", with rule-based fallback ([docs/AI.md](docs/AI.md))
 
 **Up next** (full list with priorities in [docs/ROADMAP.md](docs/ROADMAP.md)):
 
@@ -637,7 +640,6 @@ Found a vulnerability? Please report it **privately** through [GitHub's private 
 - [ ] 🖼️ B-roll / image / GIF overlay track and auto profanity censor *(in progress)*
 - [ ] 🤖 MCP server and `npx opencaptions` CLI for AI agents, bad-take removal *(in progress)*
 - [ ] 🗣️ On-device speaker diarization with per-speaker colours: [#3](https://github.com/aniruddhaadak80/OpenCaptions/issues/3)
-- [ ] 🧠 Bigger on-device LLM (~1.5B, WebGPU) for clip scoring and hook titles: [#4](https://github.com/aniruddhaadak80/OpenCaptions/issues/4)
 - [x] 🎨 Templates gallery: one-click looks per niche: [#5](https://github.com/aniruddhaadak80/OpenCaptions/issues/5)
 - [ ] ⚡ Long-video performance and OOM-safe 60 fps export: [#6](https://github.com/aniruddhaadak80/OpenCaptions/issues/6)
 - [ ] 🎯 Bengali Whisper accuracy benchmark
@@ -693,7 +695,7 @@ Yes. Your videos are yours. No watermark, no attribution required.
 <details>
 <summary><b>Does it find viral clips in long videos like OpusClip?</b></summary>
 <br/>
-Yes, on-device. Open the <b>AI</b> panel and run <b>AI Clips</b>: it scores 15–60 s moments by hook, complete thought, keywords, vocal energy and pace, gives each a virality score with a breakdown, writes hook titles and hashtags, and can batch-export the top clips. A bigger on-device model for even better titles is tracked in <a href="https://github.com/aniruddhaadak80/OpenCaptions/issues/4">#4</a>.
+Yes, on-device. Open the <b>AI</b> panel and run <b>AI Clips</b>: it scores 15–60 s moments by hook, complete thought, keywords, vocal energy and pace, gives each a virality score with a breakdown, writes hook titles and hashtags, and can batch-export the top clips. Turn on the optional on-device LLM (Qwen2.5 0.5B, or 1.5B on WebGPU) for sharper picks and titles; see <a href="docs/AI.md">docs/AI.md</a>.
 </details>
 
 ## 👤 Built by
