@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ref: [cd2b351e70e61befdf8b9f0bec5c4cf5bd1f4c1c, perf/landing-islands]
+        ref: [cd2b351e70e61befdf8b9f0bec5c4cf5bd1f4c1c, c4902e6565dbc1734069cb4f8d56fdcc5a73061e, perf/landing-lcp]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -57,6 +57,8 @@ jobs:
             for (const n of net) console.log('NET', f, n.resourceType, n.transferSize, Math.round(n.networkRequestTime || 0), Math.round(n.networkEndTime || 0), n.priority, n.url)
             for (const i of items('bootup-time').slice(0, 6)) console.log('BOOT', f, Math.round(i.total), Math.round(i.scripting), i.url)
             for (const i of items('long-tasks').slice(0, 8)) console.log('LT', f, Math.round(i.startTime), Math.round(i.duration), i.url)
+            const m = a.metrics.details.items[0]
+            console.log('OBS', f, 'oFCP', Math.round(m.observedFirstContentfulPaint), 'oLCP', Math.round(m.observedLargestContentfulPaint), 'oLoad', Math.round(m.observedLoad), 'oDCL', Math.round(m.observedDomContentLoaded))
             console.log('DIAG', f, 'fcp', Math.round(a['first-contentful-paint'].numericValue), 'lcp', Math.round(a['largest-contentful-paint'].numericValue), 'tbt', Math.round(a['total-blocking-time'].numericValue))
           }
           JS
@@ -67,7 +69,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: perf/landing-islands
+          ref: perf/landing-lcp
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
