@@ -184,7 +184,7 @@ test('custom font upload persists, and brand kits export and import as JSON', as
   const kit = { kind: 'opencaptions/brand-kit', version: 1, kits: [{ name: 'Imported', styleId: 'neon-tube', brand: { textColor: '#00ff00', positionY: 0.5, scale: 1.2, safeZone: 'reels' } }] }
   await page.getByTestId('kit-import').setInputFiles({ name: 'imported.ockit.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(kit)) })
   await expect(page.getByTestId('kit-list')).toContainText('Imported')
-  await expect(page.getByTestId('brand-note')).toContainText('1 kits imported')
+  await expect(page.getByTestId('brand-note')).toContainText('1 kit imported')
 
   // Uploaded fonts survive a reload (IndexedDB).
   await page.reload()

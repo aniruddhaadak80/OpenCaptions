@@ -2,6 +2,7 @@
  * Build-time renderer (scripts/prerender.mjs). Renders each public page to static HTML so search
  * engines and link previews see real text; the browser then renders the same page on top of it.
  */
+import type { ReactNode } from 'react'
 import { prerender } from 'react-dom/static'
 import { Landing } from '../components/Landing'
 import { initLocale, loadLocale } from '../i18n'
@@ -34,7 +35,18 @@ export async function renderRoute(id: string): Promise<string> {
       <GuidePage route={route} />
     )
   // prerender (not renderToString) waits for the landing's lazy sections, so their full markup is
-  // in the HTML, inside the Suspense boundaries the browser then hydrates one at a time.
-  const { prelude } = await prerender(<div>{page}</div>)
+  // in the HTML, inside the Suspense boundaries the browser then hydrates one at a time. React 19
+  // still "outlines" any finished boundary bigger than progressiveChunkSize (12.8 kB by default):
+  // a hidden copy plus an inline $RC script that moves it into place. The CSP blocks inline
+  // scripts, so those sections stayed hidden and hydration failed (#56). A static page has no
+  // reason to stream, so every boundary is written in place.
+  const html = await toHtml(<div>{page}</div>)
+  const lower = html.toLowerCase()
+  if (['<script', '<template', 'id="s:', '$rc('].some((m) => lower.includes(m))) throw new Error(`renderRoute(${id}): streamed (incomplete) markup`)
+  return html
+}
+
+async function toHtml(node: ReactNode): Promise<string> {
+  const { prelude } = await prerender(node, { progressiveChunkSize: Number.MAX_SAFE_INTEGER })
   return await new Response(prelude).text()
 }
