@@ -215,7 +215,7 @@ Switch the transcript to **Text edit** and edit the video like a document: selec
 <td valign="top">
 
 ### 🎨 Overlays & brand kits
-Add **emoji stickers**, a **progress bar** and a **title card**. Upload your own **fonts**, save colours, fonts and styles as **brand kits** and share them as a file. Everything renders identically in the preview and the export.
+Add **animated stickers** (39 animated Noto emoji, or **import your own Lottie** file) and static emoji with a timeline lane and on-canvas scale / rotate handles, **animated keyword emoji** over the captions, a **progress bar** and a **title card**. Upload your own **fonts**, save colours, fonts and styles as **brand kits** and share them as a file. Everything renders identically in the preview and the export.
 
 </td>
 <td valign="top">
@@ -638,6 +638,7 @@ Found a vulnerability? Please report it **privately** through [GitHub's private 
 - [x] Auto-reframe that follows the speaker's face
 - [x] Edit the video by editing the transcript text
 - [x] Overlays (stickers, progress bar, title card), custom fonts and shareable brand kits
+- [x] ✨ Animated stickers + Lottie import ([#9](https://github.com/aniruddhaadak80/OpenCaptions/issues/9))
 - [x] Auto-zoom punch-ins and auto sound effects
 - [x] Beat sync: BPM detection, beat markers, caption pops / zoom punches / B-roll cuts on the beat, Beat Sync caption style
 - [x] Batch export of the top AI clips
@@ -654,7 +655,6 @@ Found a vulnerability? Please report it **privately** through [GitHub's private 
 - [ ] ⚡ Long-video performance and OOM-safe 60 fps export: [#6](https://github.com/aniruddhaadak80/OpenCaptions/issues/6)
 - [ ] 🎯 Bengali Whisper accuracy benchmark
 - [x] 📑 Auto chapters, YouTube description and thumbnail generator: [#8](https://github.com/aniruddhaadak80/OpenCaptions/issues/8)
-- [ ] ✨ Animated stickers + Lottie: [#9](https://github.com/aniruddhaadak80/OpenCaptions/issues/9) `good first issue`
 
 Have an idea? [Open a feature request](https://github.com/aniruddhaadak80/OpenCaptions/issues/new?template=feature_request.yml) or [ask for a caption style](https://github.com/aniruddhaadak80/OpenCaptions/issues/new?template=style_request.yml).
 

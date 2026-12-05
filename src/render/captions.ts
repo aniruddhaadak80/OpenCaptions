@@ -6,6 +6,9 @@ import { isKeyword } from '../captions/keywords'
 import type { BrandKit, CaptionStyle, WordMeta } from '../captions/types'
 import { safeArea } from './frame'
 import { beatPulse, snapTime, type CaptionBeats } from '../beat/sync'
+import type { StickerArt } from '../stickers/art'
+import { animatedFor, notoKey } from '../stickers/catalog'
+import { lottieFrame } from '../stickers/lottie-file'
 
 type Ctx = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D
 
@@ -26,6 +29,12 @@ export interface CaptionRenderInput {
   settled?: boolean
   /** Beat sync: word pops land on these source-time beats and the active word pulses with them. */
   beats?: CaptionBeats
+  /**
+   * Draw keyword emoji with their bundled Noto animation (when one exists and `art` has it
+   * loaded); otherwise the emoji glyph is drawn.
+   */
+  animatedEmoji?: boolean
+  art?: StickerArt | null
 }
 
 /** Where the caption block sits on the frame (before page animation), in canvas pixels. */
@@ -621,7 +630,11 @@ export function drawCaptions(ctx: Ctx, input: CaptionRenderInput): CaptionBounds
       ctx.scale(s, s)
       ctx.textBaseline = 'middle'
       ctx.textAlign = 'center'
-      ctx.fillText(emoji, 0, 0)
+      const anim = input.animatedEmoji && input.art ? animatedFor(emoji) : null
+      const key = anim ? notoKey(anim.code) : ''
+      const info = anim ? input.art!.info(key) : null
+      // The animation plays from the moment its word is spoken, in the preview and the export alike.
+      if (!info || !input.art!.draw(ctx, key, lottieFrame(info, t - from), eSize * 1.1)) ctx.fillText(emoji, 0, 0)
       ctx.restore()
     }
   }

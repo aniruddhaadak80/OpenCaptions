@@ -38,6 +38,9 @@ import { SystemVoicePreview } from '../dub/system-voice'
 import { useBeatPlan } from '../beat/useBeat'
 import { useBeatAnalysis } from '../beat/actions'
 import { withBeatBroll } from '../beat/apply'
+import { usePreviewArt } from '../stickers/usePreviewArt'
+import { drawStickerGuides, hitHandle, rotationFromPoint, sizeFromPoint } from '../stickers/handles'
+import type { Sticker } from '../captions/overlays'
 
 /**
  * Live preview: the <video> plays hidden, and every animation frame is composed onto a
@@ -57,6 +60,7 @@ export function Preview({ skipCuts }: { skipCuts: boolean }) {
   const [dropping, setDropping] = useState(false)
   // Where the captions were last drawn (canvas px), for hit-testing drags.
   const boundsRef = useRef<CaptionBounds | null>(null)
+  const art = usePreviewArt(edit.pages, edit.style.emoji)
   const dragRef = useRef<{ mode: DragMode; stickerId?: string; clipId?: string; x: number; y: number; snapX: boolean; snapY: boolean } | null>(null)
   // B-roll media for the preview, and the live bleep/mute.
   const brollFrames = useRef<PreviewBroll | null>(null)
@@ -241,6 +245,8 @@ export function Preview({ skipCuts }: { skipCuts: boolean }) {
           language: p.language ?? undefined,
           settled: !v || v.paused,
           beats: bp.plan?.captions,
+          animatedEmoji: p.overlays?.animatedEmoji,
+          art: art.current,
         })
         if (e.subtitles?.length) drawSubline(ctx, { cues: e.subtitles, time, style: e.style, brand: p.brand, width: W, height: H })
         if (hasOverlays(p.overlays)) {
@@ -255,6 +261,7 @@ export function Preview({ skipCuts }: { skipCuts: boolean }) {
             width: W,
             height: H,
             settled: !v || v.paused,
+            art: art.current,
           })
         }
         // Always-on disclosure while an AI dub plays (also burned into dubbed exports).
@@ -262,6 +269,9 @@ export function Preview({ skipCuts }: { skipCuts: boolean }) {
         if (p.brand.showSafeZone && H > W) drawSafeGuides(ctx, p.brand.safeZone, W, H, { faces: facesAt(p, fxRef.current.plan, time, W, H) })
         // Editor-only: B-roll placeholders and the selected picture-in-picture handles (never exported).
         if (broll.clips.length) drawBrollGuides(ctx, { broll, time, width: W, height: H, selectedId: uiStore.get().brollId, label: brollLabel.current })
+        // Editor-only: outline and scale / rotate handles of the selected sticker.
+        const selected = selectedSticker(p.overlays, uiStore.get().stickerId, time)
+        if (selected) drawStickerGuides(ctx, selected, W, H)
         const drag = dragRef.current
         if (drag?.mode === 'caption' && boundsRef.current) {
           const a = safeArea(p.brand.safeZone, W, H)
@@ -294,9 +304,15 @@ export function Preview({ skipCuts }: { skipCuts: boolean }) {
     let mode: DragMode = 'crop'
     let stickerId: string | undefined
     let clipId: string | undefined
-    // Topmost visible sticker under the pointer.
+    // Scale / rotate handles of the selected sticker, then the topmost visible sticker under the pointer.
     const stickers = resolveOverlays(p.overlays).stickers
-    for (let i = stickers.length - 1; i >= 0; i--) {
+    const sel = selectedSticker(p.overlays, uiStore.get().stickerId, time)
+    const handle = sel ? hitHandle(sel, cw, chh, px, py, Math.max(14, Math.min(cw, chh) * 0.03)) : null
+    if (sel && handle) {
+      mode = handle === 'scale' ? 'sticker-scale' : 'sticker-rotate'
+      stickerId = sel.id
+    }
+    for (let i = stickers.length - 1; i >= 0 && mode === 'crop'; i--) {
       const st = stickers[i]
       if (!stickerVisible(st, time)) continue
       const m = stickerMotion(st, time, true)
@@ -307,6 +323,7 @@ export function Preview({ skipCuts }: { skipCuts: boolean }) {
         break
       }
     }
+    if (mode !== 'crop' || uiStore.get().stickerId) setUi({ stickerId: stickerId ?? null })
     if (mode === 'crop') {
       // Picture-in-picture B-roll: the corner handle resizes, the body moves.
       const hit = hitPip(p.broll, time, px, py, cw, chh)
@@ -342,6 +359,30 @@ export function Preview({ skipCuts }: { skipCuts: boolean }) {
         if (drag.mode === 'broll-move') updateClip(c.id, { x: clamp(c.x + dx, 0.05, 0.95), y: clamp(c.y + dy, 0.05, 0.95) }, 'drag-broll')
         else updateClip(c.id, { w: clamp(c.w + dx * 2, 0.15, 1) }, 'drag-broll')
       }
+    } else if ((drag.mode === 'sticker-scale' || drag.mode === 'sticker-rotate') && drag.stickerId) {
+      const cw = e.currentTarget.width
+      const chh = e.currentTarget.height
+      const px = ((e.clientX - r.left) / r.width) * cw
+      const py = ((e.clientY - r.top) / r.height) * chh
+      updateProject(
+        (p) => {
+          const o = resolveOverlays(p.overlays)
+          return {
+            ...p,
+            overlays: {
+              ...o,
+              stickers: o.stickers.map((s) =>
+                s.id !== drag.stickerId
+                  ? s
+                  : drag.mode === 'sticker-scale'
+                    ? { ...s, size: sizeFromPoint(s, cw, chh, px, py) }
+                    : { ...s, rotate: rotationFromPoint(s, cw, chh, px, py) },
+              ),
+            },
+          }
+        },
+        { key: `drag-${drag.mode}` },
+      )
     } else if (drag.mode === 'sticker') {
       updateProject(
         (p) => {
@@ -427,7 +468,7 @@ export function Preview({ skipCuts }: { skipCuts: boolean }) {
           onPointerCancel={onPointerUp}
           onDoubleClick={() => togglePlay()}
           className="block size-full touch-none"
-          style={{ cursor: dragging === 'broll-resize' ? 'nwse-resize' : dragging === 'caption' || dragging === 'sticker' || dragging === 'broll-move' ? 'move' : dragging ? 'grabbing' : 'grab' }}
+          style={{ cursor: dragging === 'broll-resize' || dragging === 'sticker-scale' ? 'nwse-resize' : dragging === 'sticker-rotate' ? 'alias' : dragging === 'caption' || dragging === 'sticker' || dragging === 'broll-move' ? 'move' : dragging ? 'grabbing' : 'grab' }}
         />
         {dubOn && (
           <span className="sr-only" data-testid="preview-dub-label">
@@ -448,7 +489,14 @@ export function Preview({ skipCuts }: { skipCuts: boolean }) {
   )
 }
 
-type DragMode = 'crop' | 'caption' | 'sticker' | 'broll-move' | 'broll-resize'
+type DragMode = 'crop' | 'caption' | 'sticker' | 'sticker-scale' | 'sticker-rotate' | 'broll-move' | 'broll-resize'
+
+/** The selected sticker when it is on screen at `time`. */
+function selectedSticker(o: Parameters<typeof resolveOverlays>[0], id: string | null, time: number): Sticker | null {
+  if (!id || !o?.stickers?.length) return null
+  const s = o.stickers.find((x) => x.id === id)
+  return s && stickerVisible(s, time) ? s : null
+}
 
 /** Topmost picture-in-picture clip under a canvas point, and whether the point is on its resize corner. */
 function hitPip(b: Parameters<typeof resolveBroll>[0], time: number, px: number, py: number, W: number, H: number): { clip: BrollClip; corner: boolean } | null {

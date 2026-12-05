@@ -9,6 +9,7 @@ import { DEFAULT_STYLE_ID } from '../captions/presets'
 import { isRecord } from '../lib/worker-message'
 import { clampTime, MAX_WORDS } from '../lib/limits'
 import { ASPECTS, DEFAULT_REFRAME } from '../render/frame'
+import { sanitizeLottieAssets, STICKER_LOTTIE_KEY } from '../stickers/lottie-file'
 import type { EditorWord } from '../timeline/edit'
 import type { TimeRange } from '../engine'
 import { DEFAULT_CUTS, type CutSettings, type MediaInfo, type Project } from './project'
@@ -112,7 +113,28 @@ export function sanitizeStoredProject(raw: unknown): Project | null {
     if (CORE_KEYS.has(key) || FORBIDDEN_KEYS.has(key)) continue
     if (isRecord(v) || Array.isArray(v) || typeof v === 'string' || typeof v === 'boolean' || finite(v)) (p as unknown as Record<string, unknown>)[key] = v
   }
+  if (isRecord(p.overlays)) p.overlays = overlays(p.overlays)
   return p
+}
+
+/**
+ * Overlays carried over by the lenient path: imported Lottie files go through the Lottie
+ * sanitiser again and stickers keep an animated-art key only when it is well formed.
+ */
+function overlays(o: Record<string, unknown>): Project['overlays'] {
+  const out: Record<string, unknown> = {}
+  for (const [k, v] of Object.entries(o)) if (!FORBIDDEN_KEYS.has(k)) out[k] = v
+  out.lottie = sanitizeLottieAssets(o.lottie)
+  if (Array.isArray(o.stickers)) {
+    out.stickers = o.stickers.slice(0, 1000).flatMap((s) => {
+      if (!isRecord(s)) return []
+      const copy: Record<string, unknown> = {}
+      for (const [k, v] of Object.entries(s)) if (!FORBIDDEN_KEYS.has(k)) copy[k] = v
+      if (copy.lottie !== undefined && (typeof copy.lottie !== 'string' || !STICKER_LOTTIE_KEY.test(copy.lottie))) delete copy.lottie
+      return [copy]
+    })
+  }
+  return out as unknown as Project['overlays']
 }
 
 /**

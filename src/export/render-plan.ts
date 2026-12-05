@@ -14,6 +14,7 @@ import { drawAiLabel } from '../dub/label'
 import type { CaptionBeats } from '../beat/sync'
 import { captionLook, type SpeakerCaptionPlan } from '../speakers/plan'
 import { multicamAt, type MulticamPlan } from '../speakers/shots'
+import type { StickerArt } from '../stickers/art'
 
 /** Everything needed to render the final video, independent of the UI. */
 export interface RenderPlan {
@@ -48,6 +49,10 @@ export interface RenderPlan {
   speakers?: SpeakerCaptionPlan
   /** Podcast multicam: shot list (face crops in a wide shot and/or a second camera). */
   multicam?: MulticamPlan
+  /** Draw keyword emoji with the bundled Noto animations. */
+  animatedEmoji?: boolean
+  /** Lottie JSON for every animated sticker / emoji the render uses, by key (`noto:…`, `lottie:…`). */
+  lottie?: Record<string, string>
 }
 
 /** A decoded frame of the second camera (camera B). */
@@ -111,6 +116,7 @@ export function composeFrame(
   sourceTime: number,
   broll?: BrollFrameSource | null,
   camB?: CamFrame | null,
+  art?: StickerArt | null,
 ): void {
   if (plan.transparent) ctx.clearRect(0, 0, plan.width, plan.height)
   else {
@@ -131,6 +137,8 @@ export function composeFrame(
       height: plan.height,
       language: plan.language,
       beats: plan.beats,
+      animatedEmoji: plan.animatedEmoji,
+      art,
     })
     if (plan.subtitles?.length)
       drawSubline(ctx, { cues: plan.subtitles, time: sourceTime, style: plan.style, brand: plan.brand, width: plan.width, height: plan.height })
@@ -145,6 +153,7 @@ export function composeFrame(
         brand: plan.brand,
         width: plan.width,
         height: plan.height,
+        art,
       })
     }
   }

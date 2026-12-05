@@ -2,7 +2,7 @@ import { memo, useId, useMemo, useRef, useState, useSyncExternalStore } from 're
 import { AudioLines, Check, Download, FileUp, Music, Save, Search, Smartphone, Trash2, ZoomIn } from 'lucide-react'
 import { platformLabel } from '../app/safe-zone-actions'
 import { getPreset } from '../captions/presets'
-import type { Overlays } from '../captions/overlays'
+import { DEFAULT_OVERLAYS, type Overlays } from '../captions/overlays'
 import type { BrandKit } from '../captions/types'
 import { DemoCanvas } from '../components/DemoCanvas'
 import { Button } from '../components/ui'
@@ -253,7 +253,7 @@ const TemplateCard = memo(function TemplateCard({
     [look.brand],
   )
   const overlays = useMemo<Overlays>(
-    () => ({ stickers: [], progress: look.progress, title: { ...look.title, text: name, duration: 0 } }),
+    () => ({ ...DEFAULT_OVERLAYS, stickers: [], progress: look.progress, title: { ...look.title, text: name, duration: 0 } }),
     [look.progress, look.title, name],
   )
   const features = [

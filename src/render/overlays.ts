@@ -3,6 +3,8 @@ import type { BrandKit, CaptionStyle } from '../captions/types'
 import { clamp01, easeOutBack, easeOutCubic, roundRect } from './captions'
 import { EMOJI_STACK, fontString } from './font-stack'
 import { safeArea } from './frame'
+import type { StickerArt } from '../stickers/art'
+import { lottieFrame } from '../stickers/lottie-file'
 
 type Ctx = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D
 
@@ -17,6 +19,8 @@ export interface OverlayRenderInput {
   width: number
   height: number
   settled?: boolean
+  /** Loaded Lottie animations for stickers with `lottie` (glyph fallback while loading). */
+  art?: StickerArt | null
 }
 
 export function stickerVisible(s: Sticker, t: number): boolean {
@@ -72,15 +76,19 @@ export function drawOverlays(ctx: Ctx, input: OverlayRenderInput): void {
     ctx.globalAlpha = m.alpha
     ctx.translate(s.x * W + m.dx * px, s.y * H + m.dy * px)
     ctx.rotate(m.rot)
-    ctx.scale(m.scale, m.scale)
-    ctx.font = `${Math.round(px)}px ${EMOJI_STACK}`
-    if ('letterSpacing' in ctx) (ctx as CanvasRenderingContext2D).letterSpacing = '0px'
-    ctx.textAlign = 'center'
-    ctx.textBaseline = 'middle'
+    ctx.scale(s.flip ? -m.scale : m.scale, m.scale)
     ctx.shadowColor = 'rgba(0,0,0,0.35)'
     ctx.shadowBlur = px * 0.12
     ctx.shadowOffsetY = px * 0.04
-    ctx.fillText(s.content, 0, 0)
+    const info = s.lottie && input.art ? input.art.info(s.lottie) : null
+    const frame = info ? lottieFrame(info, t - s.start, { speed: s.speed, loop: s.loop }) : 0
+    if (!info || !input.art!.draw(ctx, s.lottie!, frame, px)) {
+      ctx.font = `${Math.round(px)}px ${EMOJI_STACK}`
+      if ('letterSpacing' in ctx) (ctx as CanvasRenderingContext2D).letterSpacing = '0px'
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+      ctx.fillText(s.content, 0, 0)
+    }
     ctx.restore()
   }
 

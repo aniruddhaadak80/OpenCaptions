@@ -18,6 +18,7 @@ import { safeFileName } from '../lib/media'
 import { MAX_MEDIA_SEC } from '../lib/limits'
 import { parseBackgroundMessage, parseContentMessage, parseOffscreenMessage } from '../../packages/extension/src/shared/messages'
 import { sanitizeSettings } from '../../packages/extension/src/shared/settings'
+import { LottieImportError, MAX_LOTTIE_ASSETS, MAX_LOTTIE_BYTES, sanitizeLottie, sanitizeLottieAssets, STICKER_LOTTIE_KEY } from '../stickers/lottie-file'
 import { NUM_RUNS, nastyString } from './arbitraries'
 
 const opts = { numRuns: NUM_RUNS }
@@ -180,6 +181,88 @@ describe('extension messages', () => {
         parseContentMessage(v)
         const s = sanitizeSettings(v)
         expect(typeof s.styleId).toBe('string')
+      }),
+      opts,
+    )
+  })
+})
+
+describe('Lottie sticker import (#9)', () => {
+  /** A minimal valid Lottie header with hostile extras mixed into layers, assets and fonts. */
+  const lottieDoc = fc
+    .record({
+      layers: fc.array(hostile, { maxLength: 4 }),
+      assets: fc.array(
+        fc.oneof(
+          fc.record({ id: nastyString(10), p: fc.oneof(nastyString(60), fc.constantFrom('https://evil.example/a.png', 'file:///etc/passwd', 'data:image/svg+xml;base64,PHN2Zz4=', 'data:image/png;base64,iVBORw0KGgo=')), u: nastyString(20) }),
+          fc.record({ id: nastyString(10), layers: fc.array(hostile, { maxLength: 2 }) }),
+          hostile,
+        ),
+        { maxLength: 3 },
+      ),
+      expr: fc.array(fc.record({ a: fc.constant(1), k: fc.jsonValue({ maxDepth: 1 }), x: nastyString(40) }), { maxLength: 3 }),
+      fontPath: nastyString(40),
+    })
+    .map(({ layers, assets, expr, fontPath }) => ({ v: '5.7.0', fr: 30, ip: 0, op: 30, w: 100, h: 100, layers: [...layers, { ks: { o: expr[0] ?? { a: 0, k: 100 } }, ef: expr }], assets, fonts: { list: [{ fName: 'f', fPath: fontPath }] } }))
+
+  it('sanitizeLottie only throws LottieImportError, and what it keeps is scrubbed', () => {
+    fc.assert(
+      fc.property(fc.oneof(lottieDoc.map((d) => JSON.stringify(d)), hostile.map((v) => JSON.stringify(v) ?? ''), nastyString(200)), (text) => {
+        let out: ReturnType<typeof sanitizeLottie>
+        try {
+          out = sanitizeLottie(text)
+        } catch (e) {
+          expect(e).toBeInstanceOf(LottieImportError)
+          return
+        }
+        expect(out.json.length).toBeLessThanOrEqual(MAX_LOTTIE_BYTES)
+        const v = JSON.parse(out.json) as { assets?: { p?: unknown }[]; fonts?: { list?: Record<string, unknown>[] } }
+        // Only embedded raster images survive; no URL, file path or SVG.
+        for (const a of v.assets ?? []) if (a && typeof a === 'object' && 'p' in a) expect(String(a.p)).toMatch(/^data:image\/(png|jpe?g|webp|gif);base64,/)
+        for (const f of v.fonts?.list ?? []) if (f && typeof f === 'object') expect('fPath' in f).toBe(false)
+        // Idempotent: a second pass finds no expression left to drop.
+        expect(sanitizeLottie(out.json).expressionsRemoved).toBe(0)
+      }),
+      opts,
+    )
+  })
+
+  it('a "__proto__" key inside a Lottie file never reaches Object.prototype', () => {
+    const text = '{"fr":30,"ip":0,"op":30,"w":10,"h":10,"layers":[{"__proto__":{"polluted":true},"ks":{"o":{"a":1,"k":1,"x":"eval(1)"}}}]}'
+    const out = sanitizeLottie(text)
+    expect(out.expressionsRemoved).toBe(1)
+    expect(out.json).not.toContain('eval(1)')
+  })
+
+  it('stored Lottie assets are re-sanitised, bounded and de-duplicated', () => {
+    const asset = fc.record({ id: fc.oneof(fc.constantFrom('a', 'b', '__proto__', '../x'), nastyString(70)), name: fc.oneof(nastyString(200), hostile), json: fc.oneof(lottieDoc.map((d) => JSON.stringify(d)), nastyString(50)), fr: fc.double(), w: fc.double() }, { requiredKeys: [] })
+    fc.assert(
+      fc.property(fc.oneof(fc.array(fc.oneof(asset, hostile), { maxLength: 20 }), hostile), (raw) => {
+        const list = sanitizeLottieAssets(raw)
+        expect(list.length).toBeLessThanOrEqual(MAX_LOTTIE_ASSETS)
+        expect(new Set(list.map((a) => a.id)).size).toBe(list.length)
+        for (const a of list) {
+          expect(a.id).toMatch(/^[A-Za-z0-9_-]{1,64}$/)
+          expect(a.name.length).toBeLessThanOrEqual(120)
+          expect(a.fr >= 1 && a.fr <= 240 && a.op > a.ip).toBe(true)
+          expect(sanitizeLottie(a.json).json).toBe(a.json)
+        }
+      }),
+      opts,
+    )
+  })
+
+  it('a restored project keeps only sanitised Lottie files and well-formed sticker keys', () => {
+    const sticker = fc.record({ id: nastyString(10), content: nastyString(8), lottie: fc.oneof(fc.constantFrom('noto:1f525', 'lottie:a', 'lottie:../../x', 'javascript:alert(1)'), hostile), x: fc.double(), y: fc.double() }, { requiredKeys: [] })
+    fc.assert(
+      fc.property(fc.array(fc.oneof(sticker, hostile), { maxLength: 10 }), fc.array(fc.oneof(lottieDoc.map((d) => ({ id: 'a', name: 'n', json: JSON.stringify(d) })), hostile), { maxLength: 5 }), (stickers, lottie) => {
+        const p = sanitizeStoredProject({ id: 'p1', words: [], overlays: { stickers, lottie, enabled: true } })!
+        const o = p.overlays!
+        for (const a of o.lottie) expect(sanitizeLottie(a.json).json).toBe(a.json)
+        for (const s of o.stickers) {
+          expect(Object.getPrototypeOf(s)).toBe(Object.prototype)
+          if (s.lottie !== undefined) expect(s.lottie).toMatch(STICKER_LOTTIE_KEY)
+        }
       }),
       opts,
     )

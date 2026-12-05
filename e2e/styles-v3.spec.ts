@@ -106,6 +106,8 @@ test('overlays: sticker, title card and progress bar draw on the preview; sticke
   const errors = await openSample(page)
   await page.getByText('Overlays', { exact: true }).click()
   await expect(page.getByTestId('overlays-panel')).toBeVisible()
+  // The picker opens on animated stickers; the static emoji palette is the second tab.
+  await page.getByRole('radiogroup', { name: 'Sticker type' }).getByRole('radio', { name: 'Emoji' }).click()
   await page.getByTestId('sticker-add-🔥').click()
   await expect(page.getByTestId('sticker-list').locator('li')).toHaveCount(1)
   await page.getByTestId('title-text').fill('My title')

@@ -41,7 +41,7 @@ const TECHNICAL = new Set<keyof Messages>([
 
 // Short words that really are the same in these Latin-script languages (cognates, loanwords).
 const COGNATES = new Set<keyof Messages>([
-  'compare.no', 'compare.open', 'editor.emoji', 'editor.emojiAuto', 'editor.panel.style', 'editor.panel.format', 'editor.timeline',
+  'compare.no', 'compare.open', 'editor.emoji', 'sticker.tab.emoji', 'sticker.rotation', 'sticker.lane', 'sticker.laneItem', 'editor.emojiAuto', 'editor.panel.style', 'editor.panel.format', 'editor.timeline',
   'hero.styleLabel', 'player.pause', 'format.zoom', 'export.encoder.auto', 'export.format', 'export.video', 'export.encoder',
   'nav.sections', 'faq.kicker', 'footer.styles', 'footer.faq', 'footer.legal', 'palette.group.actions', 'textedit.pauses',
   'styles.tab.styles', 'styles.tab.overlays', 'styles.cat.karaoke', 'styles.cat.neon', 'overlay.anim', 'overlay.look.banner',

@@ -1,6 +1,6 @@
 import { remapTranscript, toASS, toJSON, toSRT, toVTT, type CaptionPage, type Transcript } from '../engine'
 import { getPreset } from '../captions/presets'
-import { hasOverlays, resolveOverlays } from '../captions/overlays'
+import { emojiEnabled, hasOverlays, resolveOverlays } from '../captions/overlays'
 import { FALLBACK_FAMILIES, fontString } from '../render/font-stack'
 import { outputSize } from '../render/frame'
 import type { Project } from '../state/project'
@@ -33,6 +33,7 @@ import { beatPlanFor, withBeatBroll, withBeatFx } from '../beat/apply'
 import { beatOf } from '../beat/settings'
 import { buildMulticamPlan, buildSpeakerCaptionPlan, speakerFontFamilies } from '../speakers/plan'
 import { speakerColor, speakerNames, speakersOf } from '../speakers/types'
+import { collectLottie, neededKeys } from '../stickers/sources'
 
 export type { ExportProgress, ExportProgressFn, ExportFormat, EncoderId } from './types'
 export { formatBytesShort, type ExportPlanDecision, type ExportWarning } from './memory'
@@ -62,12 +63,28 @@ export function planBroll(p: Pick<Project, 'broll'>): Broll | undefined {
   return { assets: b.assets.filter((a) => used.has(a.id)), clips }
 }
 
+/** Overlays for the render, without the imported Lottie JSON (that travels in `plan.lottie`). */
+function planOverlays(p: Pick<Project, 'overlays'>): RenderPlan['overlays'] {
+  if (!hasOverlays(p.overlays)) return undefined
+  const o = resolveOverlays(p.overlays)
+  return { ...o, lottie: o.lottie.map((a) => ({ ...a, json: '' })) }
+}
+
+/** Lottie JSON for every animation the plan draws (bundled emoji are fetched once and cached). */
+export async function planLottie(p: Pick<Project, 'overlays' | 'meta'>, plan: RenderPlan): Promise<Record<string, string> | undefined> {
+  const keys = neededKeys({ overlays: plan.overlays, pages: plan.pages, meta: plan.meta, styleEmoji: plan.style.emoji, animatedEmoji: !!plan.animatedEmoji, captions: plan.captions })
+  if (!keys.size) return undefined
+  return collectLottie(keys, resolveOverlays(p.overlays), import.meta.env.BASE_URL)
+}
+
 /** Derived edit data for a project (shared by preview and export). */
 export function deriveEdit(p: Project) {
   const duration = p.media?.duration ?? 0
   const removed = removedRanges(p.words, p.autoCuts)
   const kept = keptRanges(removed, duration)
-  const style = getPreset(p.styleId)
+  const preset = getPreset(p.styleId)
+  const emoji = emojiEnabled(p.overlays, preset.emoji)
+  const style = emoji === preset.emoji ? preset : { ...preset, emoji }
   const words = censoredCaptionWords(p, removed)
   const pages = buildEditedPages(words, style, p.language ?? undefined)
   const beat = beatOf(p)
@@ -105,7 +122,8 @@ export function buildPlan(p: Project, opts: ExportOptions): RenderPlan {
     captions: format === 'webm-overlay' ? true : opts.captions,
     transparent: format === 'webm-overlay',
     subtitles: scriptedSubtitles(p),
-    overlays: hasOverlays(p.overlays) ? resolveOverlays(p.overlays) : undefined,
+    overlays: planOverlays(p),
+    animatedEmoji: resolveOverlays(p.overlays).animatedEmoji,
     fx: format === 'webm-overlay' ? undefined : fx,
     broll: format === 'webm-overlay' ? undefined : withBeatBroll(planBroll(p), beats, beat, kept.length ? kept : [{ start: 0, end: p.media.duration }]),
     beats: beats?.captions,
@@ -228,6 +246,7 @@ export async function exportVideo(p: Project, media: Blob, opts: ExportOptions, 
   const format = opts.format ?? 'mp4'
   const quality = clampQuality(opts.quality)
   const plan = buildPlan(p, opts)
+  plan.lottie = await planLottie(p, plan)
 
   let encoder: EncoderId = opts.engine === 'ffmpeg' ? 'ffmpeg' : 'webcodecs'
   if (format === 'gif') encoder = 'webcodecs'

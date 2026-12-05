@@ -21,9 +21,16 @@ function sampleProject(): Project {
   p.autoCuts = [{ start: 2, end: 2.5 }]
   p.brand = { ...p.brand, textColor: '#ffffff', scale: 1.2 }
   p.overlays = {
-    stickers: [{ id: 's1', content: '🚀', x: 0.5, y: 0.3, size: 0.2, start: 0, end: null, animation: 'pop' }],
+    stickers: [
+      { id: 's1', content: '🚀', x: 0.5, y: 0.3, size: 0.2, start: 0, end: null, animation: 'pop' },
+      { id: 's2', content: '🔥', x: 0.3, y: 0.3, size: 0.2, start: 0, end: 2, animation: 'pop', lottie: 'noto:1f525', speed: 1.5, loop: false, flip: true, rotate: 15 },
+      { id: 's3', content: '✨', x: 0.6, y: 0.6, size: 0.2, start: 1, end: 3, animation: 'pop', lottie: 'lottie:box1' },
+    ],
     progress: { enabled: true, position: 'top', color: '#FACC15', track: '', thickness: 0.01 },
     title: { enabled: false, text: '', look: 'pill', y: 0.16, color: '#111', background: '#FACC15', duration: 0 },
+    lottie: [{ id: 'box1', name: 'box', json: '{"v":"5.7.0","fr":30,"ip":0,"op":30,"w":10,"h":10,"layers":[]}', fr: 30, ip: 0, op: 30, w: 10, h: 10 }],
+    autoEmoji: 'on',
+    animatedEmoji: true,
   }
   p.broll = {
     assets: [{ id: 'a1', name: 'cat.png', kind: 'image', mime: 'image/png', width: 10, height: 10, duration: 0 }],
@@ -216,6 +223,15 @@ describe('malicious project files', () => {
     expect(p.reframe.zoom).toBe(1)
     expect(p.audio?.denoise).toEqual({ enabled: false, strength: 0.5 })
     expect(p.overlays?.stickers).toEqual([])
+  })
+
+  it('drops malformed animated-sticker keys and Lottie assets', () => {
+    const raw = JSON.parse(JSON.stringify(ok))
+    raw.overlays.stickers = [{ id: 's', content: '🔥', x: 0, y: 0, size: 0.2, start: 0, end: null, animation: 'pop', lottie: 'https://evil.example/x.json' }]
+    raw.overlays.lottie = [{ id: '../x', name: 'x', json: '{}', fr: 30, ip: 0, op: 1, w: 1, h: 1 }]
+    const p = validateProject(raw)
+    expect(p.overlays?.stickers).toEqual([])
+    expect(p.overlays?.lottie).toEqual([])
   })
 
   it('refuses files from a newer version', async () => {
