@@ -10,6 +10,7 @@ import { Logo, Wordmark } from './Logo'
 import { REPO_URL, TopControls, GithubIcon } from './TopControls'
 import { Button } from './ui'
 import { cx } from '../lib/cx'
+import { afterSettle } from '../lib/after-settle'
 import { COMPETITORS } from './landing/pricing'
 import { WordPop } from './landing/Section'
 import { NAV_SECTIONS } from './landing/nav'
@@ -63,9 +64,10 @@ export function Landing() {
   const [restore, setRestore] = useState<SessionMark | null>(null)
   const handleRef = useRef<(f: File) => void>(() => undefined)
 
-  // Caption fonts for the style samples: after first paint, never render-blocking.
+  // Caption fonts for the style samples (and the Indic faces they pull in): once the page has
+  // settled, so none of it competes with the first screen.
   useEffect(() => {
-    void import('../captions/fonts')
+    afterSettle(() => void import('../captions/fonts'))
   }, [])
 
   useEffect(() => {
