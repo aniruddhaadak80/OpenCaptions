@@ -418,7 +418,7 @@ export function Landing() {
           </section>
         </div>
 
-        <Island cv={false}>
+        <Island>
           <Dashboard onError={showError} />
         </Island>
         <Island>
