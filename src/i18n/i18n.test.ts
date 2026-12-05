@@ -73,8 +73,11 @@ describe('i18n registry', () => {
     for (const l of LOCALES.filter((x) => x.id !== 'en')) expect(l.label).not.toBe(l.english)
   })
 
-  it('lazy-loads every language except English, Bengali and Hindi', () => {
-    expect(Object.keys(loaders).sort()).toEqual(LOCALES.map((l) => l.id).filter((id) => !['en', 'bn', 'hi'].includes(id)).sort())
+  it('lazy-loads every language except English (Bengali and Hindi too, to keep them out of the main bundle)', async () => {
+    expect(Object.keys(loaders).sort()).toEqual(LOCALES.map((l) => l.id).filter((id) => id !== 'en').sort())
+    await setLocale('bn', { persist: false })
+    expect(getLocale()).toBe('bn')
+    expect(dictionaries.bn).toBeTruthy()
   })
 
   it('matches browser languages by tag, then by language', () => {

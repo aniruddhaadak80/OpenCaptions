@@ -21,13 +21,13 @@ describe('translated clip reasons', () => {
     expect(reasonToEnglish(parts)).toBe('Complete thought · strong hook (opens with a question) · few keywords')
   })
 
-  it('translates to Bengali and Hindi', () => {
+  it('translates to Bengali and Hindi', async () => {
     const parts = reasonParts(b, hook.codes, ['save'])
-    setLocale('bn')
+    await setLocale('bn')
     const bn = formatReason(t, parts)
     expect(bn).toContain('জোরালো হুক')
     expect(bn).toContain('প্রশ্ন দিয়ে শুরু')
-    setLocale('hi')
+    await setLocale('hi')
     expect(formatReason(t, parts)).toContain('दमदार हुक')
     expect(formatReason(t, [...parts, { kind: 'llm', rating: 8 }])).toContain('AI रेटिंग 8/10')
   })

@@ -1,4 +1,4 @@
-import { StrictMode, type ReactNode } from 'react'
+import { StrictMode, startTransition, type ReactNode } from 'react'
 import { createRoot, hydrateRoot } from 'react-dom/client'
 import './styles/ui-fonts'
 import './styles/index.css'
@@ -6,7 +6,7 @@ import './styles/index.css'
 // until Bengali or Devanagari text is on screen.
 import './styles/indic-fonts.css'
 import { App } from './app/App'
-import { getLocale, initLocale } from './i18n'
+import { getLocale, initLocale, loadLocale } from './i18n'
 import { isOverlayPath } from './live/params'
 import { matchRoute } from './seo/routes'
 
@@ -14,64 +14,56 @@ import { matchRoute } from './seo/routes'
 // the service worker may answer any URL with index.html, so the path decides, not the markup.
 const route = matchRoute(location.pathname, import.meta.env.BASE_URL)
 // A page written in one language shows its interface in that language. The English home page
-// keeps the visitor's saved or browser language, as before.
-if (route && (route.kind !== 'home' || route.locale !== 'en')) initLocale(route.locale)
+// keeps the visitor's saved or browser language, as before. Bengali and Hindi dictionaries are
+// separate chunks, so wait for the page's one before the first render (no English flash, and the
+// prerendered markup still matches).
+if (route && (route.kind !== 'home' || route.locale !== 'en')) {
+  await loadLocale(route.locale).catch(() => undefined)
+  initLocale(route.locale)
+}
 if (route && document.title !== route.title) document.title = route.title
 
 const root = document.getElementById('root')!
 
 /**
- * Prerendered pages are hydrated: React adopts the static markup instead of replacing it, so the
- * text a visitor (and Lighthouse) sees first stays on screen as the largest paint while the
- * bundle loads. When the interface language differs from the page's (a saved choice on the
- * English home page) the markup would not match, so that case renders from scratch as before.
+ * Prerendered pages are hydrated: React adopts the static markup instead of rebuilding it, and
+ * each lazy landing section (a Suspense boundary in the prerendered HTML) hydrates on its own
+ * once its chunk arrives, in short tasks the browser can interleave with input (mobile TBT).
+ * When the interface language differs from the page's (a saved choice on the English home page)
+ * the markup cannot match, so that case renders from scratch instead.
  */
-function mount(app: ReactNode) {
+function mount(app: ReactNode, prerendered: boolean) {
   const tree = <StrictMode>{app}</StrictMode>
-  if (route && root.firstElementChild && getLocale() === route.locale) {
-    hydrateRoot(root, tree, {
-      onRecoverableError(err) {
-        // React recovers by rendering on the client; count it so tests can catch markup drift.
-        const w = window as { __ocHydrateErrors?: number }
-        w.__ocHydrateErrors = (w.__ocHydrateErrors ?? 0) + 1
-        if (import.meta.env.DEV) console.warn('[hydrate]', err)
-      },
+  if (prerendered && route && root.firstElementChild && getLocale() === route.locale) {
+    startTransition(() => {
+      hydrateRoot(root, tree, {
+        onRecoverableError(err) {
+          // React recovers by rendering that part on the client. Count it so tests catch markup
+          // drift between the build-time render and the browser.
+          const w = window as { __ocHydrateErrors?: number }
+          w.__ocHydrateErrors = (w.__ocHydrateErrors ?? 0) + 1
+          if (import.meta.env.DEV) console.warn('[hydrate]', err)
+        },
+      })
     })
   } else {
-    createRoot(root).render(tree)
+    const r = createRoot(root)
+    // A transition renders in time slices instead of one long task.
+    startTransition(() => r.render(tree))
   }
 }
 
-// The live overlay and live page render on the client only (their markup depends on the URL and devices).
 if (isOverlayPath(location.pathname, import.meta.env.BASE_URL)) {
   // The OBS / pop-out caption overlay: just the captions, no app chrome.
-  void import('./live/Overlay').then(({ Overlay }) =>
-    createRoot(root).render(
-      <StrictMode>
-        <Overlay />
-      </StrictMode>,
-    ),
-  )
+  void import('./live/Overlay').then(({ Overlay }) => mount(<Overlay />, false))
 } else if (route?.kind === 'live') {
-  void import('./live/LivePage').then(({ LivePage }) =>
-    createRoot(root).render(
-      <StrictMode>
-        <App page={<LivePage route={route} />} />
-      </StrictMode>,
-    ),
-  )
+  void import('./live/LivePage').then(({ LivePage }) => mount(<App page={<LivePage route={route} />} />, false))
 } else if (route?.kind === 'site') {
   // Company pages (compare, vs, changelog, roadmap, privacy, about) load their own chunk.
-  void import('./seo/SitePage').then(({ SitePage }) =>
-    createRoot(root).render(
-      <StrictMode>
-        <App page={<SitePage route={route} />} />
-      </StrictMode>,
-    ),
-  )
+  void import('./seo/SitePage').then(({ SitePage }) => mount(<App page={<SitePage route={route} />} />, false))
 } else if (route?.kind === 'guide') {
   // Guide text loads only on guide pages; the static HTML stays on screen until it arrives.
-  void import('./seo/GuidePage').then(({ GuidePage }) => mount(<App page={<GuidePage route={route} />} />))
+  void import('./seo/GuidePage').then(({ GuidePage }) => mount(<App page={<GuidePage route={route} />} />, true))
 } else {
-  mount(<App />)
+  mount(<App />, route?.kind === 'home')
 }
