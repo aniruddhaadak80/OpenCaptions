@@ -34,19 +34,18 @@ export async function renderRoute(id: string): Promise<string> {
     ) : (
       <GuidePage route={route} />
     )
-  // The first pass starts every React.lazy import of the page and waits for them. Left at that,
-  // sections that resolve after the shell would be streamed out of order: hidden segments plus
-  // inline $RC scripts, which the CSP blocks, so the static page would show only the first screen
-  // and hydration would fail. In the second pass every lazy module is already resolved, so each
-  // section renders in place, complete, inside the Suspense markers the browser hydrates one at a
-  // time.
-  await toHtml(<div>{page}</div>)
+  // prerender (not renderToString) waits for the landing's lazy sections, so their full markup is
+  // in the HTML, inside the Suspense boundaries the browser then hydrates one at a time. React 19
+  // still "outlines" any finished boundary bigger than progressiveChunkSize (12.8 kB by default):
+  // a hidden copy plus an inline $RC script that moves it into place. The CSP blocks inline
+  // scripts, so those sections stayed hidden and hydration failed (#56). A static page has no
+  // reason to stream, so every boundary is written in place.
   const html = await toHtml(<div>{page}</div>)
-  if (/<script|<template|\$RC|hidden="" id="S:|hidden id="S:/.test(html)) throw new Error(`renderRoute(${id}): streamed (incomplete) markup`)
+  if (/<script|<template|\$R[A-Z]|hidden id="S:|hidden="" id="S:/.test(html)) throw new Error(`renderRoute(${id}): streamed (incomplete) markup`)
   return html
 }
 
 async function toHtml(node: ReactNode): Promise<string> {
-  const { prelude } = await prerender(node)
+  const { prelude } = await prerender(node, { progressiveChunkSize: Number.MAX_SAFE_INTEGER })
   return await new Response(prelude).text()
 }
