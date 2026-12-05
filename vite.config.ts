@@ -135,7 +135,7 @@ export default defineConfig({
         navigateFallbackDenylist: [PAGE_PATHS],
         // Script fonts for ta/te/gu/ar/ur/ja are loaded only when that script is used (UI language
         // or caption text), so they are cached at runtime instead of on install.
-        globIgnores: ['**/ort-wasm*', '**/ffmpeg-core*', '**/vision_wasm*', '**/sample/**', '**/noto-sans-{jp,tamil,telugu,gujarati,arabic}-*', '**/noto-nastaliq-urdu-*'],
+        globIgnores: ['**/ort-wasm*', '**/ffmpeg-core*', '**/vision_wasm*', '**/dotlottie-player*', '**/stickers/**', '**/sample/**', '**/noto-sans-{jp,tamil,telugu,gujarati,arabic}-*', '**/noto-nastaliq-urdu-*'],
         runtimeCaching: [
           {
             // Navigations the precache and the index.html fallback leave alone, i.e. the guide and
@@ -179,6 +179,18 @@ export default defineConfig({
             urlPattern: ({ url }) => /\/assets\/c2pa[^/]*\.wasm$/.test(url.pathname),
             handler: 'CacheFirst',
             options: { cacheName: 'oc-c2pa', expiration: { maxEntries: 2 } },
+          },
+          {
+            // Animated stickers: the Lottie player wasm (~1.2 MB, ThorVG) and the bundled Noto animated
+            // emoji are fetched the first time a sticker needs them, then work offline.
+            urlPattern: ({ url }) => /\/assets\/dotlottie-player[^/]*\.wasm$/.test(url.pathname),
+            handler: 'CacheFirst',
+            options: { cacheName: 'oc-lottie', expiration: { maxEntries: 2 } },
+          },
+          {
+            urlPattern: ({ url }) => /\/stickers\/noto\/[0-9a-f_]+\.json$/.test(url.pathname),
+            handler: 'CacheFirst',
+            options: { cacheName: 'oc-stickers', expiration: { maxEntries: 80 } },
           },
           {
             urlPattern: ({ url }) => url.pathname.includes('/sample/'),

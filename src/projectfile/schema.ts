@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { DEFAULT_FX } from '../ai/fx'
 import { DEFAULT_AUDIO } from '../audio/settings'
 import { DEFAULT_OVERLAYS } from '../captions/overlays'
+import { MAX_LOTTIE_ASSETS, MAX_LOTTIE_BYTES, sanitizeLottieAssets } from '../stickers/lottie-file'
 import { DEFAULT_BRAND } from '../captions/types'
 import { DEFAULT_CENSOR } from '../censor'
 import { DEFAULT_REFRAME } from '../render/frame'
@@ -136,6 +137,23 @@ const stickerSchema = z.object({
   end: time.nullable(),
   animation: z.enum(['pop', 'bounce', 'float', 'spin', 'pulse', 'wiggle']),
   rotate: num.min(-3600).max(3600).optional(),
+  // Animated stickers (#9): `noto:<code>` or `lottie:<asset id>`; unknown keys are dropped below.
+  lottie: z.string().max(80).regex(/^(noto:[0-9a-f_]{1,40}|lottie:[A-Za-z0-9_-]{1,64})$/).optional(),
+  speed: num.min(0.05).max(10).optional(),
+  loop: z.boolean().optional(),
+  flip: z.boolean().optional(),
+})
+
+/** Imported Lottie files: shape-checked here, and sanitised again (sanitizeLottie) before they are drawn. */
+const lottieAssetSchema = z.object({
+  id: z.string().regex(/^[A-Za-z0-9_-]{1,64}$/),
+  name: str(120),
+  json: z.string().max(MAX_LOTTIE_BYTES),
+  fr: num.min(1).max(240),
+  ip: num,
+  op: num,
+  w: num.min(1).max(8192),
+  h: num.min(1).max(8192),
 })
 
 /** B-roll asset ids end up in storage keys and archive paths: keep them to a tight alphabet. */
@@ -228,7 +246,8 @@ export function validateProject(raw: unknown): Project {
   if (raw.overlays !== undefined) {
     const o = conform(DEFAULT_OVERLAYS, raw.overlays)
     const stickers = z.array(stickerSchema).max(1000).safeParse(isPlainObject(raw.overlays) ? raw.overlays.stickers : [])
-    project.overlays = { ...o, stickers: stickers.success ? stickers.data : [] }
+    const lottie = z.array(lottieAssetSchema).max(MAX_LOTTIE_ASSETS).safeParse(isPlainObject(raw.overlays) ? (raw.overlays.lottie ?? []) : [])
+    project.overlays = { ...o, stickers: stickers.success ? stickers.data : [], lottie: lottie.success ? sanitizeLottieAssets(lottie.data) : [] }
   }
   if (raw.fx !== undefined) {
     const fx = conform(DEFAULT_FX, raw.fx)

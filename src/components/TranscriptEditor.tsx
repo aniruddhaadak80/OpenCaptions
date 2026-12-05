@@ -273,8 +273,20 @@ function WordToolbar({ word, meta, censored, onEdit }: { word: EditorWord; meta?
       {showColor && <WordStylePopover id={word.id} meta={meta} />}
       {showEmoji && (
         <div className="absolute end-0 top-full z-20 mt-2 grid w-64 grid-cols-7 gap-1 rounded-2xl border border-line bg-surface p-2 shadow-xl">
-          <button type="button" className="col-span-7 rounded-lg py-1 text-xs text-muted hover:bg-raised" onClick={() => setEmoji(word.id, undefined)}>
+          <button type="button" className="col-span-4 rounded-lg py-1 text-xs text-muted hover:bg-raised" onClick={() => setEmoji(word.id, undefined)}>
             {t('editor.emojiAuto')}
+          </button>
+          <button
+            type="button"
+            data-testid="word-emoji-none"
+            aria-pressed={meta?.emoji === ''}
+            className={cx('col-span-3 rounded-lg py-1 text-xs hover:bg-raised', meta?.emoji === '' ? 'bg-raised text-fg' : 'text-muted')}
+            onClick={() => {
+              setEmoji(word.id, '')
+              setShowEmoji(false)
+            }}
+          >
+            {t('editor.emojiNone')}
           </button>
           {EMOJI_PALETTE.map((e) => (
             <button

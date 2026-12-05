@@ -1,6 +1,7 @@
 import { loadFontSpecs } from './fonts'
 import { PipelineSetupError, runPipeline } from './pipeline'
 import { isRecord } from '../lib/worker-message'
+import { isLottieSources } from '../stickers/sources'
 import type { ExportWorkerRequest, ExportWorkerResponse } from './protocol'
 
 const scope = self as unknown as {
@@ -14,6 +15,8 @@ function isExportWorkerRequest(v: unknown): v is ExportWorkerRequest {
   return (
     isRecord(v) &&
     isRecord(v.job) &&
+    isRecord(v.job.plan) &&
+    (v.job.plan.lottie === undefined || isLottieSources(v.job.plan.lottie)) &&
     v.media instanceof Blob &&
     Array.isArray(v.fonts) &&
     v.fonts.every((f) => isRecord(f) && typeof f.family === 'string' && typeof f.src === 'string')

@@ -6,6 +6,7 @@ import { captionWords, keptDuration, keptRanges, removedRanges } from '../timeli
 import { censoredIds, censorOf, maskCaptionWords } from '../censor'
 import { applyScript, applyScriptToCues, scriptSettingsOf } from '../translit'
 import { useSpellingDict } from '../translit/dictionary'
+import { emojiEnabled } from '../captions/overlays'
 
 /** Memoised edit derived from the open project (removed/kept ranges, caption pages). */
 export function useEdit() {
@@ -18,10 +19,14 @@ export function useEdit() {
   const captionScript = useProject((p) => p.captionScript)
   const cues = useProject((p) => p.subtitles)
   const userDict = useSpellingDict()
+  const autoEmoji = useProject((p) => p.overlays?.autoEmoji)
   return useMemo(() => {
     const removed = removedRanges(words, autoCuts)
     const kept = keptRanges(removed, duration)
-    const style = getPreset(styleId)
+    const preset = getPreset(styleId)
+    // Overlays → keyword emoji can force the style's emoji on or off.
+    const emoji = emojiEnabled({ autoEmoji }, preset.emoji)
+    const style = emoji === preset.emoji ? preset : { ...preset, emoji }
     const cs = censorOf({ censor })
     const censored = censoredIds(words, cs)
     const scriptCtx = { settings: scriptSettingsOf({ captionScript }), userDict, language }
@@ -29,5 +34,5 @@ export function useEdit() {
     const subtitles = applyScriptToCues(cues, scriptCtx)
     const pages = buildEditedPages(maskCaptionWords(shown, censored, cs.mode), style, language ?? undefined)
     return { removed, kept, style, pages, duration, editedDuration: keptDuration(kept), censored, censorMode: cs.mode, subtitles }
-  }, [words, autoCuts, styleId, language, duration, censor, captionScript, cues, userDict])
+  }, [words, autoCuts, styleId, language, duration, censor, captionScript, cues, userDict, autoEmoji])
 }

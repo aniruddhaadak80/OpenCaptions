@@ -75,7 +75,7 @@ describe('applyTemplate', () => {
     const base = project()
     const p: Project = {
       ...base,
-      overlays: { stickers: [{ id: 's', content: '🔥', x: 0.5, y: 0.5, size: 0.1, start: 0, end: null, animation: 'pop' }], progress: { enabled: false, position: 'bottom', color: '#fff', track: '', thickness: 0.01 }, title: { enabled: true, text: 'Mine', look: 'pill', y: 0.2, color: '#000', background: '#fff', duration: 0 } },
+      overlays: { stickers: [{ id: 's', content: '🔥', x: 0.5, y: 0.5, size: 0.1, start: 0, end: null, animation: 'pop' }], progress: { enabled: false, position: 'bottom', color: '#fff', track: '', thickness: 0.01 }, title: { enabled: true, text: 'Mine', look: 'pill', y: 0.2, color: '#000', background: '#fff', duration: 0 }, lottie: [], autoEmoji: 'style', animatedEmoji: false },
       audio: {
         denoise: { enabled: true, strength: 0.7 },
         loudness: { target: '-14', truePeak: -1 },

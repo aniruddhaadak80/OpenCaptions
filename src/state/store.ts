@@ -114,6 +114,8 @@ export interface UiState {
   panel: 'style' | 'brand' | 'format' | 'cuts' | 'audio' | 'broll' | 'ai' | 'dub'
   /** Selected B-roll clip (timeline lane, panel and preview handles). */
   brollId: string | null
+  /** Selected sticker (timeline lane, panel and preview handles). */
+  stickerId: string | null
   dialog: null | 'transcribe' | 'export' | 'shortcuts' | 'script' | 'project'
 }
 
@@ -124,6 +126,7 @@ export const uiStore = createStore<UiState>({
   editingWordId: null,
   panel: 'style',
   brollId: null,
+  stickerId: null,
   dialog: null,
 })
 

@@ -15,6 +15,9 @@ import { resolveBroll, type BrollAsset, type BrollClip } from '../broll/types'
 import { ensureScriptFonts, MONO_FONT_STACK, UI_FONT_STACK } from '../lib/script-fonts'
 import { useBeatPlan } from '../beat/useBeat'
 import { speakerColor, speakerNames, speakersOf } from '../speakers/types'
+import { resolveOverlays, type Sticker } from '../captions/overlays'
+import { moveSticker, removeSticker, stickerLabel } from '../stickers/actions'
+import { setStyleTab } from './panels/style-tab'
 
 const HEIGHT = 112
 /** B-roll lane under the caption blocks (only shown when the project has B-roll). */
@@ -34,7 +37,10 @@ export function Timeline() {
   const [zoom, setZoom] = useState(1)
   const theme = useTheme()
   const broll = resolveBroll(useProject((p) => p.broll))
-  const lane = broll.clips.length ? LANE : 0
+  const brollLane = broll.clips.length ? LANE : 0
+  const overlays = resolveOverlays(useProject((p) => p.overlays))
+  const stickerLane = overlays.stickers.length ? LANE : 0
+  const lane = brollLane + stickerLane
   // Bumped when a Bengali / Devanagari face finishes loading, so the canvas redraws with it.
   const [fontsLoaded, setFontsLoaded] = useState(0)
   const pagesText = edit.pages.map((p) => p.text).join(' ')
@@ -276,7 +282,14 @@ export function Timeline() {
               {t('beat.markers', { count: beatPlan.beats.length })}
             </span>
           )}
-          {lane > 0 && (
+          {stickerLane > 0 && (
+            <div className="absolute inset-x-0" style={{ top: HEIGHT - 4 + brollLane, height: LANE }} data-testid="sticker-lane" aria-label={t('sticker.lane')} role="group">
+              {overlays.stickers.map((s) => (
+                <StickerLaneItem key={s.id} sticker={s} label={stickerLabel(s, overlays)} duration={duration} pps={pps} />
+              ))}
+            </div>
+          )}
+          {brollLane > 0 && (
             <div className="absolute inset-x-0" style={{ top: HEIGHT - 4, height: LANE }} data-testid="broll-lane" aria-label={t('broll.lane')} role="group">
               {broll.clips.map((c) => (
                 <LaneClip key={c.id} clip={c} asset={broll.assets.find((a) => a.id === c.assetId)} pps={pps} />
@@ -364,6 +377,81 @@ function LaneClip({ clip: c, asset, pps }: { clip: BrollClip; asset?: BrollAsset
           e.preventDefault()
           e.stopPropagation()
           setUi({ brollId: c.id, panel: 'broll' })
+        }
+      }}
+    >
+      <span className="pointer-events-none truncate">{label}</span>
+    </div>
+  )
+}
+
+/** One sticker on its lane: drag to move, drag an edge to trim, click to select; arrows nudge, Delete removes. */
+function StickerLaneItem({ sticker: s, label, duration, pps }: { sticker: Sticker; label: string; duration: number; pps: number }) {
+  const t = useT()
+  const selected = useUi((u) => u.stickerId === s.id)
+  const drag = useRef<{ x0: number; edge: 'move' | 'start' | 'end'; base: { start: number; end: number }; moved: boolean } | null>(null)
+  const end = s.end ?? duration
+  const width = Math.max(6, (end - s.start) * pps - 2)
+  const base = () => ({ start: s.start, end })
+  return (
+    <div
+      role="button"
+      tabIndex={0}
+      data-testid="sticker-lane-item"
+      data-start={s.start.toFixed(2)}
+      data-end={end.toFixed(2)}
+      aria-pressed={selected}
+      aria-label={t('sticker.laneItem', { name: label, from: formatTime(s.start, true), to: formatTime(end, true) })}
+      title={label}
+      className={cx(
+        'absolute top-0.5 flex h-[24px] cursor-grab touch-none items-center gap-1 overflow-hidden rounded-md bg-fuchsia-500/25 px-1.5 text-[11px] font-semibold text-fuchsia-950 active:cursor-grabbing dark:text-fuchsia-100',
+        selected && 'ring-2 ring-sun',
+      )}
+      style={{ left: s.start * pps, width }}
+      onPointerDown={(e) => {
+        e.stopPropagation()
+        const r = e.currentTarget.getBoundingClientRect()
+        const x = e.clientX - r.left
+        const grip = Math.min(8, r.width / 4)
+        drag.current = { x0: e.clientX, edge: x < grip ? 'start' : x > r.width - grip ? 'end' : 'move', base: base(), moved: false }
+        e.currentTarget.setPointerCapture(e.pointerId)
+      }}
+      onPointerMove={(e) => {
+        const d = drag.current
+        if (!d) return
+        e.stopPropagation()
+        const dx = e.clientX - d.x0
+        if (!d.moved && Math.abs(dx) < 3) return
+        d.moved = true
+        moveSticker(s.id, d.edge, dx / pps, d.base)
+      }}
+      onPointerUp={(e) => {
+        e.stopPropagation()
+        const d = drag.current
+        drag.current = null
+        setUi({ stickerId: s.id })
+        if (d && !d.moved) seek(s.start + 0.01)
+      }}
+      onPointerCancel={() => {
+        drag.current = null
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+          e.preventDefault()
+          e.stopPropagation()
+          const step = (e.key === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? 1 : 0.1)
+          // Alt + arrows trims the end; plain arrows move the whole sticker.
+          moveSticker(s.id, e.altKey ? 'end' : 'move', step, base())
+        } else if (e.key === 'Delete' || e.key === 'Backspace') {
+          e.preventDefault()
+          e.stopPropagation()
+          removeSticker(s.id)
+        } else if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault()
+          e.stopPropagation()
+          setUi({ stickerId: s.id, panel: 'style' })
+          setStyleTab('overlays')
+          seek(s.start + 0.01)
         }
       }}
     >

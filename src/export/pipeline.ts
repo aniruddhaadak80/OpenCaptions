@@ -6,7 +6,20 @@ import { abortError, type AudioPCM, type EncoderId, type ExportFormat, type Expo
 import { createExportBroll, type ExportBroll } from '../broll/export-frames'
 import { createExportCam, type ExportCam } from '../speakers/export-cam'
 import { createDiskOutput } from './opfs'
+import type { LottieArt } from '../stickers/lottie-runtime'
 import { createMediabunnySink, pickAudioCodec, pickVideoCodec, type FrameSink } from './webcodecs'
+
+async function loadArt(sources: Record<string, string>): Promise<LottieArt | null> {
+  try {
+    const { createLottieArt } = await import('../stickers/lottie-runtime')
+    const { art, failed } = await createLottieArt(sources)
+    if (failed.length) console.warn(`Animated stickers drawn as plain emoji: ${failed.join(', ')}`)
+    return art
+  } catch (e) {
+    console.warn('Lottie player unavailable; animated stickers drawn as plain emoji', e)
+    return null
+  }
+}
 
 /** Everything the render loop needs; structured-clonable so it can be posted to a worker. */
 export interface PipelineJob {
@@ -100,6 +113,7 @@ export async function runPipeline(
   let sink: FrameSink | null = null
   let broll: ExportBroll | null = null
   let cam: ExportCam | null = null
+  let art: LottieArt | null = null
   // Cancelling the sink unblocks a pending encode / ffmpeg run immediately.
   const onAbort = () => void sink?.cancel()
   signal?.addEventListener('abort', onAbort)
@@ -109,6 +123,9 @@ export async function runPipeline(
       sink = await createSink(job, ctx, onProgress)
       if (!transparent) broll = await createExportBroll(plan.broll, plan.kept, job.assets)
       if (!transparent) cam = await createExportCam(plan.multicam, job.assets)
+      // Animated stickers / emoji: the same Lottie renderer as the preview, loaded only when used.
+      // If the player cannot start (no WebAssembly, bad file) the stickers fall back to their emoji.
+      if (plan.lottie && Object.keys(plan.lottie).length) art = await loadArt(plan.lottie)
     } catch (e) {
       if (e instanceof PipelineSetupError) throw e
       throw new PipelineSetupError((e as Error).message)
@@ -127,7 +144,7 @@ export async function runPipeline(
       if (signal?.aborted) throw abortError()
       const t0 = performance.now()
       stats.decodeWait += t0 - mark
-      composeFrame(ctx, plan, image(), provider?.width ?? 0, provider?.height ?? 0, times[i], broll, cam?.frame())
+      composeFrame(ctx, plan, image(), provider?.width ?? 0, provider?.height ?? 0, times[i], broll, cam?.frame(), art)
       const t1 = performance.now()
       stats.compose += t1 - t0
       await sink!.addFrame(canvas, i)
@@ -162,5 +179,6 @@ export async function runPipeline(
     provider?.dispose()
     broll?.dispose()
     cam?.dispose()
+    art?.dispose()
   }
 }
