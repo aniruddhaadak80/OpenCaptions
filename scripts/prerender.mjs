@@ -63,6 +63,15 @@ if (indicCss.length !== 1) throw new Error(`prerender: expected one indic-fonts 
 if (!/@font-face/.test(readFileSync(join(dist, 'assets', indicCss[0]), 'utf8')) || /@fontsource\//.test(readFileSync(join(dist, 'assets', indicCss[0]), 'utf8')))
   throw new Error(`prerender: ${indicCss[0]} is not a built stylesheet (font URLs unresolved)`)
 const INDIC_LINK = `<link rel="stylesheet" crossorigin href="${base}assets/${indicCss[0]}">`
+// The page's own script faces are preloaded too: they then arrive with the Latin ones, before the
+// first paint, instead of swapping in afterwards and shifting the hero (CLS on /bn/ and /hi/).
+const assetFiles = readdirSync(join(dist, 'assets'))
+function scriptPreloads(locale) {
+  const script = locale === 'bn' ? 'bengali-bengali' : 'devanagari-devanagari'
+  const files = assetFiles.filter((f) => new RegExp(`^noto-sans-${script}-[4-7]00-normal-[\\w-]+\\.woff2$`).test(f))
+  if (files.length !== 4) throw new Error(`prerender: expected 4 ${script} faces, found ${files.length}`)
+  return files.map((f) => `<link rel="preload" href="${base}assets/${f}" as="font" type="font/woff2" crossorigin>`).join('\n    ')
+}
 
 // 3. One file per route, with sanity checks a crawler would care about.
 const seen = { title: new Set(), description: new Set() }
@@ -77,7 +86,7 @@ for (const route of ROUTES) {
   if (h1s !== 1) throw new Error(`prerender: ${route.id} renders ${h1s} <h1> elements`)
   const file = join(dist, route.path, 'index.html')
   mkdirSync(dirname(file), { recursive: true })
-  const head = INDIC_LOCALES.has(route.locale) ? `${INDIC_LINK}\n    ${headTags(route)}` : headTags(route)
+  const head = INDIC_LOCALES.has(route.locale) ? `${scriptPreloads(route.locale)}\n    ${INDIC_LINK}\n    ${headTags(route)}` : headTags(route)
   writeFileSync(file, page({ lang: route.locale, head, routeId: route.id, body }))
 }
 
