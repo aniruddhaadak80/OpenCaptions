@@ -85,6 +85,7 @@ describe('i18n registry', () => {
 const DESIGN_V5_PENDING = new Set([
   'editor.panel.dub',
   'palette.dub',
+  'style.tagline.beat-sync',
   'nav.themeMenu',
   'theme.midnight',
   'theme.sunset',

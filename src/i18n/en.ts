@@ -972,6 +972,7 @@ export type PendingKey = Extract<
   | `dub.${string}`
   | 'editor.panel.dub'
   | 'palette.dub'
+  | 'style.tagline.beat-sync'
   | 'nav.themeMenu'
   | 'theme.midnight'
   | 'theme.sunset'
