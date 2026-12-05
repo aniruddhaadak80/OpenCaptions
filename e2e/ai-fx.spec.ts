@@ -62,7 +62,7 @@ test('face-tracking reframe: self-hosted MediaPipe follows a moving face into 9:
   const pct = Number((await page.getByTestId('ai-note').innerText()).match(/(\d+)%/)?.[1])
   expect(pct).toBeGreaterThanOrEqual(60)
   await expect(page.getByTestId('ai-track-toggle').locator('input')).toBeChecked()
-  await expect(page.getByText('1080×1920')).toBeVisible()
+  await expect(page.getByText('1080×1920', { exact: true })).toBeVisible()
   expect(external).toEqual([])
   expect(errors).toEqual([])
   // #28: MediaPipe's "INFO: Created TensorFlow Lite XNNPACK delegate for CPU." must not be a console error.

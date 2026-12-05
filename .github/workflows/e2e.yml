@@ -22,6 +22,9 @@ env:
   # Playwright's open-source Chromium cannot decode the H.264 fixtures: use Google Chrome
   # (preinstalled on GitHub's Ubuntu runners).
   PW_CHANNEL: chrome
+  # onnxruntime-node's install script fetches optional GPU binaries the tests never use; a slow
+  # download there failed a shard's npm ci. The CPU binaries ship inside the package.
+  ONNXRUNTIME_NODE_INSTALL: skip
 
 jobs:
   build:
@@ -45,14 +48,14 @@ jobs:
           retention-days: 1
 
   ui:
-    name: UI e2e (${{ matrix.shard }}/4)
+    name: UI e2e (${{ matrix.shard }}/8)
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -75,7 +78,7 @@ jobs:
         run: |
           BASE_PATH=/OpenCaptions/ npx vite preview --port 4980 --strictPort > preview.log 2>&1 &
           for i in $(seq 60); do curl -sf http://localhost:4980/OpenCaptions/ >/dev/null && break; sleep 1; done
-          npx playwright test --project=chromium --shard=${{ matrix.shard }}/4
+          npx playwright test --project=chromium --shard=${{ matrix.shard }}/8
         env:
           PW_BASE_URL: http://localhost:4980/OpenCaptions/
           PW_DEV_URL: http://localhost:4980/

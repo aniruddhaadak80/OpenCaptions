@@ -13,7 +13,7 @@ import { ptBR } from '../src/i18n/pt-BR'
 import { ta } from '../src/i18n/ta'
 import { te } from '../src/i18n/te'
 import { ur } from '../src/i18n/ur'
-import { skipTour } from './helpers'
+import { setLanguage, skipTour } from './helpers'
 
 /** The twelve UI languages added for issue #7, with the strings each page must show. */
 const LOCALES: { id: string; tag: string; dir: 'ltr' | 'rtl'; dict: LocaleMessages }[] = [
@@ -93,7 +93,7 @@ for (const vp of VIEWPORTS) {
 
         // Switch with the language picker, as a person would.
         await page.goto('./')
-        await page.locator('select[aria-label="Language"]').first().selectOption(loc.id)
+        await setLanguage(page, loc.id)
         const html = page.locator('html')
         await expect(html).toHaveAttribute('lang', loc.tag)
         await expect(html).toHaveAttribute('dir', loc.dir)
@@ -104,10 +104,15 @@ for (const vp of VIEWPORTS) {
         await expect(page.getByTestId('open-sample')).toContainText(loc.dict['hero.sample'])
         await expect(page.locator('body')).not.toContainText(en['hero.subtitle'])
         // The picker labels itself in the new language and lists every language by its own name.
-        const picker = page.locator(`select[aria-label="${loc.dict['nav.language']}"]`).first()
-        await expect(picker).toHaveValue(loc.id)
-        await expect(picker.locator('option[value="ja"]')).toHaveText('日本語')
-        await expect(picker.locator('option[value="ar"]')).toHaveText('العربية')
+        const picker = page.getByTestId('language-menu').filter({ visible: true }).first()
+        await expect(picker).toHaveAttribute('aria-label', loc.dict['nav.language'])
+        await expect(picker).toHaveAttribute('data-value', loc.id)
+        await picker.click()
+        const menu = page.getByTestId('language-menu-menu')
+        await expect(menu.locator('[data-value="ja"]')).toHaveText('日本語')
+        await expect(menu.locator('[data-value="ar"]')).toHaveText('العربية')
+        await picker.click()
+        await expect(menu).toHaveCount(0)
 
         // Webfonts for the script are on the page (lazy chunk) once the UI uses it.
         if (['ta', 'te', 'gu', 'ar', 'ur', 'ja'].includes(loc.id)) {
