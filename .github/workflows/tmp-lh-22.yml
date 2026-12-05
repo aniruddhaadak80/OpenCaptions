@@ -41,5 +41,44 @@ jobs:
               node -e "const r=require('./lh/$n-$i.json');const a=r.audits;console.log('RESULT ${{ matrix.ref }} $n run$i perf='+Math.round(r.categories.performance.score*100)+' TBT='+Math.round(a['total-blocking-time'].numericValue)+' LCP='+Math.round(a['largest-contentful-paint'].numericValue)+' FCP='+Math.round(a['first-contentful-paint'].numericValue)+' SI='+Math.round(a['speed-index'].numericValue)+' CLS='+a['cumulative-layout-shift'].numericValue.toFixed(3)+' mainthread='+Math.round(a['mainthread-work-breakdown'].numericValue)+' bootup='+Math.round(a['bootup-time'].numericValue)+' js='+Math.round((a['total-byte-weight'].numericValue)/1024)+'KB')"
             done
           done
-      - name: top scripts (home run1)
-        run: node -e "const r=require('./lh/home-1.json');for(const i of r.audits['bootup-time'].details.items.slice(0,8))console.log('BOOT',Math.round(i.total),Math.round(i.scripting),i.url)"
+      - name: diagnostics
+        run: |
+          cat > diag.cjs <<'JS'
+          for (const f of ['home-1', 'bn-1']) {
+            const r = require('./lh/' + f + '.json'), a = r.audits
+            const items = (k) => (a[k] && a[k].details && a[k].details.items) || []
+            console.log('DIAG', f, 'render-blocking', JSON.stringify(items('render-blocking-resources').map((i) => [i.url, i.wastedMs])))
+            console.log('DIAG', f, 'render-blocking-insight', JSON.stringify(items('render-blocking-insight').map((i) => [i.url, i.wastedMs])))
+            console.log('DIAG', f, 'lcp-el', JSON.stringify(items('largest-contentful-paint-element')).slice(0, 900))
+            console.log('DIAG', f, 'lcp-phases', JSON.stringify(a['lcp-breakdown-insight'] && a['lcp-breakdown-insight'].details).slice(0, 600))
+            console.log('DIAG', f, 'shifts', JSON.stringify(items('layout-shifts')).slice(0, 900))
+            console.log('DIAG', f, 'chains', JSON.stringify(a['critical-request-chains'] && a['critical-request-chains'].details).slice(0, 1500))
+            const net = items('network-requests').sort((x, y) => (y.transferSize || 0) - (x.transferSize || 0)).slice(0, 12)
+            for (const n of net) console.log('NET', f, n.resourceType, n.transferSize, Math.round(n.networkRequestTime || 0), Math.round(n.networkEndTime || 0), n.priority, n.url)
+            for (const i of items('bootup-time').slice(0, 6)) console.log('BOOT', f, Math.round(i.total), Math.round(i.scripting), i.url)
+            for (const i of items('long-tasks').slice(0, 8)) console.log('LT', f, Math.round(i.startTime), Math.round(i.duration), i.url)
+            console.log('DIAG', f, 'fcp', Math.round(a['first-contentful-paint'].numericValue), 'lcp', Math.round(a['largest-contentful-paint'].numericValue), 'tbt', Math.round(a['total-blocking-time'].numericValue))
+          }
+          JS
+          node diag.cjs
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: perf/landing-islands
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build:pages
+      - run: npx playwright install --with-deps chromium
+      - name: e2e perf-landing + smoke + seo + site-pages
+        run: |
+          mkdir -p site && cp -a dist site/OpenCaptions
+          npx -y serve@14 -l 4173 site >/dev/null 2>&1 &
+          sleep 8
+          PW_BASE_URL=http://localhost:4173/OpenCaptions/ PW_DEV_URL=http://localhost:4174/ npx playwright test --project=chromium --workers=1 e2e/perf-landing.spec.ts e2e/smoke.spec.ts e2e/seo.spec.ts e2e/site-pages.spec.ts
