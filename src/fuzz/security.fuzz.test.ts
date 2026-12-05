@@ -19,6 +19,7 @@ import { MAX_MEDIA_SEC } from '../lib/limits'
 import { parseBackgroundMessage, parseContentMessage, parseOffscreenMessage } from '../../packages/extension/src/shared/messages'
 import { sanitizeSettings } from '../../packages/extension/src/shared/settings'
 import { NUM_RUNS, nastyString } from './arbitraries'
+import { MAX_FIX_SEC, MAX_FIXES, sanitizeWordFixes } from '../wordfix/types'
 
 const opts = { numRuns: NUM_RUNS }
 
@@ -110,6 +111,43 @@ describe('storage restore (IndexedDB / localStorage)', () => {
     const p = sanitizeStoredProject(raw)!
     expect(Object.getPrototypeOf(p.meta)).toBe(Object.prototype)
     expect((p.meta as Record<string, unknown>).polluted).toBeUndefined()
+  })
+
+  it('word fixes (patch audio that reaches the mix) are validated field by field', () => {
+    const pcm = fc.oneof(nastyString(40), fc.constant('AAAA'), fc.uint8Array({ maxLength: 64 }).map((b) => btoa(String.fromCharCode(...b))))
+    const fixLike = fc.record(
+      {
+        id: fc.oneof(fc.constantFrom('f1', '__proto__', '../x', ''), nastyString(10)),
+        start: fc.oneof(fc.double(), fc.constantFrom(0, 1, -1, 1e12)),
+        end: fc.oneof(fc.double(), fc.constantFrom(0.5, 1.5, 9)),
+        voiceStart: fc.double(),
+        voiceEnd: fc.double(),
+        text: fc.oneof(nastyString(200), fc.integer()),
+        original: nastyString(20),
+        kind: fc.constantFrom('voice', 'beep', 'clone', 1),
+        engine: fc.constantFrom('chatterbox', 'test', 'evil', undefined),
+        pcm,
+        sampleRate: fc.oneof(fc.integer(), fc.constantFrom(24000, 48000)),
+        createdAt: fc.double(),
+      },
+      { requiredKeys: [] },
+    )
+    fc.assert(
+      fc.property(fc.oneof(hostile, fc.array(fc.oneof(fixLike, hostile), { maxLength: 8 })), (v) => {
+        const fixes = sanitizeWordFixes(v)
+        expect(fixes.length).toBeLessThanOrEqual(MAX_FIXES)
+        for (const f of fixes) {
+          expect(f.id).toMatch(/^[A-Za-z0-9_-]{1,64}$/)
+          expect(f.end > f.start && f.end - f.start <= MAX_FIX_SEC + 1e-6).toBe(true)
+          expect(f.voiceStart >= f.start && f.voiceEnd <= f.end).toBe(true)
+          expect(['voice', 'beep']).toContain(f.kind)
+          expect(f.text.length).toBeLessThanOrEqual(120)
+        }
+        const p = sanitizeStoredProject({ id: 'p1', words: [], wordFixes: v })
+        expect(Array.isArray(p?.wordFixes ?? [])).toBe(true)
+      }),
+      opts,
+    )
   })
 
   it('sanitizeSummaries keeps only well-formed entries', () => {

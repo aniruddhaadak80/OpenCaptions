@@ -1,5 +1,6 @@
 import { templatesEn } from './templates'
 import { llmEn } from './llm'
+import { wordfixEn } from './wordfix'
 
 /** English UI strings. Add a locale by copying this file and registering it in ./index.ts. */
 export const en = {
@@ -1226,6 +1227,7 @@ export const en = {
   'c2pa.verify': 'Check it on contentcredentials.org',
   'c2pa.failed': 'Content Credentials could not be added ({message}). The video was exported without them.',
   ...llmEn,
+  ...wordfixEn,
 } as const
 
 export type MessageKey = keyof typeof en

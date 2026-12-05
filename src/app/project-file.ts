@@ -6,6 +6,7 @@ import { getThumb, loadAssets, loadMusic, loadStoredProject, saveAsset, saveMedi
 import { newId, type Project } from '../state/project'
 import { getProject } from '../state/store'
 import { packedAssets } from '../projectfile/assets'
+import { hasAiVoiceFix } from '../wordfix/types'
 import { openStored } from './actions'
 
 /**
@@ -19,8 +20,8 @@ export type ProjectBundle = Awaited<ReturnType<Awaited<ReturnType<typeof loadFor
 /** Videos above this are not embedded by default (the file would be unwieldy to share). */
 export const EMBED_DEFAULT_LIMIT = 1024 * 1024 * 1024
 
-export function usesAiVoice(p: Pick<Project, 'provenance'> & { dub?: { enabled?: boolean } }): boolean {
-  return p.provenance?.aiVoice === true || p.dub?.enabled === true
+export function usesAiVoice(p: Pick<Project, 'provenance'> & { dub?: { enabled?: boolean }; wordFixes?: Project['wordFixes'] }): boolean {
+  return p.provenance?.aiVoice === true || p.dub?.enabled === true || hasAiVoiceFix(p)
 }
 
 async function pack(project: Project, media: Blob | null, opts: { includeMedia: boolean; onProgress?: (p: number) => void }): Promise<Blob> {

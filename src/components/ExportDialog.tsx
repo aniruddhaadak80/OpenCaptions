@@ -21,6 +21,8 @@ import { downloadBlob, formatBytes, safeFileName } from '../lib/media'
 import { getMedia } from '../state/media'
 import { getProject, setUi, updateProject, useProject, useUi } from '../state/store'
 import { usesAiVoice } from '../app/project-file'
+import { AI_WORD_FIX_CREDIT } from '../wordfix/model'
+import { hasAiVoiceFix } from '../wordfix/types'
 import { outputSize } from '../render/frame'
 import { pause } from '../app/player'
 import { friendlyErrorKey } from '../app/errors'
@@ -168,6 +170,7 @@ export function ExportDialog() {
             captions: opts.captions,
             cuts: p.autoCuts.length > 0 || p.words.some((w) => w.cut),
             aiVoice: usesAiVoice(p),
+            aiAssisted: hasAiVoiceFix(p) ? [AI_WORD_FIX_CREDIT] : [],
           })
           signed = { c2pa: true }
         } catch (err) {

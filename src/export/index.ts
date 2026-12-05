@@ -28,6 +28,8 @@ import { applyCensorAudio, audioEffect, censoredIds, censorOf, censorRanges, mas
 import { resolveBroll, type Broll } from '../broll/types'
 import { assetBlobsFor } from '../broll/assets'
 import { withDub } from '../dub/apply'
+import { applyWordFixes } from '../wordfix/splice'
+import { wordFixesOf } from '../wordfix/types'
 import { AI_DUB_LABEL } from '../dub/settings'
 import { beatPlanFor, withBeatBroll, withBeatFx } from '../beat/apply'
 import { beatOf } from '../beat/settings'
@@ -251,7 +253,9 @@ export async function exportVideo(p: Project, media: Blob, opts: ExportOptions, 
       // then splice the edit. SFX, the ducked music bed and loudness normalisation follow below.
       const src = await denoisedSource(full, audioOf(p), mediaKey(media), (x) => onProgress({ phase: 'audio', progress: x * 0.9 }), signal)
       const cs = censorOf(p)
-      const censored = applyCensorAudio(src.channels, src.sampleRate, censorRanges(p.words, censoredIds(p.words, cs), cs.mode), audioEffect(cs.mode))
+      // AI word fixes (re-voiced or bleeped words) are crossfaded into the cleaned voice first.
+      const fixed = applyWordFixes(src.channels, src.sampleRate, wordFixesOf(p))
+      const censored = applyCensorAudio(fixed, src.sampleRate, censorRanges(p.words, censoredIds(p.words, cs), cs.mode), audioEffect(cs.mode))
       audio = { channels: spliceAudio(censored, src.sampleRate, plan.kept), sampleRate: src.sampleRate }
     }
     // AI dub over the ducked original (edited timeline), before SFX and the music bed.
