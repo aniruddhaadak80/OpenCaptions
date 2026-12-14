@@ -80,7 +80,7 @@
     "@jitsi/rnnoise-wasm": "^0.2.1",
     "@lottiefiles/dotlottie-web": "^0.83.2",
     "@mediapipe/tasks-vision": "^1.2.3",
-    "fflate": "^0.8.3",
+    "fflate": "^0.8.4",
     "gifenc": "^1.0.3",
     "idb-keyval": "^6.3.0",
     "lucide-react": "^1.87.0",
